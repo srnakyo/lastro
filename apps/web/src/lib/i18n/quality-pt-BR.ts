@@ -63,7 +63,7 @@ export const qualityPtBR: Record<keyof typeof qualityEn, string> = {
   "qa.gate.pass": "Gate verde",
   "qa.gate.fail": "Gate vermelho",
   "qa.fix": "O agente resolve",
-  "qa.person": "Precisa de uma pessoa",
+  "qa.ask": "Perguntar ao dev",
   "qa.sign": "Assinar",
   "qa.sign.title": "Assinar a etapa manual {stage}",
   "qa.sign.body": "Registre onde foi aprovada: a mensagem, o e-mail ou o link. Quem assina é uma pessoa; agente não assina.",

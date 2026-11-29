@@ -5,7 +5,7 @@ No tool can guarantee that an external agent obeys a system it can work around. 
 | Level | Mechanism | What it holds back |
 |---|---|---|
 | 1. Guidance | Injected context and generated instructions | The agent knows what is at stake and what the gate will require |
-| 2. Control | Agent hooks and MCP server | The agent can't stop with the gate red, can't edit a locked test, can't run a human command |
+| 2. Control | Agent hooks and MCP server | The agent can't stop with the gate red, can't edit a locked test or the `.lastro/` export |
 | 3. External blocking | Git hook, required CI check and branch protection | Nothing reaches the main branch without lastro, with or without an agent |
 
 ## Level 1: guidance
@@ -15,10 +15,11 @@ No tool can guarantee that an external agent obeys a system it can work around. 
 ```markdown
 <!-- lastro:start -->
 This project uses Lastro. Before implementing, call `lastro_context`.
-- Only work on `approved` requirements. Use `lastro_start` before touching the code.
-- Don't assume silently: record it with `lastro_record_decision` or ask with `lastro_ask`.
+- Write the tests of a requirement's criteria first; its first `lastro verify` links them, records the red, approves it and starts it.
+- Don't assume silently: record it with `lastro_record_decision`. Ask the developer (`lastro_ask`) only what falls outside the scope or is ambiguous.
+- Tests run in the dev environment. A check that only staging or production can do goes on its criterion with `lastro req elsewhere`.
 - Lastro does the verifying: run `lastro_verify`. Don't say you're done while the gate is red.
-- Locked criteria and tests must not be edited.
+- Locked criteria and tests are not edited: add tests, or unlock with your reason when the criterion itself is wrong.
 <!-- lastro:end -->
 ```
 
@@ -30,10 +31,10 @@ The text is short on purpose. The real context comes through the MCP and the ses
 
 | Hook | What Lastro does |
 |---|---|
-| **Session start** (also after compaction and after `/clear`) | Injects the active package, the `approved` and `building` requirements, the glossary, the invariants, the layout contract and recent decisions. Fixes "it forgot what had been agreed" |
-| **Before tool: Edit, Write and similar** | Denies edits to a locked criterion or test file, with the message: "test is locked in REQ-K7Q2M; ask the developer to run `lastro unlock`" |
-| **Before tool: Bash** | Denies the human commands (`lastro approve`, `accept`, `unlock`, `check --manual`, `decision confirm`, `source final`). Optionally denies `git push` to the main branch while the gate is red |
-| **End of response** | Runs `lastro gate --session`. If a requirement in `building` has unverified changes, or if the agent called `lastro_submit` and the gate is red, it blocks the stop and returns what is missing. It doesn't block when the agent opened a question or recorded a pause with a reason. It has a limit on consecutive blocks, so the agent doesn't get stuck in a loop |
+| **Session start** (also after compaction and after `/clear`) | Injects the active package, the requirements to work on, the glossary, the invariants, the layout contract, recent decisions and a short toolbox of how to work with Lastro. Fixes "it forgot what had been agreed" |
+| **Before tool: Edit, Write and similar** | Denies an edit that changes the lines of a sealed test or a locked criterion, with the message: "fix the code, not the test; add new tests instead of changing these". When the criterion itself is wrong, the agent runs `lastro unlock` with its reason, and the audit records it |
+| **Before tool: Bash** | Lets every `lastro` command through: none is reserved for a person. Optionally denies `git push` to the main branch while the gate is red |
+| **End of response** | Runs `lastro gate --session`. If a requirement in `building` has unverified changes, or if the agent called `lastro_submit` and the gate is red, it blocks the stop and returns what is missing. It doesn't block while a verify is running, when the agent opened a question for the developer, or when it recorded a pause with a reason. It has a limit on consecutive blocks, so the agent doesn't get stuck in a loop |
 | **After tool** | Records in the history which files the agent touched, to fill in `touches` and to detect changes outside the declared reach |
 
 ### Why the agent can't "say it passed"
@@ -41,30 +42,34 @@ The text is short on purpose. The real context comes through the MCP and the ses
 - The gate only accepts evidence that Lastro itself generated, by running the command and reading the JUnit or SARIF output.
 - `lastro_verify` over MCP runs the commands. The agent receives the result; it doesn't write the result.
 - In CI, the gate doesn't trust stored evidence: it runs all the automatic stages again. The server's evidence is for the dashboard, the report and the PR, not final proof.
-- Editing the `.lastro/` export by hand doesn't clear anything: the gate checks the hash of each locked criterion, and `lastro import` only applies a human action with a person's token.
+- Editing the `.lastro/` export by hand doesn't clear anything: the gate checks the hash of each locked criterion, and `lastro import` goes through the same core services, which record who applied each change.
 
 ### Human commands
 
-The actions that depend on a person are:
+No action of the workflow is reserved for a person. Any token of the project, an agent's or a person's, can:
 
-- approving a spec;
-- confirming or overturning a decision;
-- unlocking a criterion;
-- dropping an item from scope;
-- recording the answer to a question;
-- confirming the triage of an incident;
-- marking a source as final;
-- recording a manual stage;
-- recording a preview;
-- accepting a delivery.
+- approve a spec;
+- confirm, merge or overturn a decision;
+- unlock a criterion;
+- drop an item from scope;
+- record the answer to a question;
+- triage an incident;
+- mark a source as final;
+- sign a manual stage;
+- record a preview;
+- accept a delivery;
+- take a test off a criterion;
+- loosen the QA configuration.
 
 These actions:
 
-- are refused by the core when the actor is an agent: the service checks the actor (a person's dashboard session, a person's token or an agent's token) before writing, whether the request comes from the dashboard, the API, the CLI or the MCP;
-- don't exist in the MCP server;
-- are blocked for the agent by the Bash hook;
-- ask for interactive confirmation in the terminal;
-- in the offline CI gate, which reads `.lastro/`, only count when the commit that brought them comes from an allowed identity (`gate.human_identities` in `lastro.yml`) or when the PR was approved by a person.
+- are done by the agent by itself when the work needs them, with its reason, with no confirmation in the terminal and no mode to switch (the old `--yes` and `--said` options are accepted and ignored);
+- are kept in the audit with who did them, agent or person, and show in the dashboard for the developer to review later;
+- in the offline CI gate, which reads `.lastro/`, count like any other change to the export: for what the commit brings.
+
+Only the security of the account stays with whoever is signed in to the browser: creating and revoking tokens, managing members and authorizing a `lastro login`. That is about credentials, not the workflow.
+
+The one thing that waits for the developer is a blocking question (`lastro ask`), opened when something falls outside the scope or is ambiguous, such as a product decision. The developer answers in the conversation and the agent records it with `lastro answer`.
 
 ## Level 3: external blocking
 

@@ -4,7 +4,7 @@ import { MoverChip } from "@/components/guide/mover-chip";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/lib/i18n";
 import type { Mover } from "@/lib/lifecycle";
-import { ApproveManyButton, MarkFinalButton } from "./approval-actions";
+import { ApproveManyButton } from "./approval-actions";
 import type { UnblockSummary } from "./requirement-holds";
 
 function Line({ who, text, children }: { who: Mover; text: string; children?: ReactNode }) {
@@ -23,16 +23,6 @@ const linkClass = "text-[13px] font-medium text-primary hover:underline";
 export function UnblockCard({ projectKey, summary }: { projectKey: string; summary: UnblockSummary }) {
   const { t } = useI18n();
   const lines: ReactNode[] = [];
-  for (const { source, count } of summary.sources) {
-    lines.push(
-      <Line key={`src-${source}`} who="you" text={t("unblock.sourceNotFinal", { source, n: count })}>
-        <Link to="/projects/$key/sources/$code" params={{ key: projectKey, code: source }} className={linkClass}>
-          {t("unblock.openSource")}
-        </Link>
-        <MarkFinalButton projectKey={projectKey} source={source} />
-      </Line>,
-    );
-  }
   if (summary.questions.requirements > 0) {
     lines.push(
       <Line key="questions" who="you" text={t("unblock.questions", { n: summary.questions.codes.length, m: summary.questions.requirements })}>
@@ -44,7 +34,7 @@ export function UnblockCard({ projectKey, summary }: { projectKey: string; summa
   }
   if (summary.ready.length > 0) {
     lines.push(
-      <Line key="ready" who="you" text={t("unblock.ready", { n: summary.ready.length })}>
+      <Line key="ready" who="lastro" text={t("unblock.ready", { n: summary.ready.length })}>
         <ApproveManyButton projectKey={projectKey} codes={summary.ready} label={t("unblock.approveAll", { n: summary.ready.length })} />
       </Line>,
     );

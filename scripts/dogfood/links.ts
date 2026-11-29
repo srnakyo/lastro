@@ -38,19 +38,25 @@ export const LINKS: Record<string, Record<string, string[]>> = {
   },
   "REQ-A2C7H": {
     "AC-1": [i("cli", "exits 1 and lists a linked test that has not run under what the agent can fix (REQ-A2C7H)")],
-    "AC-2": [i("runs", "holds a manual stage until a person signs it, and refuses an agent's signature")],
+    "AC-2": [i("runs", "holds a manual stage until it is signed, by the agent after checking it as by a person"), i("runs", "asks the dev only a blocking question: everything else is the agent's to fix")],
     "AC-3": [i("cli", "runs offline from the export with --ci and checks the locked criteria and the test levels (REQ-A2C7H AC-3)")],
   },
   "REQ-B5D8J": {
     "AC-1": [i("runs", "names the stale evidence with exactly that reason"), i("verify-flow", "runs the project's command, records the evidence and makes it stale when a touched file changes")],
     "AC-2": [u("runner", "keeps the fingerprint when only files outside the touched ones change")],
   },
-  "REQ-C8E1K": { "AC-1": [i("runs", "fails naming a locked test whose file changed after it was sealed, until a person unlocks"), i("cli", "runs offline from the export with --ci and checks the locked criteria and the test levels (REQ-A2C7H AC-3)")] },
+  "REQ-C8E1K": { "AC-1": [i("runs", "fails naming a locked test whose file changed after it was sealed, until it is unlocked"), i("cli", "runs offline from the export with --ci and checks the locked criteria and the test levels (REQ-A2C7H AC-3)")] },
   "REQ-D1F4M": { "AC-1": [i("docs", "lists a package's items in the requester's order, and an item with an open question only under 'Awaiting answer' (REQ-D1F4M)")] },
-  "REQ-E4G7N": {
-    "AC-1": [i("cli", "refuses with exit code 2 and changes nothing when there is no terminal and no --yes"), i("cli", "accepts --yes only from a person listed in gate.human_identities")],
-    "AC-2": [i("api", "lets an agent create requirements but never approve them"), i("lifecycle", "is a human command: agents can neither approve nor mark sources final"), i("api", "initializes and lists the tools without any human-only action"), u("hooks", "refuses human commands in Bash and lets the rest through")],
+  "REQ-T3D5V": {
+    "AC-1": [i("elsewhere", "is the dev's: it blocks nothing, keeps the lock and the status, and is in the audit"), i("elsewhere", "goes through export and import, and a changed note reopens nothing")],
+    "AC-2": [i("elsewhere", "is noted from the CLI, and `lastro req work` suggests the tests still missing"), u("test-suggestions", "suggests one line per criterion without a test, at a level its type still asks, with a name that links it"), u("test-suggestions", "names the level a type asks that no test covers yet, and nothing once every criterion and level is covered"), u("test-suggestions", "falls back to a unit test for a type that asks no level")],
   },
+  "REQ-E4G7N": {
+    "AC-1": [i("agent-does-it", "lets the agent record the dev's answer by itself, recorded as the agent's in the audit"), i("api", "lets an agent create, unlock and approve requirements"), i("lifecycle", "lets the agent approve and mark a source final, as a person can"), i("api", "initializes and lists the tools, approving, unlocking and answering included"), i("agent-setup", "sets up the commands and the flow of a type, and turning a rule off is named in the audit"), i("agent-unblocked", "lets the agent take off a test once another covers the criterion, sealed again, one that passed included"), u("lifecycle", "lets the agent and a person move the same edges; only Lastro moves what the evidence decides")],
+    "AC-2": [i("agent-does-it", "accepts --said and --yes from older prompts and ignores them, without showing them in the help"), i("cli", "run with no terminal and nothing to confirm, from the agent's token as from a person's"), u("hooks", "lets every shell command through: no workflow command is a person's")],
+    "AC-3": [i("tokens", "is refused to an agent"), i("cli-login", "refuses a wrong secret, an agent answering, and an answer after 10 minutes")],
+  },
+
   "REQ-F7H2Q": {
     "AC-1": [i("projects", "has a projectId on every project-scoped table, filled on rows created through nested writes"), i("projects", "reports no pending migration")],
     "AC-2": [i("projects", "never lets the audit log be edited or deleted")],
@@ -63,7 +69,7 @@ export const LINKS: Record<string, Record<string, string[]>> = {
   "REQ-H5K8S": {
     "AC-1": [i("export", "writes byte-identical files when nothing changed, and this repository's .lastro/ survives import and export unchanged")],
     "AC-2": [i("export", "writes byte-identical files when nothing changed, and this repository's .lastro/ survives import and export unchanged")],
-    "AC-3": [i("snapshot", "refuses a hand-made approval in an agent's import and names it; a person's import applies it")],
+    "AC-3": [i("snapshot", "applies an approval the snapshot brings, from the agent's import as from a person's")],
   },
   "REQ-J8M1T": {
     "AC-1": [e("dashboard", "signing in from a project URL returns to that URL (REQ-J8M1T)")],
@@ -72,7 +78,7 @@ export const LINKS: Record<string, Record<string, string[]>> = {
   },
   "REQ-K1P4V": { "AC-1": [u("highlight", "marks the quote inside the passage, across emphasis and line breaks"), e("spec", "a requirement shows its quote next to the source and what holds it back")] },
   "REQ-M4R7W": { "AC-1": [u("diagrams", "draws a criterion without a test as a gap labelled 'no test' (REQ-M4R7W)"), e("diagrams", "the traceability diagram draws a criterion without a test in red, labelled 'no test' (REQ-M4R7W)")] },
-  "REQ-N7T0X": { "AC-1": [u("diagrams", "marks the transition to approved as blocked with the reason, and shows the counts (REQ-N7T0X)"), u("diagrams", "shows 15 specified requirements of a package and the move to approved blocked by a source not final (REQ-N7T0X)"), e("diagrams", "the lifecycle diagram counts the requirements in each state and marks a blocked move with its reasons (REQ-N7T0X)")] },
+  "REQ-N7T0X": { "AC-1": [u("diagrams", "marks the transition to approved as blocked with the reason, and shows the counts (REQ-N7T0X)"), u("diagrams", "shows 15 specified requirements of a package and the move to approved blocked by criteria without tests (REQ-N7T0X)"), e("diagrams", "the lifecycle diagram counts the requirements in each state and marks a blocked move with its reasons (REQ-N7T0X)")] },
   "REQ-P0V3Y": { "AC-1": [i("docs", "starts every document with the commit and the date, and groups requirements by package (REQ-P0V3Y)")] },
   "REQ-Q3W6Z": {
     "AC-1": [i("runs", "flags a test that failed and passed on two commits when its files did not change, and not when they did")],

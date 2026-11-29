@@ -44,7 +44,7 @@ The global search finds anything by ID, by a passage of the quote or by the test
 |---|---|
 | **Home** | One card per project in the workspace: coverage, tests run, passed, failed, gate and last run |
 | **Project overview** | KPI cards (requirements covered by tests, tests run, passed, failed and pending), the result distribution bar, the latest runs, quality per module, the funnel by state, what holds items back, and the open decisions and questions. "Pending" here is only what hasn't been verified |
-| **Requirements** | The filterable list, grouped by package in the requester's numbering. In the detail: the quote side by side with the source passage, the fields, the criteria, each criterion's tests by condition, the evidence by commit, the traceability and QA flow diagrams, the decisions, the questions, the state history and the human actions in dialogs |
+| **Requirements** | The filterable list, grouped by package in the requester's numbering. In the detail: the quote side by side with the source passage, the fields, the criteria, each criterion's tests by condition and its check for another environment (`elsewhere`), the evidence by commit, the traceability and QA flow diagrams, the decisions, the questions, the state history and the actions (approve, unlock, drop, answer) in dialogs |
 | **Tests** | The catalog of every test in the project (detailed below) |
 | **Runs** | List and detail of every `lastro verify` and every CI run (detailed below) |
 | **Bugs** | Incidents after delivery, with triage, cause and billing (fix, courtesy or quote) |
@@ -93,14 +93,14 @@ flowchart LR
   U --> E2["e2e · zoom-125"]:::pass
   E1 --> D[design_contract]:::skip
   E2 --> D
-  D --> P["preview · client"]:::human
+  D --> P["preview · client"]:::manual
   classDef pass fill:#16a34a,color:#fff
   classDef fail fill:#dc2626,color:#fff
   classDef skip fill:#9ca3af,color:#fff
-  classDef human fill:#f59e0b,color:#000
+  classDef manual fill:#f59e0b,color:#000
 ```
 
-Green passed, red failed, gray didn't run because an earlier stage failed, and orange is waiting for a person.
+Green passed, red failed, gray didn't run because an earlier stage failed, and orange is a manual stage waiting for its signature.
 
 ### Traceability
 
@@ -124,8 +124,7 @@ What shows up as a gap:
 
 - a criterion without a test;
 - a test with no run on the current commit;
-- a quote that doesn't match the source;
-- a requirement without a final source.
+- a quote that doesn't match the source.
 
 ### Package lifecycle
 
@@ -165,12 +164,12 @@ Charts, not diagrams:
 - The Markdown files can go into the repository, in `docs/lastro/`, if the project configures it.
 - Every document states the commit and the date it was generated from. Generated again in CI, it keeps up with the code.
 
-## Human actions in the dashboard
+## Actions in the dashboard
 
-From the dashboard, a person can:
+From the dashboard, whoever is signed in can:
 
 - approve a spec;
-- confirm or overturn a decision;
+- confirm, merge or overturn a decision;
 - unlock a criterion;
 - drop an item from scope;
 - answer a question;
@@ -178,12 +177,12 @@ From the dashboard, a person can:
 - accept a delivery;
 - triage an incident;
 - mark a source as final;
-- edit the QA flows.
+- edit the QA flows;
+- review what the agent did by itself: each approval, unlock, answer and decision it recorded, with its reason.
 
-These are the same human actions as in the CLI, and the agent has no access to any of them.
+These are the same actions as in the CLI, and the agent runs them by itself when the work needs them.
 
-- Every action is a write to the server's API and produces an audit event.
-- The core refuses the action when the actor is an agent, whatever the entry point.
+- Every action is a write to the server's API and produces an audit event with who did it, agent or person.
 - The change reaches the repository with the next `lastro export`, so the spec is still reviewed in the PR.
 
 ## Visual design

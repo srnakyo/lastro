@@ -2,7 +2,7 @@ import type { Actor } from "@lastro/shared";
 import { auditService } from "../audit/service";
 import { db, transaction } from "../db";
 import { LastroError } from "../errors";
-import { requireHuman } from "../scope/actor";
+import { requirePerson } from "../scope/actor";
 
 /** A person's token acts as that person; an agent token can never do what needs a person. */
 export type TokenKind = "person" | "agent";
@@ -32,7 +32,7 @@ export interface VerifiedToken {
 export const tokensService = {
   /** Creates a token and returns the plain value once; only its hash is stored. */
   async create(workspaceId: string, actor: Actor, input: { name: string; kind: TokenKind; projectId?: string | null; expiresAt?: Date | null }) {
-    requireHuman(actor, "creating a token");
+    requirePerson(actor, "creating a token");
     const id = randomPart(8);
     const plain = `${PREFIX}_${id}_${randomPart(32)}`;
     return transaction(async (tx) => {
@@ -65,7 +65,7 @@ export const tokensService = {
   },
 
   async revoke(workspaceId: string, actor: Actor, id: string) {
-    requireHuman(actor, "revoking a token");
+    requirePerson(actor, "revoking a token");
     return transaction(async (tx) => {
       const token = await tx.apiToken.update({ where: { id, workspaceId }, data: { revokedAt: new Date() } });
       await auditService.record(tx, { workspaceId, projectId: token.projectId, actor, action: "token.revoke", entity: "token", entityId: token.prefix });

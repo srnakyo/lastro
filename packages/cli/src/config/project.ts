@@ -47,10 +47,4 @@ export function serverSettings(cwd: string): { urlEnv: string; tokenEnv: string 
   return { urlEnv: typeof url === "string" && url ? url : "LASTRO_URL", tokenEnv: typeof token === "string" && token ? token : "LASTRO_TOKEN" };
 }
 
-/** gate.human_identities: who may skip the terminal confirmation of a human command with --yes. */
-export function humanIdentities(root: string): string[] {
-  const doc = parseDocument(readFileSync(configFile(root), "utf8"));
-  const list = doc.getIn(["gate", "human_identities"]) as { toJSON?: () => unknown } | undefined;
-  const value = list?.toJSON?.();
-  return Array.isArray(value) ? value.map(String) : [];
-}
+

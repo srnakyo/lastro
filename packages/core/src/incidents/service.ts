@@ -5,7 +5,7 @@ import { db, transaction } from "../db";
 import { LastroError, notFound } from "../errors";
 import { recordTransition } from "../lifecycle/record";
 import { findRequirement } from "../requirements/service";
-import { requireHuman, systemActor } from "../scope/actor";
+import { systemActor } from "../scope/actor";
 import { loadScope } from "../scope/project-scope";
 
 const REOPENABLE = ["verified", "delivered", "accepted"] as const;
@@ -31,9 +31,8 @@ export const incidentsService = {
     });
   },
 
-  /** A person classifies the incident: is it a defect, whose cause, and who pays. Bugs need a regression test. */
+  /** Classifies the incident: is it a defect, whose cause, and who pays. Bugs need a regression test. */
   async triage(projectId: string, actor: Actor, code: string, raw: TriageInput) {
-    requireHuman(actor, "triaging an incident");
     const input = triageInputSchema.parse(raw);
     if (input.triage === "bug" && !input.regressionTest) throw new LastroError("VALIDATION", "a bug needs the regression test that will cover it");
     return transaction(async (tx) => {

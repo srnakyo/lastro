@@ -1,0 +1,45 @@
+id: REQ-T3D5V
+title: Tests run in dev; a check that needs another environment is noted for the dev, and Lastro suggests the missing tests
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#testes-no-ambiente-de-dev"
+    quote: "O gate julga testes que rodam no ambiente de dev: a máquina do desenvolvedor ou o CI."
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#testes-no-ambiente-de-dev"
+    quote: O Lastro sugere os testes de forma enxuta
+statement: |
+  The gate judges tests that run in the dev environment. A criterion whose numbers only hold elsewhere (production load, staging data, a real device) is tested in dev at a scale dev holds; the full check in staging or production is the dev's. The agent notes it on the criterion in one line (`lastro req elsewhere`, the MCP tool lastro_note_elsewhere, the `elsewhere:` key of the criterion in the export): it shows on the requirement in the dashboard and in the agent's context, blocks nothing, leaves the lock as it is, and a changed note reopens nothing. `lastro req work` suggests the tests still missing, one line per criterion without a test (its level, the folder, a name with the REQ and AC that links it) and one per level the type asks that no test covers.
+where: lastro req elsewhere, lastro req work, the criterion's elsewhere key, the requirement page
+examples:
+  - given: AC-2 asks for 30 million messages in 10 minutes
+    expect: a dev test at a smaller scale passes; lastro req elsewhere notes the staging check (30M messages in 10 minutes); the requirement is verified
+  - given: lastro req work on a ui requirement with AC-1 untested
+    expect: 'AC-1: a unit test in tests/unit/** named "<what it checks> (REQ-… AC-1)"'
+acceptance:
+  - id: AC-1
+    text: Given an approved requirement, when its criterion gets a note for outside dev, then its status, lock and lock date stay as they were, and the note is in the audit, the export and the import, where changing it reopens nothing.
+    tests:
+      - tests/integration/elsewhere.test.ts::goes through export and import, and a changed note reopens nothing
+      - "tests/integration/elsewhere.test.ts::is the dev's: it blocks nothing, keeps the lock and the status, and is in the audit"
+    locked: sha256:2a68cf1ffc34a27b1e7f4d9317db6acd871c6f57e59e3c80590992de8af4b06d
+    locked_at: 2026-11-29T17:25:49.353Z
+  - id: AC-2
+    text: Given a requirement with a criterion without a test, when `lastro req work` runs, then it prints one line for that criterion with the level, the folder and a name with the requirement and criterion codes.
+    tests:
+      - tests/integration/elsewhere.test.ts::is noted from the CLI, and `lastro req work` suggests the tests still missing
+      - tests/unit/test-suggestions.test.ts::falls back to a unit test for a type that asks no level
+      - tests/unit/test-suggestions.test.ts::names the level a type asks that no test covers yet, and nothing once every criterion and level is covered
+      - tests/unit/test-suggestions.test.ts::suggests one line per criterion without a test, at a level its type still asks, with a name that links it
+    locked: sha256:b2eb459cf1424674a351dc54b32986d48938345733173a5f1334b3b1a819e781
+    locked_at: 2026-11-29T17:25:49.354Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/cli/src/commands/requirement-work.ts
+  - packages/core/src/criteria/elsewhere.ts
+  - packages/core/src/snapshot/criterion-notes.ts
+  - packages/shared/src/test-suggestions.ts

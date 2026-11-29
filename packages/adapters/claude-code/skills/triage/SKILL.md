@@ -11,4 +11,4 @@ description: Record and pre-triage a complaint after delivery in Lastro - find t
    - **bug**: the quote and criteria say it, and the build does not do it;
    - **spec gap**: the quote did not say it; it is new or it was ambiguous;
    - **not a defect / usage / config / missing data**.
-4. The developer triages (cause and billing) in the dashboard. For a bug, add a regression test linked to the criterion and run `lastro_verify`.
+4. Record the triage with `lastro incident triage <INC> --triage … --cause … --billing …`. The billing (fix, courtesy, quote) is the developer's business call: propose it, and ask them only when it is not clear-cut. For a bug, add a regression test linked to the criterion and run `lastro_verify`.

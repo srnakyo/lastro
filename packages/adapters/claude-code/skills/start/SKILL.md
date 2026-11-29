@@ -13,6 +13,6 @@ Do it yourself, end to end. The person only authorizes the machine once, in the 
 4. `lastro install-hooks`, so `git push` runs the gate.
 5. Fill in the QA commands in `.lastro/lastro.yml` (`commands`: how this repository runs its unit, integration and Playwright tests, with JUnit reports and LCOV coverage) and send them with `lastro import`. Make each test command name the tests, so a verify runs only the requirement's: `{files}` (test files), `{dirs}` (their folders, `./pkg`), `{names}` (test names as a regex), with `level` (which tests.levels it runs) and `dir` (the folder it runs in). For example `run: go test {dirs} -run '^({names})$' -json | go-junit-report > ../out/integration.xml`, `dir: backend`, `level: integration`; or `run: bunx playwright test {files}`, `level: e2e`.
 6. Bring the material in: for each document the person points to (briefs, specs, chats, designs), `lastro intake <file>`. Then follow /lastro:intake to turn each source into requirements with literal quotes.
-7. Tell the person what you did, the project's dashboard link (`<server>/projects/<key>`) and what waits for them (questions, decisions).
+7. Tell the person what you did, the project's dashboard link (`<server>/projects/<key>`), the decisions you recorded for their review, and what waits for them: only the blocking questions.
 
 From then on every change follows /lastro:spec and /lastro:build: requirement, a failing test first, the code, `lastro verify`, and the gate before saying done.

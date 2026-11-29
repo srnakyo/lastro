@@ -381,8 +381,11 @@ model Criterion {
   lockedAt      DateTime?
   lockedById    String?
   /// The decision (DEC-…) where the agent said these tests check a behavior that already existed: the gate then
-  /// does not ask them to have failed first. A person overturning that decision clears it.
+  /// does not ask them to have failed first. Overturning that decision clears it.
   preexistingDecision String?
+  /// The check of this criterion that needs another environment (staging, production, a real device), in one
+  /// line: the dev's to run with their own expertise. Its tests run in dev; this does not block anything.
+  elsewhere     String?
   tests         CriterionTest[]
 
   @@unique([requirementId, code])

@@ -13,10 +13,11 @@ test("the requirements list says what unlocks them, and the requirement says its
   await signIn(page);
   await open(page, "/projects/e2e-demo/requirements");
   const unlock = page.locator("div").filter({ has: page.getByText("What unlocks these requirements") }).first();
-  await expect(unlock.getByText(/is not marked final: it holds 2 requirement\(s\) back from approval/)).toBeVisible();
-  await expect(unlock.getByRole("button", { name: /^Mark SRC-\w+ final$/ })).toBeVisible();
+  await expect(unlock.getByText("1 open question(s) hold 1 requirement(s) back.")).toBeVisible();
+  await expect(unlock.getByText(/2 requirement\(s\) wait for tests/)).toBeVisible();
+  await expect(unlock.getByRole("button", { name: /Approve/ })).toBeVisible();
   await open(page, "/projects/e2e-demo/requirements/REQ-E2E01");
-  await expect(page.getByText(/Before approving, mark the source SRC-\w+ as final/)).toBeVisible();
+  await expect(page.getByText("The agent writes and links a test for every criterion. Then Lastro approves it by itself.")).toBeVisible();
 });
 
 test("a requirement shows its quote next to the source and what holds it back", async ({ page }) => {
@@ -24,25 +25,20 @@ test("a requirement shows its quote next to the source and what holds it back", 
   await open(page, "/projects/e2e-demo/requirements/REQ-E2E01");
   await expect(page.getByRole("heading", { name: "Volume discount on the invoice" })).toBeVisible();
   await expect(page.getByText("Found in the source")).toBeVisible();
-  await expect(page.getByText("Source not marked final")).toBeVisible();
+  await expect(page.getByText("Criterion without a test").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve" })).toBeDisabled();
 });
 
-test("marking the source final lets a person approve, and approval locks the criteria", async ({ page }) => {
+test("a person approves from the dashboard as the agent does from the CLI, and approval locks the criteria", async ({ page }) => {
   await signIn(page);
-  await open(page, "/projects/e2e-demo/sources");
-  await page.getByRole("link", { name: /brief\.md/ }).click();
-  await page.getByRole("button", { name: "Mark as final" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Mark as final" }).click();
-  await expect(page.getByRole("button", { name: "Mark as final" })).toHaveCount(0);
-  await open(page, "/projects/e2e-demo/requirements/REQ-E2E01");
+  await open(page, "/projects/e2e-demo/requirements/REQ-E2E03");
   await page.getByRole("button", { name: "Approve" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("Locked", { exact: true })).toBeVisible();
 });
 
-test("a blocking question holds its requirement until a person records the answer", async ({ page }) => {
+test("a blocking question holds its requirement until its answer is recorded", async ({ page }) => {
   await signIn(page);
   await open(page, "/projects/e2e-demo/requirements/REQ-E2E02");
   await expect(page.getByText("Blocking question open")).toBeVisible();

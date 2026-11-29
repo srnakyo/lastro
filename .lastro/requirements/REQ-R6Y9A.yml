@@ -8,7 +8,7 @@ sources:
     anchor: "@03-dashboard.md#fluxo-de-qa-de-um-requisito-com-o-resultado"
     quote: Cada etapa, em cada condição, colorida pelo último resultado no commit atual
 statement: |
-  For each requirement the dashboard renders its QA flow as a Mermaid diagram with one node per stage and condition, colored by the latest result on the current commit: passed, failed, not run, waiting for a person.
+  For each requirement the dashboard renders its QA flow as a Mermaid diagram with one node per stage and condition, colored by the latest result on the current commit: passed, failed, not run, waiting to be signed (a manual stage).
 where: Dashboard › Requirements › detail
 examples:
   - given: "ui requirement: e2e failed on dark-theme, passed on others, preview not signed"

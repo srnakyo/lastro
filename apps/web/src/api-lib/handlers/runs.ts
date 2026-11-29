@@ -14,7 +14,7 @@ const gateSchema = z.object({
 
 export function runRoutes(router: ApiRouter) {
   router
-    .on("GET", "/projects/:key/verify-plan", async ({ token, params, query }) => verifyPlan((await tokenProject(token, params.key ?? "")).id, query.get("code") ?? undefined))
+    .on("GET", "/projects/:key/verify-plan", async ({ token, params, query }) => verifyPlan((await tokenProject(token, params.key ?? "")).id, query.get("codes")?.split(",").filter(Boolean) ?? query.get("code") ?? undefined))
     .on("POST", "/projects/:key/runs", async ({ token, params, request }) => runsService.record((await tokenProject(token, params.key ?? "")).id, token.actor, (await body(request)) as never))
     .on("GET", "/projects/:key/runs", async ({ token, params }) => runsService.list((await tokenProject(token, params.key ?? "")).id))
     .on("GET", "/projects/:key/runs/:id", async ({ token, params }) => runsService.get((await tokenProject(token, params.key ?? "")).id, params.id ?? ""))

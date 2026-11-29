@@ -10,10 +10,10 @@ beforeEach(resetDatabase);
 const UNIT = "tests/unit/discount.test.ts::60 seats";
 const E2E = "tests/e2e/invoice.spec.ts::shows the discount line";
 
-/** A project in automatic mode, with the type's test levels and the project's test rules given. */
+/** A project with the type's test levels and the project's test rules given. */
 async function auto(types: Record<string, unknown> = { calculation: { required: [], flow: ["unit"] } }, tests: Record<string, unknown> = {}) {
-  const ctx = await createProject({ autonomy: "auto", requireFinal: true });
-  const config = projectConfigSchema.parse({ project: "billing", autonomy: "auto", approval: { require_final_source: true }, commands: { unit: { run: "bun test" } }, types, tests });
+  const ctx = await createProject();
+  const config = projectConfigSchema.parse({ project: "billing", commands: { unit: { run: "bun test" } }, types, tests });
   await database().project.update({ where: { id: ctx.project.id }, data: { config } });
   const source = await createBriefSource(ctx.project.id, ctx.actor);
   return { ...ctx, source };
@@ -34,7 +34,7 @@ const run = (code: string, status: "passed" | "failed", stages: string[] = ["uni
   })),
 });
 
-describe("automatic mode", () => {
+describe("Lastro approves by itself", () => {
   it("approves and locks a complete requirement by itself, even on a draft source", async () => {
     const { project, actor, source } = await auto();
     const req = await requirementsService.create(project.id, actor, withTests(source.code, [UNIT]));
@@ -63,11 +63,16 @@ describe("automatic mode", () => {
     expect((await requirementsService.get(project.id, req.code)).status).toBe("approved");
   });
 
-  it("still refuses approvals, acceptance and unlocks to agents", async () => {
+  it("lets the agent unlock and approve again by itself, recorded as the agent's", async () => {
     const { project, actor, source } = await auto();
-    const req = await requirementsService.create(project.id, actor, withTests(source.code, []));
-    await expect(lifecycleService.approve(project.id, agent, req.code)).rejects.toThrow("needs a person");
-    await expect(criteriaService.unlock(project.id, agent, req.code)).rejects.toThrow("needs a person");
+    const req = await requirementsService.create(project.id, actor, withTests(source.code, [UNIT]));
+    await criteriaService.unlock(project.id, agent, req.code);
+    expect((await requirementsService.get(project.id, req.code)).status).toBe("specified");
+    await lifecycleService.approve(project.id, agent, req.code);
+    const view = await requirementsService.get(project.id, req.code);
+    expect(view.status).toBe("approved");
+    const event = await database().stateEvent.findFirst({ where: { requirementId: view.id, toStatus: "approved" }, orderBy: { createdAt: "desc" } });
+    expect(event?.actorType).toBe("agent");
   });
 });
 

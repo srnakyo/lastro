@@ -1,18 +1,11 @@
-import type { ProjectConfig } from "@lastro/shared";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/format";
-import { useI18n, type MessageKey } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { levelLabel, orderedLevels } from "@/lib/type-label";
-import { cn } from "@/lib/utils";
 import type { Action, Draft } from "./draft";
 
-const MODES: { value: ProjectConfig["autonomy"]; title: MessageKey; body: MessageKey }[] = [
-  { value: "auto", title: "qrules.auto", body: "qrules.auto.body" },
-  { value: "review", title: "qrules.review", body: "qrules.review.body" },
-];
-
-/** Autonomy and the project-wide test rules: red first, the requester's numbers, the coverage report. */
+/** The project-wide test rules: red first, the requester's numbers, the coverage report. */
 export function TestRulesCard({ draft, dispatch }: { draft: Draft; dispatch: (a: Action) => void }) {
   const { t, lang } = useI18n();
   const check = (label: string, on: boolean, change: (v: boolean) => void) => (
@@ -30,20 +23,6 @@ export function TestRulesCard({ draft, dispatch }: { draft: Draft; dispatch: (a:
         </div>
       </CardHeader>
       <div className="grid gap-5 px-5 py-4">
-        <div role="radiogroup" aria-label={t("qrules.title")} className="grid gap-3 md:grid-cols-2">
-          {MODES.map((m) => {
-            const on = draft.autonomy === m.value;
-            return (
-              <button key={m.value} type="button" role="radio" aria-checked={on} onClick={() => dispatch({ type: "autonomy.set", value: m.value })} className={cn("rounded-xl border p-4 text-left transition-colors", on ? "border-primary bg-primary/[0.06] ring-1 ring-primary/30" : "hover:bg-accent/60")}>
-                <span className="flex items-center gap-2 text-[14px] font-semibold">
-                  <span className={cn("size-3.5 rounded-full border-2", on ? "border-primary bg-primary" : "border-muted-foreground/40")} />
-                  {t(m.title)}
-                </span>
-                <span className="mt-1.5 block text-[12.5px] leading-snug text-muted-foreground">{t(m.body)}</span>
-              </button>
-            );
-          })}
-        </div>
         <div className="grid gap-3">
           {check(t("qrules.redFirst"), draft.tests.red_first, (v) => dispatch({ type: "tests.set", value: { red_first: v } }))}
           {draft.tests.red_first && draft.base.tests.red_first_since && (

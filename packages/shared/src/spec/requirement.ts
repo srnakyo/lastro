@@ -8,10 +8,14 @@ export const citationInputSchema = z.object({
   quote: z.string().min(1),
 });
 
+/** One line for the dev: how to check a criterion outside dev (staging, production). Its tests run in dev. */
+export const elsewhereSchema = z.string().trim().min(1).max(500);
+
 export const criterionInputSchema = z.object({
   code: criterionCodeSchema,
   text: z.string().min(1),
   tests: z.array(z.string().min(1)).default([]),
+  elsewhere: elsewhereSchema.nullable().optional(),
 });
 
 export const exampleSchema = z.object({ given: z.string().min(1), expect: z.string().min(1) });

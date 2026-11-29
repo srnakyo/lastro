@@ -52,18 +52,17 @@ export const projectsService = {
 
   /**
    * Changes the QA flows, conditions, commands or gate; requirements are re-checked against the new required
-   * fields. An agent may set them up and tighten them; loosening a rule needs a person.
+   * fields. Anyone may change them; what a change loosens (red first off, a stage removed) is named in the audit.
    */
   async updateConfig(projectId: string, actor: Actor, raw: ProjectConfigInput) {
     const parsed = projectConfigSchema.parse(raw);
     return transaction(async (tx) => {
       const current = await tx.project.findUniqueOrThrow({ where: { id: projectId }, select: { config: true } });
       const previous = projectConfigSchema.parse(current.config);
-      const loose = actor.type === "user" ? [] : loosenings(previous, parsed);
-      if (loose.length) throw new LastroError("HUMAN_ONLY", `only a person can loosen the QA rules: ${loose.join("; ")}`, { loosenings: loose });
+      const loose = loosenings(previous, parsed);
       const config = stampTestRules(previous, parsed);
       const project = await tx.project.update({ where: { id: projectId }, data: { config, language: config.language } });
-      await auditService.record(tx, { workspaceId: project.workspaceId, projectId, actor, action: "project.config", entity: "project", entityId: projectId, data: { changes: configChanges(previous, config) } });
+      await auditService.record(tx, { workspaceId: project.workspaceId, projectId, actor, action: "project.config", entity: "project", entityId: projectId, data: { changes: configChanges(previous, config), ...(loose.length ? { loosened: loose } : {}) } });
       const scope = await loadScope(tx, projectId);
       const open = await tx.requirement.findMany({ where: { projectId, status: { in: ["captured", "specified"] } }, select: { id: true } });
       for (const r of open) await reevaluate(tx, scope, r.id);

@@ -34,7 +34,7 @@ async function judge(config: ProjectConfig, r: Snapshot["requirements"][number],
     if (c.tests.length === 0) agentCanFix.push(`${c.code} has no test`);
     for (const t of c.tests) if (results.get(t) !== "passed") agentCanFix.push(`${c.code} ${t} ${results.get(t) ?? "not run"}`);
   }
-  return { pass: agentCanFix.length === 0, agentCanFix, needsPerson: [], status: r.status };
+  return { pass: agentCanFix.length === 0, agentCanFix, askDev: [], status: r.status };
 }
 
 /**

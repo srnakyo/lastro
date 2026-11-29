@@ -11,32 +11,33 @@ sources:
     anchor: "@04-domain-model.md#exportação-e-importação"
     quote: "Sem servidor, o CI roda o gate offline: lê os critérios travados do `.lastro/` e executa as etapas ali mesmo."
 statement: |
-  `lastro gate` applies the seven gate rules of the PRD to the selected requirements on the current commit and exits 0 only when all pass. The output separates what the agent can fix from what needs a person. With a server, the gate reads criteria and evidence from it; without one, `lastro gate --ci` reads the locked criteria from the .lastro/ export and runs the stages locally.
+  `lastro gate` applies the seven gate rules of the PRD to the selected requirements on the current commit and exits 0 only when all pass. The output separates what the agent fixes itself from what it asks the dev (only a blocking question). With a server, the gate reads criteria and evidence from it; without one, `lastro gate --ci` reads the locked criteria from the .lastro/ export and runs the stages locally.
 where: lastro gate
 examples:
   - given: one acceptance criterion without a linked test
     expect: exit 1; 'AC-2 has no test' listed under 'agent can fix'
   - given: all automatic stages pass, manual preview not signed
-    expect: exit 1; 'preview not approved' listed under 'needs a person'
+    expect: exit 1; 'manual stage preview not signed' listed under what the agent fixes, with the command that signs it
 acceptance:
   - id: AC-1
     text: Given a requirement whose criterion AC-2 has no linked test, when `lastro gate` runs, then it exits with code 1 and lists AC-2 under what the agent can fix.
     tests:
       - tests/integration/cli.test.ts::exits 1 and lists a linked test that has not run under what the agent can fix (REQ-A2C7H)
     locked: sha256:17e37949f24c1965573c2996c0faf52394f632a4d802675a94c7ebf4fb879c91
-    locked_at: 2026-11-27T04:32:37.969Z
+    locked_at: 2026-11-29T17:25:49.265Z
   - id: AC-2
-    text: Given a requirement whose only missing stage is a manual preview, then the gate exits with code 1 and lists the preview under what needs a person.
+    text: Given a requirement whose only missing stage is a manual preview, then the gate exits with code 1 and lists the preview under what the agent fixes, until it is signed.
     tests:
-      - tests/integration/runs.test.ts::holds a manual stage until a person signs it, and refuses an agent's signature
-    locked: sha256:5dfeadce2b605e4efaf776ff9f7fe98553d6f79183e3c494fc96b2df3c1f771e
-    locked_at: 2026-11-27T04:32:37.970Z
+      - "tests/integration/runs.test.ts::asks the dev only a blocking question: everything else is the agent's to fix"
+      - tests/integration/runs.test.ts::holds a manual stage until it is signed, by the agent after checking it as by a person
+    locked: sha256:467749e63943c6d00cb0f4df57ee1c4b6bb4165af3970c59245d525f03db34a1
+    locked_at: 2026-11-29T17:25:49.266Z
   - id: AC-3
     text: Given a repository with a .lastro/ export and no server configured, when `lastro gate --ci` runs, then it evaluates the locked criteria from the export with runs it performs itself and exits 0 only if they pass.
     tests:
       - tests/integration/cli.test.ts::runs offline from the export with --ci and checks the locked criteria and the test levels (REQ-A2C7H AC-3)
     locked: sha256:76b9647c0adf3cb559ab021fc9c192997aedab6f9228dabbf6205e65590d9e2b
-    locked_at: 2026-11-27T04:32:37.970Z
+    locked_at: 2026-11-29T17:25:49.266Z
 decisions:
   - DEC-Q0MW8
 questions: []

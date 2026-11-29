@@ -13,19 +13,10 @@ const call = (tool_name: string, tool_input: Record<string, unknown>) => ({ tool
 const LOCKED = [{ file: "tests/discount.test.ts", criteria: ["REQ-K7Q2M AC-1"] }];
 
 describe("pre-tool-use guard", () => {
-  it("refuses human commands in Bash and lets the rest through", () => {
-    expect(guardToolCall(call("Bash", { command: "lastro approve REQ-K7Q2M --yes" }), ROOT, [])).toMatchObject({ allow: false });
-    expect(guardToolCall(call("Bash", { command: "cd x && lastro decision confirm DEC-AB123" }), ROOT, [])).toMatchObject({ allow: false });
-    expect(guardToolCall(call("Bash", { command: "lastro import --dry-run" }), ROOT, [])).toEqual({ allow: true });
-    expect(guardToolCall(call("Bash", { command: "lastro answer --help 2>&1" }), ROOT, [])).toEqual({ allow: true });
-    expect(guardToolCall(call("Bash", { command: "lastro answer Q-AB123 -h" }), ROOT, [])).toEqual({ allow: true });
-    expect(guardToolCall(call("Bash", { command: "lastro answer Q-AB123 'use --help-desk'" }), ROOT, [])).toMatchObject({ allow: false });
-    // The person asked for it in the chat: the agent runs it with their words.
-    expect(guardToolCall(call("Bash", { command: 'lastro answer Q-AB123 "por tenant" --said "responde a Q-AB123: é por tenant"' }), ROOT, [])).toEqual({ allow: true });
-    expect(guardToolCall(call("Bash", { command: 'lastro unlock REQ-49C1W --said="destrava o 49C1W"' }), ROOT, [])).toEqual({ allow: true });
-    const refused = guardToolCall(call("Bash", { command: "lastro unlock REQ-49C1W" }), ROOT, []);
-    expect(refused.allow ? "" : refused.reason).toContain('--said "<what they said>"');
-    expect(guardToolCall(call("Bash", { command: "lastro verify REQ-K7Q2M" }), ROOT, [])).toEqual({ allow: true });
+  it("lets every shell command through: no workflow command is a person's", () => {
+    for (const command of ["lastro approve REQ-K7Q2M", "cd x && lastro decision confirm DEC-AB123", "lastro unlock REQ-49C1W", "lastro answer Q-AB123 'por tenant'", "lastro verify REQ-K7Q2M"]) {
+      expect(guardToolCall(call("Bash", { command }), ROOT, [])).toEqual({ allow: true });
+    }
   });
 
   it("refuses edits to the .lastro/ export but not to its .out folder", () => {
@@ -77,7 +68,7 @@ describe("pre-tool-use guard", () => {
 });
 
 describe("stop decision", () => {
-  const red = { "REQ-A": { pass: false, status: "building", agentCanFix: ["unit failed"], needsPerson: [] } };
+  const red = { "REQ-A": { pass: false, status: "building", agentCanFix: ["unit failed"], askDev: [] } };
   it("blocks while the agent can fix a requirement in building", () => {
     const verdict = stopDecision(red, 0, 3, null);
     expect(verdict).toMatchObject({ stop: false });
@@ -85,7 +76,7 @@ describe("stop decision", () => {
   });
   it("lists an item many requirements share once, with how many it holds, and caps each requirement's own items", () => {
     const lint = ["lint failed", "lint: erros_test.go:37 staticcheck QF1001: could apply De Morgan's law"];
-    const gates = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`REQ-${String(i).padStart(5, "0")}`, { pass: false, status: "building", needsPerson: [], agentCanFix: [...lint, `own item ${i}`, "a", "b", "c", "d"].slice(0, i === 0 ? 7 : 3) }]));
+    const gates = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`REQ-${String(i).padStart(5, "0")}`, { pass: false, status: "building", askDev: [], agentCanFix: [...lint, `own item ${i}`, "a", "b", "c", "d"].slice(0, i === 0 ? 7 : 3) }]));
     const verdict = stopDecision(gates, 0, 3, null);
     const reason = verdict.stop ? "" : verdict.reason;
     expect(reason).toContain("Lastro gate is red for 30 requirements you are building:");
@@ -96,13 +87,13 @@ describe("stop decision", () => {
     expect(reason.split("\n").length).toBeLessThan(25);
   });
   it("ends with the one verify that refreshes every held requirement", () => {
-    const gates = { "REQ-A": { pass: false, status: "building", agentCanFix: ["unit not run"], needsPerson: [] }, "REQ-B": { pass: false, status: "building", agentCanFix: ["lint not run"], needsPerson: [] } };
+    const gates = { "REQ-A": { pass: false, status: "building", agentCanFix: ["unit not run"], askDev: [] }, "REQ-B": { pass: false, status: "building", agentCanFix: ["lint not run"], askDev: [] } };
     const verdict = stopDecision(gates, 0, 3, null);
     expect(verdict.stop ? "" : verdict.reason).toContain("Refresh them all in one run: `lastro verify REQ-A REQ-B`");
     expect(verdict.stop ? "" : verdict.reason).toContain("the MCP tool lastro_pause");
   });
-  it("lets the agent stop when only a person can move things, when paused, or after the block limit", () => {
-    expect(stopDecision({ "REQ-A": { pass: false, status: "building", agentCanFix: [], needsPerson: ["manual stage preview not signed"] } }, 0, 3, null)).toEqual({ stop: true });
+  it("lets the agent stop when only a question for the dev holds things, when paused, or after the block limit", () => {
+    expect(stopDecision({ "REQ-A": { pass: false, status: "building", agentCanFix: [], askDev: ["open_question Q-AAAAA"] } }, 0, 3, null)).toEqual({ stop: true });
     expect(stopDecision(red, 0, 3, "waiting for the client")).toMatchObject({ stop: true });
     expect(stopDecision(red, 3, 3, null)).toMatchObject({ stop: true });
   });
@@ -130,7 +121,7 @@ describe("session context", () => {
   it("tells the agent the test rules and which requirements wait for its tests", () => {
     const ctx: AgentContext = {
       project: "billing", rules: [], active: [], pending: [], glossary: [], invariants: [], design: null, decisions: [], openQuestions: [],
-      tests: { autonomy: "auto", redFirst: true, examplesInTests: true, coverageReport: "coverage/lcov.info", types: { ui: { levels: ["unit", "e2e"], coverage: { functions: 90 } }, content: { levels: [], coverage: null } } },
+      tests: { redFirst: true, examplesInTests: true, coverageReport: "coverage/lcov.info", types: { ui: { levels: ["unit", "e2e"], coverage: { functions: 90 } }, content: { levels: [], coverage: null } } },
       needTests: [{ code: "REQ-B", title: "Invoice line", type: "ui", missing: ["missing_test_level e2e"] }],
     };
     const text = contextText(ctx);
@@ -165,7 +156,7 @@ describe("the Stop hook does not repeat itself", () => {
 
   it("keeps the gate it let go after the block limit, and the key changes only when what holds the requirements changes", () => {
     const state = dir();
-    const red = { "REQ-A": { pass: false, status: "building", agentCanFix: ["unit not run", "lint not run"], needsPerson: [] } };
+    const red = { "REQ-A": { pass: false, status: "building", agentCanFix: ["unit not run", "lint not run"], askDev: [] } };
     const key = gateKey(red);
     expect(gateKey({ "REQ-A": { ...red["REQ-A"], agentCanFix: ["lint not run", "unit not run"] } })).toBe(key);
     expect(gateKey({ "REQ-A": { ...red["REQ-A"], agentCanFix: ["unit failed"] } })).not.toBe(key);

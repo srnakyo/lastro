@@ -6,22 +6,23 @@ import { agent, createBriefSource, createProject, discountRequirement } from "..
 
 beforeEach(resetDatabase);
 
-async function withRequirement() {
+async function withRequirement(tests?: string[]) {
   const ctx = await createProject();
   const source = await createBriefSource(ctx.project.id, ctx.actor);
-  const req = await requirementsService.create(ctx.project.id, ctx.actor, discountRequirement(source.code));
+  const input = discountRequirement(source.code);
+  const req = await requirementsService.create(ctx.project.id, ctx.actor, tests ? { ...input, criteria: input.criteria.map((c) => ({ ...c, tests })) } : input);
   return { ...ctx, code: req.code };
 }
 
 const setStatus = (code: string, status: "verified" | "delivered") => database().requirement.updateMany({ where: { code }, data: { status } });
 
 describe("questions", () => {
-  it("a blocking question holds its requirement back until a person records the answer", async () => {
-    const { project, actor, code } = await withRequirement();
+  it("a blocking question holds its requirement back until its answer is recorded, by the agent or a person", async () => {
+    // Without tests yet: it waits in specified, and a blocking question sends it back to captured.
+    const { project, code } = await withRequirement([]);
     const q = await questionsService.ask(project.id, agent, { text: "Does the discount show on the e-mail?", blocks: true, askedTo: "client", requirements: [code] });
     expect((await requirementsService.get(project.id, code)).status).toBe("captured");
-    await expect(questionsService.answer(project.id, agent, q.code, { answer: "yes" })).rejects.toThrow("needs a person");
-    const decision = await questionsService.answer(project.id, actor, q.code, { answer: "Yes, same as the PDF", answerSource: "SRC-AAAAA @msg:1" });
+    const decision = await questionsService.answer(project.id, agent, q.code, { answer: "Yes, same as the PDF", answerSource: "SRC-AAAAA @msg:1" });
     expect(decision.kind).toBe("client_answer");
     expect((await requirementsService.get(project.id, code)).status).toBe("specified");
   });
@@ -37,12 +38,11 @@ describe("decisions", () => {
     expect(d.sourceRef).toBe("chat 2026-11-25");
   });
 
-  it("a person confirms many decisions at once, and can claim the agent's ones as their own", async () => {
-    const { project, actor } = await withRequirement();
+  it("confirms many decisions at once, and the dev can claim the agent's ones as their own", async () => {
+    const { project } = await withRequirement();
     const a = await decisionsService.record(project.id, agent, { kind: "decision", text: "TypeScript 6", decidedBy: "dev" });
     const b = await decisionsService.record(project.id, agent, { kind: "decision", text: "MIT license", decidedBy: "dev" });
-    await expect(decisionsService.confirm(project.id, agent, [a.code, b.code])).rejects.toThrow("needs a person");
-    await decisionsService.confirm(project.id, actor, [a.code, b.code], { mine: true });
+    await decisionsService.confirm(project.id, agent, [a.code, b.code], { mine: true });
     const rows = await database().decision.findMany({ where: { projectId: project.id }, orderBy: { code: "asc" } });
     expect(rows.map((r) => [r.status, r.decidedByAgent])).toEqual([["confirmed", false], ["confirmed", false]]);
   });
@@ -52,8 +52,7 @@ describe("decisions", () => {
     const original = await decisionsService.record(project.id, actor, { kind: "client_answer", text: "MIT", decidedBy: "client" });
     const repeat = await decisionsService.record(project.id, agent, { kind: "decision", text: "Lastro is licensed under MIT.", decidedBy: "dev", requirements: [code] });
     await setStatus(code, "verified");
-    await expect(decisionsService.merge(project.id, agent, repeat.code, original.code)).rejects.toThrow("needs a person");
-    await decisionsService.merge(project.id, actor, repeat.code, original.code);
+    await decisionsService.merge(project.id, agent, repeat.code, original.code);
     expect(await database().decision.findUnique({ where: { id: repeat.id } })).toBeNull();
     const links = await database().decisionRequirement.findMany({ where: { decisionId: original.id } });
     expect(links).toHaveLength(1);
@@ -61,13 +60,12 @@ describe("decisions", () => {
   });
 
   it("records agent assumptions as proposed and reopens what was built on an overturned one", async () => {
-    const { project, actor, code } = await withRequirement();
+    const { project, code } = await withRequirement();
     const d = await decisionsService.record(project.id, agent, { kind: "assumption", text: "M-2 means M-1 or M-2", decidedBy: "dev", requirements: [code] });
     expect(d.status).toBe("proposed");
     expect(d.decidedByAgent).toBe(true);
     await setStatus(code, "verified");
-    await expect(decisionsService.overturn(project.id, agent, d.code, "wrong")).rejects.toThrow("needs a person");
-    await decisionsService.overturn(project.id, actor, d.code, "client said M-2 only");
+    await decisionsService.overturn(project.id, agent, d.code, "client said M-2 only");
     const view = await requirementsService.get(project.id, code);
     expect(view.status).toBe("building");
     expect(view.blockers.map((b) => b.kind)).toContain("decision_overturned");

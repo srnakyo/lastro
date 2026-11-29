@@ -28,7 +28,7 @@ export function gateText(item: GateItem): string {
     case "finding":
       return `${item.stage}: ${item.text}`;
     case "manual":
-      return `manual stage ${item.stage} not signed`;
+      return `manual stage ${item.stage} not signed: check it, then lastro check <requirement> ${item.stage.split(" · ")[0]} --pass --ref <where you checked>`;
     case "no_test":
       return `${item.criterion} has no test`;
     case "test":
@@ -38,7 +38,7 @@ export function gateText(item: GateItem): string {
     case "invariant":
       return `invariant ${item.invariant}: ${item.test} ${item.status}`;
     case "locked_changed":
-      return `locked test changed: ${item.file} (${item.criterion}); revert it, or a person unlocks the criteria`;
+      return `locked test changed: ${item.file} (${item.criterion}); revert it, or run lastro unlock <requirement> and change it`;
     case "no_examples":
       return "examples: the requirement has no example of the requester";
     case "examples_short":

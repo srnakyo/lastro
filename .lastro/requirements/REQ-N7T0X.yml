@@ -8,20 +8,20 @@ sources:
     anchor: "@03-dashboard.md#ciclo-de-vida-do-pacote"
     quote: com a quantidade de itens em cada estado e as passagens que estão travadas
 statement: |
-  For each package the dashboard renders the lifecycle state diagram with the number of requirements in each state and marks blocked transitions (missing fields, open blocking question, non-final source).
+  For each package the dashboard renders the lifecycle state diagram with the number of requirements in each state and marks blocked transitions (missing fields, open blocking question, criteria without tests).
 where: Dashboard › Diagrams, Dashboard › Project overview
 examples:
-  - given: PKG-M7V0P with 15 specified requirements and a non-final source
-    expect: "specified shows 15; specified → approved marked blocked: 'source not final'"
+  - given: PKG-M7V0P with 15 specified requirements whose criteria have no test yet
+    expect: "specified shows 15; specified → approved marked blocked: 'criterion without a test'"
 acceptance:
   - id: AC-1
-    text: Given a package whose source is not final, when its lifecycle diagram renders, then the specified state shows the count and the transition to approved is marked blocked with the reason.
+    text: Given a package whose requirements wait for their tests, when its lifecycle diagram renders, then the specified state shows the count and the transition to approved is marked blocked with the reason.
     tests:
       - tests/e2e/diagrams.spec.ts::the lifecycle diagram counts the requirements in each state and marks a blocked move with its reasons (REQ-N7T0X)
       - tests/unit/diagrams.test.ts::marks the transition to approved as blocked with the reason, and shows the counts (REQ-N7T0X)
-      - tests/unit/diagrams.test.ts::shows 15 specified requirements of a package and the move to approved blocked by a source not final (REQ-N7T0X)
-    locked: sha256:eb36b655a879dbd629805b2406a82cfb026b9a9a52d475606dcc10b4c4f9659e
-    locked_at: 2026-11-27T04:23:38.319Z
+      - tests/unit/diagrams.test.ts::shows 15 specified requirements of a package and the move to approved blocked by criteria without tests (REQ-N7T0X)
+    locked: sha256:809f090aa5c048be535a6e5e9795974ddcf9564c17eecbf5355c50a7392bb8c3
+    locked_at: 2026-11-29T17:21:41.823Z
 decisions: []
 questions: []
 depends_on: []

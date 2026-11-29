@@ -5,7 +5,7 @@ import { db, transaction, type Tx } from "../db";
 import { LastroError, notFound } from "../errors";
 import { recordTransition } from "../lifecycle/record";
 import { requirementIds } from "../requirements/links";
-import { requireHuman, systemActor } from "../scope/actor";
+import { systemActor } from "../scope/actor";
 import { loadScope, type ProjectScope } from "../scope/project-scope";
 
 /** Records a decision inside an existing transaction (also used when a question is answered). */
@@ -43,11 +43,10 @@ export const decisionsService = {
   },
 
   /**
-   * A person confirms decisions, one or many at once. `mine` says the person made them: what the agent wrote
-   * down as its own choice becomes the person's.
+   * Confirms decisions, one or many at once. `mine` says the dev made them: what the agent wrote down as its own
+   * choice becomes the dev's.
    */
   async confirm(projectId: string, actor: Actor, codes: string | string[], options: { mine?: boolean } = {}) {
-    requireHuman(actor, "confirming a decision");
     const list = Array.isArray(codes) ? codes : [codes];
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
@@ -60,11 +59,10 @@ export const decisionsService = {
   },
 
   /**
-   * A person says a decision repeats another: its requirements and answered questions move to the original,
+   * Says a decision repeats another: its requirements and answered questions move to the original,
    * and the repeat goes away. Nothing reopens, since the original still stands.
    */
   async merge(projectId: string, actor: Actor, code: string, into: string) {
-    requireHuman(actor, "merging decisions");
     if (code === into) throw new LastroError("VALIDATION", "a decision cannot repeat itself");
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
@@ -81,7 +79,6 @@ export const decisionsService = {
 
   /** Overturning a decision reopens what was built on it. */
   async overturn(projectId: string, actor: Actor, code: string, reason: string) {
-    requireHuman(actor, "overturning a decision");
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
       const decision = await findDecision(tx, projectId, code);

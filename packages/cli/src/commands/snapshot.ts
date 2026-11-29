@@ -2,7 +2,6 @@ import type { Command } from "commander";
 import { snapshotSchema, type Snapshot } from "@lastro/shared";
 import { readSnapshot, writeSnapshot } from "@lastro/snapshot";
 import { LastroClient } from "../api/client";
-import { confirmHuman } from "../confirm";
 import { findRoot, linkedProject } from "../config/project";
 
 interface Change {
@@ -26,7 +25,7 @@ function printPlan(plan: ImportReport["plan"]): number {
     ...plan.decisions.map((d) => `  ${d.code}: ${d.change}`),
     ...plan.questions.map((q) => `  ${q.code}: ${q.change}`),
     ...plan.incidents.map((i) => `  ${i}: new`),
-    ...plan.human.map((h) => `  ${h.target}: ${h.kind.replace("_", " ")} (${h.detail}) [a person's action]`),
+    ...plan.human.map((h) => `  ${h.target}: ${h.kind.replace("_", " ")} (${h.detail})`),
   ];
   console.log(lines.length ? `changes:\n${lines.join("\n")}` : "nothing to import: the server already has this .lastro/");
   return lines.length;
@@ -35,20 +34,15 @@ function printPlan(plan: ImportReport["plan"]): number {
 export function snapshotCommands(program: Command) {
   program
     .command("import")
-    .description("load this repository's .lastro/ into the server, after showing what changes")
+    .description("load this repository's .lastro/ into the server: it shows what changes, then applies it")
     .option("--dry-run", "only show what would change")
-    .option("--yes", "apply without asking")
-    .action(async (o: { dryRun?: boolean; yes?: boolean }) => {
+    .action(async (o: { dryRun?: boolean }) => {
       const root = findRoot();
       const client = new LastroClient();
       const path = `/projects/${linkedProject(root)}/import`;
       const snapshot = await readSnapshot(root);
       const preview = await client.post<ImportReport>(`${path}?dryRun=1`, snapshot);
       if (printPlan(preview.plan) === 0 || o.dryRun) return;
-      if (!o.yes) {
-        if (!process.stdin.isTTY) throw new Error("run it in a terminal to confirm, or pass --yes");
-        await confirmHuman("Apply these changes?", false);
-      }
       const report = await client.post<ImportReport>(path, snapshot);
       for (const a of report.applied) console.log(`applied: ${a.kind.replace("_", " ")} ${a.target}`);
       for (const r of report.refused) console.log(`refused: ${r.kind.replace("_", " ")} ${r.target}: ${r.reason}`);

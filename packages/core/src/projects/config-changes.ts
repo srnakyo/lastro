@@ -27,7 +27,6 @@ export function configChanges(prev: ProjectConfig, next: ProjectConfig): string[
     ...recordChanges("types", prev.types, next.types),
     ...(JSON.stringify(prev.global_flow) === JSON.stringify(next.global_flow) ? [] : ["global_flow changed"]),
     ...(JSON.stringify({ ...prev.tests, red_first_since: null, levels: null, coverage_exclude: null }) === JSON.stringify({ ...next.tests, red_first_since: null, levels: null, coverage_exclude: null }) ? [] : ["test rules changed"]),
-    ...(prev.autonomy === next.autonomy ? [] : [`autonomy ${next.autonomy}`]),
     ...(JSON.stringify(prev.gate) === JSON.stringify(next.gate) && JSON.stringify(prev.approval) === JSON.stringify(next.approval) ? [] : ["gate or approval changed"]),
   ];
 }

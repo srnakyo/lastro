@@ -9,7 +9,9 @@ describe("requirements", () => {
   it("becomes specified when every required field and quote is in place", async () => {
     const { project, actor } = await createProject();
     const source = await createBriefSource(project.id, actor);
-    const view = await requirementsService.create(project.id, actor, discountRequirement(source.code));
+    const input = discountRequirement(source.code);
+    // Without tests yet: with them it would be approved at once.
+    const view = await requirementsService.create(project.id, actor, { ...input, criteria: input.criteria.map((c) => ({ ...c, tests: [] })) });
     expect(view.status).toBe("specified");
     expect(view.citations[0]?.found).toBe(true);
     expect(view.citations[0]?.passageAnchor).toBe("@brief.md#volume-discount/p1");
@@ -33,7 +35,8 @@ describe("requirements", () => {
   it("goes back to captured when a new source version drops the quoted text", async () => {
     const { project, actor } = await createProject();
     const source = await createBriefSource(project.id, actor);
-    const created = await requirementsService.create(project.id, actor, discountRequirement(source.code));
+    const input = discountRequirement(source.code);
+    const created = await requirementsService.create(project.id, actor, { ...input, criteria: input.criteria.map((c) => ({ ...c, tests: [] })) });
     const changed = BRIEF.replace("including the **annual plan**", "only on monthly plans");
     await sourcesService.addVersion(project.id, actor, source.code, {
       kind: "text", title: "brief.md", from: "client", hash: "sha256:v2", final: false, machineTranscript: false,
@@ -45,7 +48,7 @@ describe("requirements", () => {
   });
 
   it("keeps the approval and the lock when the same tests come back in another order", async () => {
-    const { project, actor } = await createProject({ autonomy: "auto" });
+    const { project, actor } = await createProject();
     const source = await createBriefSource(project.id, actor);
     const input = discountRequirement(source.code);
     const tests = ["tests/unit/discount.test.ts::60 seats", "tests/integration/invoice.test.ts::discount line"];

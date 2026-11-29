@@ -2,25 +2,9 @@ import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { approveRequirements } from "@/fns/requirements";
-import { markSourceFinal } from "@/fns/sources";
 import { useAction } from "@/hooks/use-action";
 import { errorText } from "@/lib/error-text";
 import { useI18n } from "@/lib/i18n";
-
-/** Marks a source final from wherever it holds requirements back. A person's action, confirmed in a dialog. */
-export function MarkFinalButton({ projectKey, source, size = "sm" }: { projectKey: string; source: string; size?: "sm" | "default" }) {
-  const { t } = useI18n();
-  const { run } = useAction(projectKey);
-  return (
-    <ConfirmDialog
-      trigger={<Button size={size}>{t("unblock.markFinal", { source })}</Button>}
-      title={t("unblock.markFinal.title", { source })}
-      description={t("unblock.markFinal.body")}
-      confirmLabel={t("unblock.markFinal", { source })}
-      onConfirm={() => run(() => markSourceFinal({ data: { key: projectKey, code: source } }), t("action.done"))}
-    />
-  );
-}
 
 /** Approves several requirements; says how many went through and why the others did not. */
 export function useApproveMany(projectKey: string) {

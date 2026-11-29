@@ -102,7 +102,6 @@ export const enBase = {
   "blocker.missing_source": "Source missing",
   "blocker.invalid_quote": "Quote not found in the source",
   "blocker.open_question": "Blocking question open",
-  "blocker.source_not_final": "Source not marked final",
   "blocker.unconfirmed_transcript": "Transcript quote not confirmed",
   "blocker.criterion_without_test": "Criterion without a test",
   "blocker.missing_test_level": "No test at a level this type asks for",

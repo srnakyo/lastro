@@ -1,7 +1,6 @@
 import type { Actor } from "@lastro/shared";
 import { transaction } from "../db";
 import { LastroError } from "../errors";
-import { requireHuman } from "../scope/actor";
 import { loadScope } from "../scope/project-scope";
 import { loadGraph, toBlockerInput } from "../requirements/graph";
 import { findRequirement } from "../requirements/service";
@@ -10,9 +9,8 @@ import { approveAndLock } from "./approve";
 import { recordTransition } from "./record";
 
 export const lifecycleService = {
-  /** A person approves the spec. Criteria and their tests are locked from here on. */
+  /** Approves the spec (the agent or a person; a verify does it by itself). Criteria and their tests are locked from here on. */
   async approve(projectId: string, actor: Actor, code: string) {
-    requireHuman(actor, "approving a requirement");
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
       const target = await findRequirement(tx, projectId, code);
@@ -34,7 +32,6 @@ export const lifecycleService = {
   },
 
   async drop(projectId: string, actor: Actor, code: string, reason: string) {
-    requireHuman(actor, "dropping a requirement");
     if (reason.trim() === "") throw new LastroError("VALIDATION", "dropping needs a reason");
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
@@ -44,7 +41,6 @@ export const lifecycleService = {
 
   /** The requester accepted the delivery. The reference says where (message, e-mail, signature). */
   async accept(projectId: string, actor: Actor, code: string, reference: string) {
-    requireHuman(actor, "accepting a delivery");
     if (reference.trim() === "") throw new LastroError("VALIDATION", "acceptance needs a reference");
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);

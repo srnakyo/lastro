@@ -19,15 +19,13 @@ Above 50 seats the discount is 8%.
 `;
 
 /** A workspace with one project whose calculation type requires data_source and examples. */
-export async function createProject(options: { requireFinal?: boolean; autonomy?: "auto" | "review"; tests?: Record<string, unknown>; types?: Record<string, unknown> } = {}) {
+export async function createProject(options: { tests?: Record<string, unknown>; types?: Record<string, unknown> } = {}) {
   const user = await createUser();
   const actor = person(user.id);
   const workspace = await workspacesService.create(user.id, { name: "Acme", slug: "acme" });
   const config = projectConfigSchema.parse({
     project: "billing",
-    // The review flow is what most tests exercise; the automatic one has tests of its own.
-    autonomy: options.autonomy ?? "review",
-    approval: { spec: ["dev"], require_final_source: options.requireFinal ?? false },
+    approval: { spec: ["dev"] },
     ...(options.tests ? { tests: options.tests } : {}),
     types: options.types ?? { calculation: { required: ["data_source", "examples"] }, behavior: { required: [] } },
   });

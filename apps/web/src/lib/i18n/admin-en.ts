@@ -93,7 +93,6 @@ export const adminEn = {
   "gate.blockStop": "Hold an agent's stop while it can fix a red gate",
   "gate.stale": "Evidence goes stale when touched files change",
   "gate.maxBlocks": "Stops held in a row, at most",
-  "gate.requireFinal": "Approval needs a final source",
   "timeline.title": "Activity, last 30 days",
   "timeline.runsPassed": "Runs passed",
   "timeline.runsFailed": "Runs failed",

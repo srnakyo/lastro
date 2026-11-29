@@ -31,8 +31,6 @@ export function holdsForNextStep(row: HeldRow): Hold[] {
 export const readyToApprove = (row: HeldRow) => row.status === "specified" && holdsForNextStep(row).length === 0;
 
 export interface UnblockSummary {
-  /** Sources not final, with how many requirements each holds back. */
-  sources: { source: string; count: number }[];
   questions: { codes: string[]; requirements: number };
   missingFields: number;
   invalidQuotes: number;
@@ -44,7 +42,6 @@ export interface UnblockSummary {
 
 /** What unlocks a list of requirements, counted once per requirement. */
 export function unblockSummary(rows: HeldRow[]): UnblockSummary {
-  const sources = new Map<string, number>();
   const questions = new Set<string>();
   let questionReqs = 0;
   let missingFields = 0;
@@ -54,7 +51,6 @@ export function unblockSummary(rows: HeldRow[]): UnblockSummary {
   for (const row of rows) {
     const holds = holdsForNextStep(row);
     const kinds = new Set(holds.map((h) => h.kind));
-    for (const source of new Set(holds.filter((h) => h.kind === "source_not_final").map((h) => h.detail))) sources.set(source, (sources.get(source) ?? 0) + 1);
     if (kinds.has("open_question")) {
       questionReqs += 1;
       for (const h of holds) if (h.kind === "open_question") questions.add(h.detail);
@@ -65,7 +61,6 @@ export function unblockSummary(rows: HeldRow[]): UnblockSummary {
     if (kinds.has("criterion_without_test") || kinds.has("missing_test_level")) needsTests += 1;
   }
   return {
-    sources: [...sources.entries()].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count),
     questions: { codes: [...questions].sort(), requirements: questionReqs },
     missingFields,
     invalidQuotes,

@@ -23,7 +23,7 @@ function GateLists({ qa }: { qa: RequirementQa }) {
   if (qa.gate.pass) return null;
   const lists = [
     { title: "qa.fix" as const, items: qa.gate.fixItems.map((i) => gateItemText(t, i)) },
-    { title: "qa.person" as const, items: qa.gate.personItems.map((i) => gateItemText(t, i)) },
+    { title: "qa.ask" as const, items: qa.gate.askItems.map((i) => gateItemText(t, i)) },
   ];
   return (
     <div className="grid gap-3 sm:grid-cols-2">

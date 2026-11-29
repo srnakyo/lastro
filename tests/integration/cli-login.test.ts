@@ -40,7 +40,7 @@ describe("authorizing a terminal in the browser", () => {
     const { workspace, actor } = await createProject();
     const login = await cliLoginService.start({ host: "laptop" });
     await expect(cliLoginService.collect(login.id, "not-the-secret")).rejects.toThrow("wrong secret");
-    await expect(cliLoginService.approve(login.id, workspace.id, { type: "agent", id: "token:lst_x" })).rejects.toThrow("needs a person");
+    await expect(cliLoginService.approve(login.id, workspace.id, { type: "agent", id: "token:lst_x" })).rejects.toThrow("an agent token cannot");
     const later = new Date(Date.now() + CLI_LOGIN_TTL_MS + 1000);
     await expect(cliLoginService.approve(login.id, workspace.id, actor, later)).rejects.toThrow("expired or was already answered");
     expect(await cliLoginService.collect(login.id, login.secret, later)).toEqual({ status: "expired" });
@@ -109,7 +109,7 @@ describe("lastro login", () => {
     const created = await run(["init", "shop"]);
     expect(created.stdout).toContain("created project shop");
     const shop = await database().project.findFirstOrThrow({ where: { key: "shop", workspaceId: workspace.id } });
-    expect(shop.config).toMatchObject({ autonomy: "auto", tests: { red_first: true, examples_in_tests: true } });
+    expect(shop.config).toMatchObject({ tests: { red_first: true, examples_in_tests: true } });
     expect(readFileSync(join(repo, ".lastro", "lastro.yml"), "utf8")).toContain("project: shop");
   });
 

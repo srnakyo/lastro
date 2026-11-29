@@ -9,7 +9,7 @@ beforeEach(resetDatabase);
 
 const agent = { type: "agent" as const, id: "token:lst_setup" };
 
-describe("the agent sets a project up by itself, and only a person loosens it", () => {
+describe("the agent sets a project up by itself, and what loosens a rule is named in the audit", () => {
   it("creates a project with the strict start, whatever configuration it sends", async () => {
     const { workspace } = await createProject();
     const lax = projectConfigSchema.parse({ project: "waship", language: "pt-BR", tests: { red_first: false }, types: {} });
@@ -23,7 +23,7 @@ describe("the agent sets a project up by itself, and only a person loosens it", 
     expect(audit.actorType).toBe("agent");
   });
 
-  it("sets up the commands and the flow of a type, and is refused, with the reason, when it turns a rule off", async () => {
+  it("sets up the commands and the flow of a type, and turning a rule off is named in the audit", async () => {
     const { project } = await createProject({ tests: { red_first: true } });
     const current = projectConfigSchema.parse(project.config);
     const setUp = { ...current, commands: { unit: { run: "bun test --reporter=junit --reporter-outfile=out/unit.xml", report: { junit: "out/unit.xml" } } }, types: { ...current.types, calculation: { required: [], tests: { levels: [] }, ...current.types.calculation, flow: ["unit"] } } };
@@ -33,8 +33,9 @@ describe("the agent sets a project up by itself, and only a person loosens it", 
     expect(after.types.calculation?.flow).toEqual(["unit"]);
 
     const off = { ...after, tests: { ...after.tests, red_first: false } };
-    await expect(projectsService.updateConfig(project.id, agent, off)).rejects.toThrow("only a person can loosen the QA rules: tests.red_first off");
-    await projectsService.updateConfig(project.id, { type: "user", id: "someone" }, off);
+    await projectsService.updateConfig(project.id, agent, off);
+    const audit = await database().auditEvent.findFirstOrThrow({ where: { projectId: project.id, action: "project.config" }, orderBy: { createdAt: "desc" } });
+    expect(audit).toMatchObject({ actorType: "agent", data: { loosened: ["tests.red_first off"] } });
   });
 
   it("lets the agent say which test files are at which level and which files coverage cannot measure, and audits each change", async () => {
@@ -62,14 +63,16 @@ describe("the agent sets a project up by itself, and only a person loosens it", 
     expect(changes).toContain("tests.levels.unit -backend/**/*_test.go");
   });
 
-  it("applies the commands an agent's import brings, and names what it would loosen", async () => {
+  it("applies the configuration an agent's import brings, loosening included", async () => {
     const { project } = await createProject();
     const snapshot = await exportSnapshot(project.id);
     const withCommand = { ...snapshot, config: { ...snapshot.config, commands: { e2e: { run: "bunx playwright test" } } } };
     const report = await snapshotService.import(project.id, agent, withCommand);
     expect(report.applied.map((a) => a.kind)).toEqual(["config"]);
     const loosened = { ...withCommand, config: { ...withCommand.config, types: {} } };
-    const refused = await snapshotService.import(project.id, agent, loosened);
-    expect(refused.refused).toEqual([expect.objectContaining({ kind: "config", reason: expect.stringContaining("type calculation removed") })]);
+    const applied = await snapshotService.import(project.id, agent, loosened);
+    expect([applied.applied.map((a) => a.kind), applied.refused]).toEqual([["config"], []]);
+    const audit = await database().auditEvent.findFirstOrThrow({ where: { projectId: project.id, action: "project.config" }, orderBy: { createdAt: "desc" } });
+    expect((audit.data as { loosened?: string[] }).loosened).toContain("type calculation removed");
   });
 });

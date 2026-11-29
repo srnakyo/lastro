@@ -24,7 +24,7 @@ Com agentes de IA, escrever código deixou de ser o gargalo. O gargalo agora é 
 O Lastro é uma camada open source entre quem pede, o agente que escreve o código e quem aceita a entrega. Um requisito só está pronto quando tem três coisas:
 
 1. **Origem.** A citação literal do pedido, com a âncora: seção, parágrafo, página, mensagem, minuto do vídeo. O Lastro confere a citação contra a fonte.
-2. **Aceite.** Critérios com os exemplos e os números de quem pediu, travados quando uma pessoa aprova, para o agente não editar nem eles nem os testes deles.
+2. **Aceite.** Critérios com os exemplos e os números de quem pediu, travados quando o requisito é aprovado, para o agente não mexer neles nem nos testes deles sem deixar rastro: mudar um pede um destrave, que a auditoria registra.
 3. **Evidência.** Uma execução feita pelo próprio Lastro, em todas as condições que o tipo do requisito exige, presa aos arquivos que ele toca. Quando esses arquivos mudam, a evidência vence.
 
 ## Como funciona
@@ -35,7 +35,7 @@ flowchart LR
   B --> C["Requisitos atômicos<br/>citação · campos obrigatórios · critérios"]
   C --> D{"Perguntas e decisões"}
   D --> T["Testes primeiro<br/>unidade · integração · Playwright"]
-  T --> E["aprovado e travado automaticamente<br/>(por uma pessoa no modo com revisão)"]
+  T --> E["aprovado e travado automaticamente<br/>(no primeiro verify)"]
   E --> F["Agente implementa<br/>(Claude Code, Codex, ...)"]
   F --> G["lastro verify<br/>fluxo de QA por tipo e condição"]
   G --> H{"Gate"}
@@ -46,8 +46,8 @@ flowchart LR
 
 - **O Postgres é a verdade, e o git recebe a exportação.** Um servidor auto-hospedado guarda todos os projetos. `lastro export` grava um retrato determinístico em `.lastro/`, revisado no mesmo PR que o código.
 - **Sem LLM dentro.** Quem pensa é o agente que você já usa. O Lastro guarda, cobra e confere. Sem chave de API, sem custo de token, sem mandar dado de cliente para lugar nenhum.
-- **Automático por padrão, pessoa onde importa.** O Lastro aprova e trava um requisito sozinho quando a especificação está completa e todo critério tem seus testes, nos níveis que o tipo exige; vale a versão mais recente de cada fonte. A pessoa responde o que só quem pediu sabe e aceita a entrega. No modo com revisão, a pessoa também aprova cada requisito. Aprovar, aceitar, destravar critério, assinar etapa manual e afrouxar qualquer regra de QA são recusados para token de agente no núcleo, não só nos hooks; o agente pode criar projeto (sempre com o início rígido) e montar e endurecer a configuração de QA dele.
-- **Testes que provam alguma coisa.** Cada tipo de requisito diz quais testes precisa (unidade, integração, ponta a ponta com Playwright, em cada condição) e quanto do código que ele toca os testes precisam executar (cobertura de funções e linhas, lida do LCOV). O teste precisa falhar numa execução do Lastro antes de passar, e os números de quem pediu precisam estar nele. O requisito só fica verificado quando tudo isso vale.
+- **Nada espera uma pessoa.** O Lastro aprova, trava e inicia um requisito sozinho no primeiro verify, quando a especificação está completa e todo critério tem seus testes, nos níveis que o tipo exige; vale a versão mais recente de cada fonte. O agente destrava, responde, confirma decisões, assina etapas manuais e registra aceites sozinho, com o motivo dele, e a auditoria guarda quem fez o quê para você revisar no painel. Ele só pergunta a você o que fugiu do escopo ou é ambíguo. Só a segurança da conta (tokens, membros, autorizar um login) fica com uma pessoa logada.
+- **Testes que provam alguma coisa.** Cada tipo de requisito diz quais testes precisa (unidade, integração, ponta a ponta com Playwright, em cada condição) e quanto do código que ele toca os testes precisam executar (cobertura de funções e linhas, lida do LCOV). O teste precisa falhar numa execução do Lastro antes de passar, e os números de quem pediu precisam estar nele. O requisito só fica verificado quando tudo isso vale. Os testes rodam no ambiente de dev: o que só homologação ou produção conferem vai no critério, em uma linha para você (`lastro req elsewhere`), e o `lastro req work` sugere os testes que ainda faltam a um requisito, um por linha.
 - **Agnóstico.** Claude Code primeiro, com CLI e servidor MCP para qualquer agente, em qualquer stack cujos testes gerem JUnit e cujos linters gerem SARIF.
 
 ## O painel
@@ -59,7 +59,7 @@ flowchart LR
 | ![Uma execução com as etapas por condição e o teste que falhou](docs/screenshots/run.png) | ![Diagramas: fluxo de QA, rastreabilidade, mapa de módulos e ciclo de vida](docs/screenshots/diagrams.png) |
 | **Execuções:** etapas por condição, resultados dos testes, apontamentos SARIF, saída e comparação com a execução anterior | **Diagramas:** fluxos de QA por tipo, rastreabilidade da fonte ao teste, mapa de módulos e ciclo de vida, gerados dos dados |
 | ![Editor visual dos fluxos de QA](docs/screenshots/flow-editor.png) | ![Sessões de agente com ações recusadas e paradas seguradas](docs/screenshots/agents.png) |
-| **Configurações:** modo automático ou com revisão, as regras dos testes (vermelho antes do verde, os números de quem pediu, cobertura), níveis de teste por tipo, editor visual de fluxos de QA, condições, comandos e gate; tokens de acesso; membros | **Agentes:** o que cada agente fez em cada sessão, ações recusadas e paradas seguradas pelo gate |
+| **Configurações:** as regras dos testes (vermelho antes do verde, os números de quem pediu, cobertura), níveis de teste por tipo, editor visual de fluxos de QA, condições, comandos e gate; tokens de acesso; membros | **Agentes:** o que cada agente fez em cada sessão, ações recusadas e paradas seguradas pelo gate |
 
 E mais: uma página Como funciona e ajuda em linguagem simples em cada termo, fontes com versões e trechos ancorados, pacotes, decisões e perguntas, bugs com triagem e cobrança, glossário, invariantes e contrato de layout, auditoria só de inclusão, tema claro e escuro, inglês e português.
 
@@ -72,7 +72,7 @@ A **documentação** é gerada dos dados em Markdown, HTML e PDF, e cada documen
 | Nível | Como |
 |---|---|
 | Orientação | O contexto do projeto (requisitos ativos, critérios, glossário, invariantes, decisões, perguntas abertas) volta ao agente no início de toda sessão e depois de toda compactação |
-| Controle | Hooks do Claude Code: o agente não encerra a resposta enquanto pode corrigir um gate vermelho, não edita teste travado nem a exportação `.lastro/`, não roda comando humano |
+| Controle | Hooks do Claude Code: o agente não encerra a resposta enquanto pode corrigir um gate vermelho, não edita teste travado nem a exportação `.lastro/` |
 | Bloqueio externo | `lastro gate` num hook `pre-push` e como check obrigatório no CI (GitHub Action incluída) |
 
 ## Começando
@@ -116,11 +116,11 @@ O plugin usa o `lastro login` da máquina. Ele traz os hooks, o servidor MCP `la
 
 **Um login por máquina.** O `lastro login` abre o painel no navegador, mostra um código para você comparar com o do terminal e pede para você **Autorizar**. A máquina recebe um token de agente que vale para todos os projetos do workspace, guardado em `~/.config/lastro/credentials.json`, fora de qualquer repositório. Cada repositório diz qual é o seu projeto (`server.project` no `.lastro/lastro.yml`, gravado pelo `lastro init`), então o mesmo login vale em todos os repositórios e nada é trocado entre eles.
 
-**Por que token, mesmo no localhost.** O token diz ao Lastro quem está chamando: você, no painel, ou o agente, pela CLI e pelo Claude Code. O token do agente registra requisitos, roda testes e manda resultados; o Lastro recusa a ele o que é de pessoa (aprovar, aceitar, destravar, responder), que você faz no painel. É isso que impede o agente de aprovar o próprio trabalho, no localhost como num servidor.
+**Por que token, mesmo no localhost.** O token diz ao Lastro quem está chamando: você, no painel, ou o agente, pela CLI e pelo Claude Code. Toda ação fica registrada em nome do token que a fez, então a auditoria mostra o que o agente fez sozinho e o que você fez. Criar tokens, gerenciar membros e autorizar um login ficam com você, logado no navegador: o agente não consegue dar credenciais novas a si mesmo, no localhost como num servidor.
 
-**A IA monta o projeto.** Diga "vamos usar o Lastro" no Claude Code: o `/lastro:start` do plugin roda o `lastro init`, que cria o projeto no servidor quando ele não existe (sempre com as regras de teste rígidas), liga a pasta e grava o `.lastro/`, e depois traz os seus documentos como fontes. O agente também monta os comandos e fluxos de QA e pode endurecer as regras; afrouxar uma delas (vermelho antes do verde, números de quem pediu, cobertura, nível de teste, etapa de fluxo, condição) é recusado a ele e fica com você, no painel.
+**A IA monta o projeto.** Diga "vamos usar o Lastro" no Claude Code: o `/lastro:start` do plugin roda o `lastro init`, que cria o projeto no servidor quando ele não existe (sempre com as regras de teste rígidas), liga a pasta e grava o `.lastro/`, e depois traz os seus documentos como fontes. O agente também monta os comandos e fluxos de QA; toda mudança nas regras, para endurecer ou afrouxar, fica na auditoria com quem fez.
 
-**Token à mão** é para o que não tem navegador. Em **Configurações gerais › Tokens de acesso**: um token para todos os projetos, para o CI (`LASTRO_URL` e `LASTRO_TOKEN` como segredos) ou para o `lastro login --token` num servidor. Nas **Configurações › Tokens de acesso** de um projeto: um token que vale só nele; a CLI guarda esse token para o projeto e usa na pasta dele. Token de pessoa age como você no terminal, só para rodar lá os comandos de pessoa. Revogue qualquer token nos mesmos lugares.
+**Token à mão** é para o que não tem navegador. Em **Configurações gerais › Tokens de acesso**: um token para todos os projetos, para o CI (`LASTRO_URL` e `LASTRO_TOKEN` como segredos) ou para o `lastro login --token` num servidor. Nas **Configurações › Tokens de acesso** de um projeto: um token que vale só nele; a CLI guarda esse token para o projeto e usa na pasta dele. Token de pessoa age como você no terminal. Revogue qualquer token nos mesmos lugares.
 
 ## Desenvolvimento
 

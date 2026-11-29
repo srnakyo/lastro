@@ -15,7 +15,8 @@ const REASONS = ["missing_fields", "open_question", "awaiting_approval", "buildi
 const LABELS: Record<(typeof REASONS)[number], string> = {
   missing_fields: "missing fields",
   open_question: "open question",
-  awaiting_approval: "awaiting approval",
+  // Nothing but its tests holds a specified requirement: their first verify approves it.
+  awaiting_approval: "waiting for tests",
   building: "building",
   gate_red: "gate red",
 };

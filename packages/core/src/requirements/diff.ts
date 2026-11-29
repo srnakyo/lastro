@@ -35,7 +35,8 @@ const testSet = (tests: string[]) => [...new Set(tests)].sort();
 /** An update's value in the same shape as the stored one: dependencies and each criterion's tests as sets. */
 function comparable(key: string, value: unknown): unknown {
   if (key === "dependsOn") return [...(value as string[])].sort();
-  if (key === "criteria") return (value as { code: string; text: string; tests?: string[] }[]).map((c) => ({ ...c, tests: testSet(c.tests ?? []) }));
+  // The note for another environment (elsewhere) is not the spec: changing it reopens nothing.
+  if (key === "criteria") return (value as { code: string; text: string; tests?: string[] }[]).map((c) => ({ code: c.code, text: c.text, tests: testSet(c.tests ?? []) }));
   return value;
 }
 

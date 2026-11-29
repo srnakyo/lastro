@@ -17,7 +17,7 @@ describe("revoking a token", () => {
   it("is refused to an agent", async () => {
     const { workspace, actor } = await createProject();
     const created = await tokensService.create(workspace.id, actor, { name: "ci", kind: "agent" });
-    await expect(tokensService.revoke(workspace.id, agent, created.id)).rejects.toThrow("needs a person");
+    await expect(tokensService.revoke(workspace.id, agent, created.id)).rejects.toThrow("an agent token cannot");
   });
 
   it("writes the revocation to the audit trail", async () => {

@@ -9,8 +9,8 @@ const reason = z.object({ reason: z.string().min(1) });
 const reference = z.object({ reference: z.string().min(1) });
 const ok = { ok: true };
 
-/** Human actions through the API: the core refuses each of them for an agent token. */
-export function humanRoutes(router: ApiRouter) {
+/** The workflow's decisions through the API (approve, unlock, answer, confirm, sign…): the agent's token or a person's. */
+export function workflowRoutes(router: ApiRouter) {
   router
     .on("POST", "/projects/:key/requirements/:code/accept", async ({ token, params, request }) => {
       await lifecycleService.accept((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", reference.parse(await body(request)).reference);

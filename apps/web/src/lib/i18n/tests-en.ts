@@ -1,11 +1,7 @@
-/** Settings for autonomy and for what the tests of each type must be. */
+/** Settings for what the tests of each type must be. */
 export const testsEn = {
-  "qrules.title": "Autonomy and test rules",
-  "qrules.lead": "How far Lastro goes on its own, and what the tests must prove before anything counts as done.",
-  "qrules.auto": "Automatic",
-  "qrules.auto.body": "Lastro approves and locks each requirement by itself once its spec is complete and every criterion has its tests, at the levels its type asks. The latest version of a source counts.",
-  "qrules.review": "With review",
-  "qrules.review.body": "A person approves each requirement, and a version marked final can be required for its sources.",
+  "qrules.title": "Test rules",
+  "qrules.lead": "What the tests must prove before anything counts as done. Lastro approves and locks each requirement by itself once every criterion has its tests.",
   "qrules.redFirst": "Red before green: a test must fail on a Lastro run before it passes, so it is written before the code",
   "qrules.redFirst.since": "On since {date}: tests locked before that are not asked to have failed first.",
   "qrules.examples": "The requester's numbers in the tests: every number of an example must appear in a test of its requirement",
@@ -19,7 +15,6 @@ export const testsEn = {
   "qrules.type.functions": "% of functions",
   "qrules.type.lines": "% of lines",
   "qrules.type.coverage.help": "Leave empty for no minimum. 100% of functions means every routine the requirement touches runs in a test.",
-  "qrules.finalOnlyReview": "Only in review mode: in automatic mode the latest version counts.",
   "level.unit": "Unit",
   "level.integration": "Integration",
   "level.e2e": "End to end (Playwright)",

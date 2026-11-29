@@ -27,11 +27,15 @@ export async function testCatalog(projectId: string) {
   });
 }
 
-/** What `lastro verify` and `lastro gate` need to run on a machine: the flows and the active requirements. */
-export async function verifyPlan(projectId: string, code?: string) {
+/**
+ * What `lastro verify` and `lastro gate` need to run on a machine: the flows and the active requirements, or the
+ * ones named, whatever their status (a specified one is verified for its first, red run).
+ */
+export async function verifyPlan(projectId: string, code?: string | string[]) {
+  const codes = Array.isArray(code) ? code : code ? [code] : [];
   const project = await db().project.findUniqueOrThrow({ where: { id: projectId }, select: { config: true } });
   const requirements = await db().requirement.findMany({
-    where: { projectId, ...(code ? { code } : { status: { in: ["building", "reopened", "verified"] } }) },
+    where: { projectId, ...(codes.length ? { code: { in: codes } } : { status: { in: ["building", "reopened", "verified"] } }) },
     select: { code: true, type: true, touches: true, status: true, examples: true, criteria: { select: { tests: { select: { testRef: true } } } } },
     orderBy: { code: "asc" },
   });

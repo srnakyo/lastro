@@ -1,8 +1,8 @@
 import { projectConfigSchema, type ProjectConfig } from "./config";
 
 /**
- * How every new project starts, whether a person creates it in the dashboard or `lastro init` does: automatic,
- * and strict about tests: written before the code, at the levels each type asks (an interface needs a
+ * How every new project starts, whether a person creates it in the dashboard or `lastro init` does: strict
+ * about tests: written before the code, at the levels each type asks (an interface needs a
  * Playwright test), using the requester's numbers, running every routine touched.
  */
 export function starterProjectConfig(key: string): ProjectConfig {
@@ -10,9 +10,8 @@ export function starterProjectConfig(key: string): ProjectConfig {
     version: 1,
     project: key,
     language: "en",
-    autonomy: "auto",
     tests: { red_first: true, examples_in_tests: true, coverage_report: "coverage/lcov.info" },
-    approval: { spec: ["dev"], require_final_source: true },
+    approval: { spec: ["dev"] },
     commands: {},
     conditions: {},
     types: {
