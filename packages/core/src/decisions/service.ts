@@ -36,6 +36,16 @@ async function findDecision(tx: Tx, projectId: string, code: string) {
   return decision;
 }
 
+type Found = Awaited<ReturnType<typeof findDecision>>;
+
+/** Moves the requirements of one decision to another (those it does not have yet), and takes them off the first. */
+async function moveRequirements(tx: Tx, from: Found, to: Found) {
+  const linked = new Set(to.requirements.map((r) => r.requirementId));
+  const moved = from.requirements.filter((r) => !linked.has(r.requirementId));
+  if (moved.length) await tx.decisionRequirement.createMany({ data: moved.map((r) => ({ decisionId: to.id, requirementId: r.requirementId })) });
+  await tx.decisionRequirement.deleteMany({ where: { decisionId: from.id } });
+}
+
 export const decisionsService = {
   async record(projectId: string, actor: Actor, raw: DecisionInput) {
     const input = decisionInputSchema.parse(raw);
@@ -68,20 +78,24 @@ export const decisionsService = {
       const scope = await loadScope(tx, projectId);
       const repeat = await findDecision(tx, projectId, code);
       const original = await findDecision(tx, projectId, into);
-      const linked = new Set(original.requirements.map((r) => r.requirementId));
-      const moved = repeat.requirements.filter((r) => !linked.has(r.requirementId));
-      if (moved.length) await tx.decisionRequirement.createMany({ data: moved.map((r) => ({ decisionId: original.id, requirementId: r.requirementId })) });
+      await moveRequirements(tx, repeat, original);
       await tx.question.updateMany({ where: { decisionId: repeat.id }, data: { decisionId: original.id } });
       await tx.decision.delete({ where: { id: repeat.id } });
       await auditService.record(tx, { workspaceId: scope.workspaceId, projectId, actor, action: "decision.merge", entity: "decision", entityId: code, data: { into, text: repeat.text } });
     });
   },
 
-  /** Overturning a decision reopens what was built on it. */
-  async overturn(projectId: string, actor: Actor, code: string, reason: string) {
+  /**
+   * Overturning a decision reopens what was built on it, and holds it until the decision that replaces it is
+   * named: `replacedBy` moves its requirements there, which lifts the hold (they are rebuilt on the new one).
+   * Naming the replacement of a decision overturned before is the same call.
+   */
+  async overturn(projectId: string, actor: Actor, code: string, reason: string, replacedBy: string | null = null) {
+    if (replacedBy === code) throw new LastroError("VALIDATION", "a decision cannot replace itself");
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
       const decision = await findDecision(tx, projectId, code);
+      const replacement = replacedBy ? await findDecision(tx, projectId, replacedBy) : null;
       await tx.decision.update({ where: { id: decision.id }, data: { status: "overturned" } });
       // A behavior the person says did not exist yet: its tests must have failed first again.
       await tx.criterion.updateMany({ where: { preexistingDecision: code, requirement: { projectId } }, data: { preexistingDecision: null } });
@@ -90,7 +104,8 @@ export const decisionsService = {
         if (target.status === "verified") await recordTransition(tx, scope, target, "building", systemActor, "decision overturned");
         if (target.status === "delivered" || target.status === "accepted") await recordTransition(tx, scope, target, "reopened", systemActor, "decision overturned");
       }
-      await auditService.record(tx, { workspaceId: scope.workspaceId, projectId, actor, action: "decision.overturn", entity: "decision", entityId: code, data: { reason } });
+      if (replacement) await moveRequirements(tx, decision, replacement);
+      await auditService.record(tx, { workspaceId: scope.workspaceId, projectId, actor, action: "decision.overturn", entity: "decision", entityId: code, data: { reason, ...(replacement ? { replacedBy } : {}) } });
     });
   },
 

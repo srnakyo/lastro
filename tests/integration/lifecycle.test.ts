@@ -73,9 +73,23 @@ describe("locks", () => {
 });
 
 describe("transitions", () => {
+  it("starts a specified requirement nothing holds, approving it first, and says what holds one that cannot start", async () => {
+    const { project, code } = await specified();
+    await criteriaService.unlock(project.id, agent, code);
+    await lifecycleService.start(project.id, agent, code, "feat/discount");
+    const view = await requirementsService.get(project.id, code);
+    expect(view.status).toBe("building");
+    expect(view.history.slice(-2).map((h) => [h.toStatus, h.actorType])).toEqual([["approved", "agent"], ["building", "agent"]]);
+    expect(view.criteria.every((c) => c.lockedHash)).toBe(true);
+
+    const input = discountRequirement((await database().source.findFirstOrThrow({ where: { projectId: project.id } })).code);
+    const untested = await requirementsService.create(project.id, agent, { ...input, title: "Untested", criteria: input.criteria.map((c) => ({ ...c, tests: [] })) });
+    await expect(lifecycleService.start(project.id, agent, untested.code, null)).rejects.toThrow(`${untested.code} is specified and cannot start yet (criterion_without_test AC-1)`);
+  });
+
   it("lets the agent start building but never skip to verified", async () => {
     const { project, code } = await specified([]);
-    await expect(lifecycleService.start(project.id, agent, code, null)).rejects.toThrow("not allowed");
+    await expect(lifecycleService.start(project.id, agent, code, null)).rejects.toThrow("cannot start yet");
     await criteriaService.linkTest(project.id, agent, code, "AC-1", "tests/discount.test.ts::shows the 8% line for 60 seats");
     await lifecycleService.start(project.id, agent, code, "main");
     expect((await requirementsService.get(project.id, code)).status).toBe("building");

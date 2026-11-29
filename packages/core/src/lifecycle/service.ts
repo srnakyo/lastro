@@ -21,11 +21,22 @@ export const lifecycleService = {
     });
   },
 
-  /** The agent or a person starts building an approved (or reopened) requirement. */
+  /**
+   * Starts building a requirement: an approved or reopened one, or a specified one that nothing holds, which it
+   * approves first. What holds a specified one is said, with what to do about it.
+   */
   async start(projectId: string, actor: Actor, code: string, branch: string | null) {
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
-      const target = await findRequirement(tx, projectId, code);
+      let target = await findRequirement(tx, projectId, code);
+      if (target.status === "specified" || target.status === "captured") {
+        const graph = await loadGraph(tx, target.id);
+        const blocking = blocksStep(computeBlockers(toBlockerInput(graph), scope.config), "approved");
+        const holds = blocking.map((b) => `${b.kind}${b.detail ? ` ${b.detail}` : ""}`).join("; ");
+        if (blocking.length) throw new LastroError("BLOCKED", `${code} is ${target.status} and cannot start yet (${holds}): write and link the tests of every criterion; \`lastro verify ${code}\` then approves and starts it`, blocking);
+        await approveAndLock(tx, scope, graph, actor, "approved to start building");
+        target = { ...target, status: "approved" };
+      }
       await recordTransition(tx, scope, target, "building", actor, branch ? `branch ${branch}` : null);
       await tx.requirement.update({ where: { id: target.id }, data: { branch } });
     });

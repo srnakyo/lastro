@@ -37,7 +37,8 @@ export function workflowRoutes(router: ApiRouter) {
       return ok;
     })
     .on("POST", "/projects/:key/decisions/:code/overturn", async ({ token, params, request }) => {
-      await decisionsService.overturn((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", reason.parse(await body(request)).reason);
+      const input = reason.extend({ by: z.string().min(1).optional() }).parse(await body(request));
+      await decisionsService.overturn((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", input.reason, input.by ?? null);
       return ok;
     })
     .on("POST", "/projects/:key/incidents/:code/triage", async ({ token, params, request }) => {

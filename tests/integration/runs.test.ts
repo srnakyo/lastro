@@ -216,7 +216,7 @@ describe("what holds the gate besides tests", () => {
     const decision = await decisionsService.record(project.id, actor, { kind: "decision", text: "M-2 only", decidedBy: "dev", requirements: [code] });
     await decisionsService.overturn(project.id, actor, decision.code, "client changed their mind");
     const held = await runsService.record(project.id, agent, report(code, "passed"));
-    expect(held.gates[code]?.agentCanFix).toEqual([`decision_overturned ${decision.code}`]);
+    expect(held.gates[code]?.agentCanFix).toEqual([`decision_overturned ${decision.code}: rebuild on the decision that replaces it, then name it with lastro decision overturn ${decision.code} --by <DEC> --reason <why>`]);
     expect(held.gates[code]?.askDev).toEqual([]);
   });
 

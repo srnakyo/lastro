@@ -32,7 +32,8 @@ describe("stored codes in the reader's language", () => {
 describe("server errors on a Portuguese screen", () => {
   it("rewrites the errors a person meets and leaves English and unknown messages alone", () => {
     expect(errorText("pt-BR", "REQ-K7Q2M cannot be approved yet")).toBe("REQ-K7Q2M ainda não pode ser aprovado: veja na página dele o que falta.");
-    expect(errorText("pt-BR", "REQ-1: building → accepted is not allowed for agent")).toBe("REQ-1: de em implementação para aceito não é permitido para agente.");
+    expect(errorText("pt-BR", "REQ-1 is building: building → accepted is not allowed (it is not a step of the lifecycle)")).toBe("REQ-1 está em implementação: de em implementação para aceito não é permitido (não é um passo do ciclo de vida).");
+    expect(errorText("pt-BR", "REQ-1 is building: building → verified is not allowed (Lastro makes this move from the evidence: run lastro verify)")).toBe("REQ-1 está em implementação: de em implementação para verificado não é permitido (o Lastro faz essa mudança a partir da evidência: rode lastro verify).");
     expect(errorText("pt-BR", "dropping needs a reason")).toBe("Descartar precisa de um motivo.");
     expect(errorText("en", "dropping needs a reason")).toBe("dropping needs a reason");
     expect(errorText("pt-BR", "something nobody planned")).toBe("something nobody planned");

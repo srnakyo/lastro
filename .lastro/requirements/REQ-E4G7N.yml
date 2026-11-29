@@ -30,9 +30,10 @@ acceptance:
       - tests/integration/api.test.ts::initializes and lists the tools, approving, unlocking and answering included
       - tests/integration/api.test.ts::lets an agent create, unlock and approve requirements
       - tests/integration/lifecycle.test.ts::lets the agent approve and mark a source final, as a person can
+      - tests/integration/lifecycle.test.ts::starts a specified requirement nothing holds, approving it first, and says what holds one that cannot start
       - tests/unit/lifecycle.test.ts::lets the agent and a person move the same edges; only Lastro moves what the evidence decides
-    locked: sha256:47fd65aeeadaf08c86eecfa9034c35db91e90b0725ca8260be9c412fa7c7b95e
-    locked_at: 2026-11-29T17:21:42.098Z
+    locked: sha256:a4f8becb54964b8f3cb4501461bfe7a4406d0d73dc85522a8e3deca0d62e4fe6
+    locked_at: 2026-11-29T18:02:53.476Z
   - id: AC-2
     text: Given the CLI with no terminal, when a workflow command runs, with or without --yes and --said, then it runs without asking, and its help shows neither option.
     tests:
@@ -40,14 +41,14 @@ acceptance:
       - tests/integration/cli.test.ts::run with no terminal and nothing to confirm, from the agent's token as from a person's
       - "tests/unit/hooks.test.ts::lets every shell command through: no workflow command is a person's"
     locked: sha256:9415fc3f26dade075742020a227623d5ebbec9922f8d3fad2386414a638fd7c0
-    locked_at: 2026-11-29T17:21:42.099Z
+    locked_at: 2026-11-29T18:02:53.477Z
   - id: AC-3
     text: Given an agent's token, when it creates or revokes a token or authorizes a CLI login, then it is refused; a person does these.
     tests:
       - tests/integration/cli-login.test.ts::refuses a wrong secret, an agent answering, and an answer after 10 minutes
       - tests/integration/tokens.test.ts::is refused to an agent
     locked: sha256:7ab11fbc3f958ef777e3243082de21256fc6a01a7d48825987b218f06cb5a947
-    locked_at: 2026-11-29T17:21:42.100Z
+    locked_at: 2026-11-29T18:02:53.477Z
 decisions:
   - DEC-AT0N5
 questions: []

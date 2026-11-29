@@ -46,6 +46,7 @@ export function gateText(item: GateItem): string {
     case "unknown_check":
       return `check ${item.check} has no automatic implementation: make it manual (signed) or a command`;
     case "blocker":
+      if (item.blocker === "decision_overturned") return `decision_overturned ${item.detail}: rebuild on the decision that replaces it, then name it with lastro decision overturn ${item.detail} --by <DEC> --reason <why>`;
       return `${item.blocker}${item.detail ? ` ${item.detail}` : ""}`;
     case "never_red":
       return `${item.test} never failed on a Lastro run: write the test before the code and see it fail; for code written before the test, \`lastro req prove <requirement>\` runs it without that code`;

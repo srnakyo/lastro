@@ -14,7 +14,8 @@ describe("gateText, the English line of each gate item", () => {
     ["a requirement without examples", { kind: "no_examples" }, "examples: the requirement has no example of the requester"],
     ["examples without enough passing tests", { kind: "examples_short", examples: 3, passing: 1 }, "examples: 3 examples, 1 linked tests passing"],
     ["a check Lastro does not implement", { kind: "unknown_check", check: "perf" }, "check perf has no automatic implementation: make it manual (signed) or a command"],
-    ["a blocker with its detail", { kind: "blocker", blocker: "decision_overturned", detail: "DEC-AB234" }, "decision_overturned DEC-AB234"],
+    ["a blocker with its detail", { kind: "blocker", blocker: "missing_field", detail: "data_source" }, "missing_field data_source"],
+    ["an overturned decision, with how to lift it", { kind: "blocker", blocker: "decision_overturned", detail: "DEC-AB234" }, "decision_overturned DEC-AB234: rebuild on the decision that replaces it, then name it with lastro decision overturn DEC-AB234 --by <DEC> --reason <why>"],
     ["a blocker without detail", { kind: "blocker", blocker: "no_evidence", detail: "" }, "no_evidence"],
     ["a test that never failed", { kind: "never_red", test: "a.test.ts::x" }, "a.test.ts::x never failed on a Lastro run: write the test before the code and see it fail; for code written before the test, `lastro req prove <requirement>` runs it without that code"],
   ];
