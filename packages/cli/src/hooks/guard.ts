@@ -60,6 +60,8 @@ export function guardToolCall(call: ToolCall, root: string, locked: LockedFile[]
   if (call.tool_name === "Bash") {
     const command = String(call.tool_input.command ?? "");
     const human = HUMAN_COMMANDS.exec(command);
+    // Reading a human command's help changes nothing.
+    if (human && /\s(--help|-h)(\s|$)/.test(command.slice(human.index))) return { allow: true };
     if (human) return { allow: false, reason: `\`lastro ${human[1] ?? human[2]}\` is for a person. Ask the developer to run it; you cannot approve, sign, accept, unlock, answer or drop.` };
     return { allow: true };
   }

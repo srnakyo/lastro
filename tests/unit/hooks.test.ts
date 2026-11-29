@@ -17,6 +17,9 @@ describe("pre-tool-use guard", () => {
     expect(guardToolCall(call("Bash", { command: "lastro approve REQ-K7Q2M --yes" }), ROOT, [])).toMatchObject({ allow: false });
     expect(guardToolCall(call("Bash", { command: "cd x && lastro decision confirm DEC-AB123" }), ROOT, [])).toMatchObject({ allow: false });
     expect(guardToolCall(call("Bash", { command: "lastro import --dry-run" }), ROOT, [])).toEqual({ allow: true });
+    expect(guardToolCall(call("Bash", { command: "lastro answer --help 2>&1" }), ROOT, [])).toEqual({ allow: true });
+    expect(guardToolCall(call("Bash", { command: "lastro answer Q-AB123 -h" }), ROOT, [])).toEqual({ allow: true });
+    expect(guardToolCall(call("Bash", { command: "lastro answer Q-AB123 'use --help-desk'" }), ROOT, [])).toMatchObject({ allow: false });
     expect(guardToolCall(call("Bash", { command: "lastro verify REQ-K7Q2M" }), ROOT, [])).toEqual({ allow: true });
   });
 
