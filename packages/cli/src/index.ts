@@ -15,9 +15,11 @@ import { requirementCommands } from "./commands/requirement";
 import { specCommands } from "./commands/spec";
 import { verifyCommands } from "./commands/verify";
 
-const program = new Command("lastro").description("Requirements, evidence and quality gates for AI-driven development.").version("0.8.0")
+const program = new Command("lastro").description("Requirements, evidence and quality gates for AI-driven development.").version("0.8.1")
   .option("--said <words>", "the person's own words asking for one of their actions (answer, approve, unlock…): the agent does it for them, audited with these words")
-  .hook("preAction", (cmd) => setSaid((cmd.optsWithGlobals?.() ?? cmd.opts()).said as string | undefined));
+  .hook("preAction", (cmd) => setSaid((cmd.optsWithGlobals?.() ?? cmd.opts()).said as string | undefined))
+  // --said is global: show it in every command's help, or an agent reading `lastro unlock --help` does not see it.
+  .configureHelp({ showGlobalOptions: true });
 
 accountCommands(program);
 snapshotCommands(program);

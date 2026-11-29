@@ -32,6 +32,11 @@ describe("a person's action the person asked the agent for in the chat", () => {
     expect(answered).toMatchObject({ actorType: "user", actorId: user.id });
   });
 
+  it("shows --said in the help of every human command, where an agent looks for it", async () => {
+    const { run } = await setup();
+    for (const command of [["unlock", "--help"], ["answer", "--help"], ["approve", "--help"]]) expect((await run(command)).stdout).toContain("--said <words>");
+  });
+
   it("is refused to the agent without the person's words", async () => {
     const { project, code, run } = await setup();
     const res = await run(["answer", code, "per tenant"]);
