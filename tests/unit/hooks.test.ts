@@ -20,6 +20,11 @@ describe("pre-tool-use guard", () => {
     expect(guardToolCall(call("Bash", { command: "lastro answer --help 2>&1" }), ROOT, [])).toEqual({ allow: true });
     expect(guardToolCall(call("Bash", { command: "lastro answer Q-AB123 -h" }), ROOT, [])).toEqual({ allow: true });
     expect(guardToolCall(call("Bash", { command: "lastro answer Q-AB123 'use --help-desk'" }), ROOT, [])).toMatchObject({ allow: false });
+    // The person asked for it in the chat: the agent runs it with their words.
+    expect(guardToolCall(call("Bash", { command: 'lastro answer Q-AB123 "por tenant" --said "responde a Q-AB123: é por tenant"' }), ROOT, [])).toEqual({ allow: true });
+    expect(guardToolCall(call("Bash", { command: 'lastro unlock REQ-49C1W --said="destrava o 49C1W"' }), ROOT, [])).toEqual({ allow: true });
+    const refused = guardToolCall(call("Bash", { command: "lastro unlock REQ-49C1W" }), ROOT, []);
+    expect(refused.allow ? "" : refused.reason).toContain('--said "<what they said>"');
     expect(guardToolCall(call("Bash", { command: "lastro verify REQ-K7Q2M" }), ROOT, [])).toEqual({ allow: true });
   });
 

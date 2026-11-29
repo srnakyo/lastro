@@ -32,7 +32,7 @@ export const TOOLBOX = [
   "- Red first: a test must fail once on a Lastro run. For code written before its test, `lastro req prove <REQ>` records that red without the code; `lastro req existing` is only for behavior that came from outside the repository.",
   "- A test that passed is sealed on its own lines: add tests, never change those lines. A test that never passed can still be fixed or taken off (`lastro req unlink-test`).",
   "- Waiting on a long verify or subagents: the stop hook lets you stop while a verify runs; otherwise call the MCP tool lastro_pause with the reason (it holds 30 minutes).",
-  "- A person's: approving, unlocking, answering questions, confirming decisions, loosening a QA rule. Ask with lastro_ask; never work around it.",
+  '- A person\'s: approving, unlocking, answering questions, confirming decisions, loosening a QA rule. When the person tells you to do one ("answer Q-X with…", "unlock REQ-Y"), run it with their words: `lastro answer Q-X "…" --said "<what they said>"`; it is recorded as theirs, done by you. Never on your own: ask with lastro_ask.',
 ].join("\n");
 
 /** What the tests must be: per type, the levels and the coverage; for all, red first and the requester's numbers. */

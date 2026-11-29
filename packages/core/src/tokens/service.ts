@@ -25,6 +25,8 @@ export interface VerifiedToken {
   projectId: string | null;
   kind: TokenKind;
   actor: Actor;
+  /** The person who made the token (or authorized the CLI that got it): an agent acts for them when they ask. */
+  personId: string;
 }
 
 export const tokensService = {
@@ -58,6 +60,7 @@ export const tokensService = {
       projectId: token.projectId,
       kind,
       actor: kind === "person" ? { type: "user", id: token.createdById } : { type: "agent", id: `token:${token.prefix}` },
+      personId: token.createdById,
     };
   },
 
