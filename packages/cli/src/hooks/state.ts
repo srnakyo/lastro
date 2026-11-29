@@ -82,6 +82,18 @@ export class HookState {
     else rmSync(f, { force: true });
   }
 
+  /** The gate the agent was last blocked with: blocking again on the same one says nothing new. */
+  lastBlocked(session: string): string | null {
+    const f = this.file(`last-block-${session.replace(/[^\w-]/g, "")}.json`);
+    return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as { key: string }).key : null;
+  }
+
+  setLastBlocked(session: string, key: string | null) {
+    const f = this.file(`last-block-${session.replace(/[^\w-]/g, "")}.json`);
+    if (key) writeFileSync(f, JSON.stringify({ key }));
+    else rmSync(f, { force: true });
+  }
+
   /** The gate the agent was already told about and let go after the block limit: the same one is not repeated. */
   settled(session: string): string | null {
     const f = this.file(`settled-${session.replace(/[^\w-]/g, "")}.json`);

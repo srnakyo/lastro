@@ -92,8 +92,13 @@ async function stop(c: Ctx) {
   if (state.verifyRunning()) return void (await event(c, "session.stop", { note: "lastro verify running" }));
   const gate = await runGate(c.client, c.root, c.project);
   const key = gateKey(gate.requirements);
-  // Told already and let go after the block limit: the same gate is not repeated every turn.
+  // Told already: the same gate is not repeated every turn. Blocked once with this list, the agent saw it.
   if (state.settled(c.session) === key) return;
+  if (state.lastBlocked(c.session) === key) {
+    state.setSettled(c.session, key);
+    state.setBlocks(c.session, 0);
+    return void (await event(c, "session.stop", { note: "same gate as the last block" }));
+  }
   const verdict = stopDecision(gate.requirements, state.blocks(c.session), plan.config.gate?.max_stop_blocks ?? 3, state.takePause());
   if (verdict.stop) {
     state.setBlocks(c.session, 0);
@@ -102,6 +107,7 @@ async function stop(c: Ctx) {
     return;
   }
   state.setBlocks(c.session, state.blocks(c.session) + 1);
+  state.setLastBlocked(c.session, key);
   await event(c, "stop.blocked", { reason: verdict.reason });
   print({ decision: "block", reason: verdict.reason });
 }
