@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { contextText, type AgentContext } from "../../packages/cli/src/hooks/context-text";
+import { contextText, TOOLBOX, type AgentContext } from "../../packages/cli/src/hooks/context-text";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -87,6 +87,12 @@ describe("stop decision", () => {
     expect(reason).toContain("- and 18 more requirements");
     expect(reason.split("\n").length).toBeLessThan(25);
   });
+  it("ends with the one verify that refreshes every held requirement", () => {
+    const gates = { "REQ-A": { pass: false, status: "building", agentCanFix: ["unit not run"], needsPerson: [] }, "REQ-B": { pass: false, status: "building", agentCanFix: ["lint not run"], needsPerson: [] } };
+    const verdict = stopDecision(gates, 0, 3, null);
+    expect(verdict.stop ? "" : verdict.reason).toContain("Refresh them all in one run: `lastro verify REQ-A REQ-B`");
+    expect(verdict.stop ? "" : verdict.reason).toContain("the MCP tool lastro_pause");
+  });
   it("lets the agent stop when only a person can move things, when paused, or after the block limit", () => {
     expect(stopDecision({ "REQ-A": { pass: false, status: "building", agentCanFix: [], needsPerson: ["manual stage preview not signed"] } }, 0, 3, null)).toEqual({ stop: true });
     expect(stopDecision(red, 0, 3, "waiting for the client")).toMatchObject({ stop: true });
@@ -95,6 +101,12 @@ describe("stop decision", () => {
 });
 
 describe("session context", () => {
+  it("starts with how to work with Lastro, for a session that starts from zero", () => {
+    expect(TOOLBOX).toContain("lastro verify REQ-A REQ-B");
+    expect(TOOLBOX).toContain("lastro req prove <REQ>");
+    expect(TOOLBOX).toContain('"not run" or "stale evidence" is not a bug');
+  });
+
   it("puts the active requirements, locks and invariants in front of the agent", () => {
     const ctx: AgentContext = {
       project: "billing", rules: ["Work only on approved requirements."],

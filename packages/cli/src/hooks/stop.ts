@@ -41,6 +41,9 @@ export function gateKey(gates: Record<string, GateState>): string {
   return JSON.stringify(fixable.sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
 }
 
+/** One verify for all of them: each stage runs once. */
+const refresh = (codes: string[]) => (codes.length <= 30 ? `\`lastro verify ${codes.join(" ")}\`` : "`lastro verify` (everything in building)");
+
 /**
  * Whether the agent may end its turn. It may not while something it can fix holds a requirement in
  * building, unless it paused with a reason or it was already blocked `maxBlocks` times in a row.
@@ -55,8 +58,8 @@ export function stopDecision(gates: Record<string, GateState>, blocksSoFar: numb
     reason: [
       `Lastro gate is red for ${fixable.length} requirement${fixable.length === 1 ? "" : "s"} you are building:`,
       ...gateSummary(fixable),
-      "These come from the last lastro_verify of each requirement: after changing code, verify again to refresh them (lastro gate lists them all).",
-      "If you cannot go on (missing information, needs a person), call lastro_pause with the reason, or ask with lastro_ask.",
+      `These come from the last verify of each requirement; "not run" means its code changed since (a commit, a shared file). Refresh them all in one run: ${refresh(fixable.map(([code]) => code))}`,
+      "If you cannot go on (waiting, missing information, needs a person), call the MCP tool lastro_pause with the reason, or ask with lastro_ask.",
     ].join("\n"),
   };
 }

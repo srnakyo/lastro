@@ -22,6 +22,19 @@ interface AgentContext {
 
 const MAX = 12_000;
 
+/** How to work with Lastro, in a few lines: a session that starts from zero meets the words it will see. */
+export const TOOLBOX = [
+  "## Working with Lastro (read first)",
+  "- Verify in batches: `lastro verify REQ-A REQ-B …` runs each stage once for all of them; `lastro verify` alone takes everything in building.",
+  '- "not run" or "stale evidence" is not a bug: the code a requirement touches changed since its last verify (a commit, a shared file). Verify again, in one batch.',
+  "- Say what you work on with `lastro req work <REQ>`; fix a requirement's file list with `lastro req touches <REQ> --set <files>`.",
+  "- Name a test after its criterion, `TestX_REQXXXXX_AC1` or `… (REQ-XXXXX AC-1)`: it links itself on its first run.",
+  "- Red first: a test must fail once on a Lastro run. For code written before its test, `lastro req prove <REQ>` records that red without the code; `lastro req existing` is only for behavior that came from outside the repository.",
+  "- A test that passed is sealed on its own lines: add tests, never change those lines. A test that never passed can still be fixed or taken off (`lastro req unlink-test`).",
+  "- Waiting on a long verify or subagents: the stop hook lets you stop while a verify runs; otherwise call the MCP tool lastro_pause with the reason (it holds 30 minutes).",
+  "- A person's: approving, unlocking, answering questions, confirming decisions, loosening a QA rule. Ask with lastro_ask; never work around it.",
+].join("\n");
+
 /** What the tests must be: per type, the levels and the coverage; for all, red first and the requester's numbers. */
 function testRulesText(rules: TestRules): string {
   const lines = Object.entries(rules.types)
@@ -44,6 +57,7 @@ function testRulesText(rules: TestRules): string {
 export function contextText(ctx: AgentContext): string {
   const parts = [
     `# Lastro: project ${ctx.project}`,
+    TOOLBOX,
     ctx.rules.map((r) => `- ${r}`).join("\n"),
     ctx.tests ? testRulesText(ctx.tests) : "",
     ctx.needTests?.length ? `## Waiting for your tests\n${ctx.needTests.map((r) => `- ${r.code} (${r.type}): ${r.title}: ${r.missing.join(", ")}`).join("\n")}` : "",
