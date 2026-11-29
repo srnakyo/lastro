@@ -35,6 +35,12 @@ export function gateSummary(fixable: [string, GateState][]): string[] {
   return lines;
 }
 
+/** What holds the requirements the agent can fix, as one key: the same key means nothing new to say. */
+export function gateKey(gates: Record<string, GateState>): string {
+  const fixable = Object.entries(gates).filter(([, g]) => g.status === "building" && g.agentCanFix.length > 0).map(([code, g]) => [code, [...g.agentCanFix].sort()]);
+  return JSON.stringify(fixable.sort((a, b) => String(a[0]).localeCompare(String(b[0]))));
+}
+
 /**
  * Whether the agent may end its turn. It may not while something it can fix holds a requirement in
  * building, unless it paused with a reason or it was already blocked `maxBlocks` times in a row.

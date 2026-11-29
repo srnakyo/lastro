@@ -52,13 +52,46 @@ export class HookState {
     writeFileSync(this.file(`seen-${session.replace(/[^\w-]/g, "")}.json`), JSON.stringify(seen));
   }
 
-  /** A pause recorded in the last 30 minutes, consumed once. */
+  /** A pause recorded in the last 30 minutes: it holds for that whole window, not for one turn. */
   takePause(): string | null {
     const f = this.file("pause.json");
     if (!existsSync(f)) return null;
     const pause = JSON.parse(readFileSync(f, "utf8")) as { reason: string; at: number };
+    if (Date.now() - pause.at < 30 * 60_000) return pause.reason;
     rmSync(f, { force: true });
-    return Date.now() - pause.at < 30 * 60_000 ? pause.reason : null;
+    return null;
+  }
+
+  /** `lastro verify` is running on this machine: written when it starts, removed when it ends. */
+  verifyRunning(): boolean {
+    const f = this.file("verify-running.json");
+    if (!existsSync(f)) return false;
+    const { pid } = JSON.parse(readFileSync(f, "utf8")) as { pid: number };
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      rmSync(f, { force: true });
+      return false;
+    }
+  }
+
+  markVerifyRunning(running: boolean) {
+    const f = this.file("verify-running.json");
+    if (running) writeFileSync(f, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }));
+    else rmSync(f, { force: true });
+  }
+
+  /** The gate the agent was already told about and let go after the block limit: the same one is not repeated. */
+  settled(session: string): string | null {
+    const f = this.file(`settled-${session.replace(/[^\w-]/g, "")}.json`);
+    return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as { key: string }).key : null;
+  }
+
+  setSettled(session: string, key: string | null) {
+    const f = this.file(`settled-${session.replace(/[^\w-]/g, "")}.json`);
+    if (key) writeFileSync(f, JSON.stringify({ key }));
+    else rmSync(f, { force: true });
   }
 
   pause(reason: string) {

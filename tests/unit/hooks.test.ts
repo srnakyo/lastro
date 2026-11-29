@@ -1,8 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import { contextText, type AgentContext } from "../../packages/cli/src/hooks/context-text";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { guardToolCall, touchedFile } from "../../packages/cli/src/hooks/guard";
+import { HookState } from "../../packages/cli/src/hooks/state";
 import { lineHash } from "../../packages/runner/src/test-blocks";
-import { stopDecision } from "../../packages/cli/src/hooks/stop";
+import { gateKey, stopDecision } from "../../packages/cli/src/hooks/stop";
 
 const ROOT = "/repo";
 const call = (tool_name: string, tool_input: Record<string, unknown>) => ({ tool_name, tool_input, cwd: "/repo/src" });
@@ -99,5 +103,39 @@ describe("session context", () => {
     expect(text).toContain("- ui: tests at unit, e2e; coverage of the touched files: functions ≥ 90%");
     expect(text).not.toContain("- content:");
     expect(text).toContain("## Waiting for your tests\n- REQ-B (ui): Invoice line: missing_test_level e2e");
+  });
+});
+
+describe("the Stop hook does not repeat itself", () => {
+  const dir = () => {
+    const root = mkdtempSync(join(tmpdir(), "lastro-state-"));
+    return new HookState(root);
+  };
+
+  it("keeps a pause for its 30 minutes instead of one turn", () => {
+    const state = dir();
+    state.pause("waiting for the full verify");
+    expect(state.takePause()).toBe("waiting for the full verify");
+    expect(state.takePause()).toBe("waiting for the full verify");
+  });
+
+  it("knows a verify is running while its process lives, and forgets it when it ended", () => {
+    const state = dir();
+    expect(state.verifyRunning()).toBe(false);
+    state.markVerifyRunning(true);
+    expect(state.verifyRunning()).toBe(true);
+    state.markVerifyRunning(false);
+    expect(state.verifyRunning()).toBe(false);
+  });
+
+  it("keeps the gate it let go after the block limit, and the key changes only when what holds the requirements changes", () => {
+    const state = dir();
+    const red = { "REQ-A": { pass: false, status: "building", agentCanFix: ["unit not run", "lint not run"], needsPerson: [] } };
+    const key = gateKey(red);
+    expect(gateKey({ "REQ-A": { ...red["REQ-A"], agentCanFix: ["lint not run", "unit not run"] } })).toBe(key);
+    expect(gateKey({ "REQ-A": { ...red["REQ-A"], agentCanFix: ["unit failed"] } })).not.toBe(key);
+    state.setSettled("s1", key);
+    expect(state.settled("s1")).toBe(key);
+    expect(state.settled("s2")).toBeNull();
   });
 });
