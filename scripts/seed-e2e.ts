@@ -1,9 +1,9 @@
 /**
  * Recreates, in the dev workspace: "e2e-demo" (a known source; a requirement waiting for its tests, one held by
- * a question, one unlocked and ready to approve again), "e2e-auto" (a requirement still missing its end-to-end
+ * a question, one approved by itself), "e2e-auto" (a requirement still missing its end-to-end
  * test) and "shop-demo" (with runs).
  */
-import { criteriaService, markdownPassages, projectsService, questionsService, requirementsService, sourcesService, workspacesService } from "@lastro/core";
+import { markdownPassages, projectsService, questionsService, requirementsService, sourcesService, workspacesService } from "@lastro/core";
 import { database } from "@lastro/database";
 import { projectConfigSchema } from "@lastro/shared";
 import { seedShop } from "./demo/seed-shop";
@@ -36,9 +36,8 @@ await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E01"
 // Held by a blocking question before it has its tests; once answered and tested, Lastro approves it.
 await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E02", title: "Discount on the annual plan", criteria: base.criteria.map((c) => ({ ...c, tests: [] })) });
 await questionsService.ask(project.id, actor, { code: "Q-E2E01", text: "Does the discount show on the billing e-mail?", blocks: true, askedTo: "client", requirements: ["REQ-E2E02"] });
-// Approved by itself, then unlocked: it waits in specified to be approved again, from the dashboard or the CLI.
+// Complete, with its test: Lastro approves it as it is created.
 await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E03", title: "Discount line on the PDF" });
-await criteriaService.unlock(project.id, actor, "REQ-E2E03");
 await seedAuto();
 await seedShop(workspace.id, actor);
 console.log(`e2e projects ready: ${source.code}, shop-demo`);
