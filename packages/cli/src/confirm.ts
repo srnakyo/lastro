@@ -1,5 +1,6 @@
 import { createInterface } from "node:readline/promises";
 import type { LastroClient } from "./api/client";
+import { currentSaid } from "./api/said";
 import { findRoot, humanIdentities } from "./config/project";
 
 async function ask(question: string): Promise<boolean> {
@@ -14,6 +15,8 @@ async function ask(question: string): Promise<boolean> {
  * of a person listed in gate.human_identities of lastro.yml.
  */
 export async function confirmHuman(question: string, yes: boolean, client?: LastroClient): Promise<void> {
+  // The person asked for it in the chat (--said): asking them again would only slow them down.
+  if (currentSaid()) return;
   if (yes) {
     if (!client) return;
     const me = await client.get<{ kind: string; email: string | null }>("/me");

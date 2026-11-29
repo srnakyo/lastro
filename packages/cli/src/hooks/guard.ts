@@ -62,7 +62,9 @@ export function guardToolCall(call: ToolCall, root: string, locked: LockedFile[]
     const human = HUMAN_COMMANDS.exec(command);
     // Reading a human command's help changes nothing.
     if (human && /\s(--help|-h)(\s|$)/.test(command.slice(human.index))) return { allow: true };
-    if (human) return { allow: false, reason: `\`lastro ${human[1] ?? human[2]}\` is for a person. Ask the developer to run it; you cannot approve, sign, accept, unlock, answer or drop.` };
+    // The person asked for it in the chat: the agent does it for them, with their words.
+    if (human && /\s--said[\s=]/.test(command)) return { allow: true };
+    if (human) return { allow: false, reason: `\`lastro ${human[1] ?? human[2]}\` is a person's action. Run it only when the person asked you to, with their words: \`lastro ${human[1] ?? human[2]} … --said "<what they said>"\`. It is recorded as theirs, done by you, with those words. Never on your own.` };
     return { allow: true };
   }
   if (!EDIT_TOOLS.has(call.tool_name)) return { allow: true };

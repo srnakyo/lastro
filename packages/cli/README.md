@@ -27,7 +27,7 @@ lastro init my-project            # creates the project when it does not exist, 
 | `lastro gate` | Fail while anything in building is not verified or its evidence went stale (CI, `pre-push`) |
 | `lastro docs build`, `lastro report <PKG>` | Generate the project documents into the repository; the item-by-item report of a package |
 | `lastro export`, `lastro import` | Write the project to `.lastro/`, or load `.lastro/` into the server (a person) |
-| `lastro approve`, `lastro check` | Human actions: they ask for confirmation in a terminal |
+| `lastro approve`, `lastro check` | Human actions: they ask for confirmation in a terminal. When the person tells the agent in the chat to do one, the agent runs it with `--said "<their words>"`: it is recorded as the person's, done by the agent, with those words in the audit |
 | `lastro login [--url] [--token]` | Connect this machine: in the browser, or with a token made by hand |
 | `lastro mcp` | MCP server over stdio for Claude Code and other agents |
 | `lastro hook <event>` | The Claude Code hooks (used by the Lastro plugin) |

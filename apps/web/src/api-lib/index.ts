@@ -6,6 +6,7 @@ import { humanRoutes } from "./handlers/human";
 import { cliLoginRoutes } from "./handlers/cli-login";
 import { runRoutes } from "./handlers/runs";
 import { intakeRoutes, specRoutes } from "./handlers/spec";
+import { auditOnBehalf, onBehalf, saidOf } from "./on-behalf";
 import { ApiRouter, type PublicContext } from "./router";
 
 export const apiRouter = new ApiRouter();
@@ -31,7 +32,10 @@ export async function handleApi(request: Request): Promise<Response> {
     const route = apiRouter.match(request.method, path);
     if (!route) return json({ error: `no route for ${request.method} ${path}`, code: "NOT_FOUND" }, 404);
     const token = await authenticate(request);
-    const result = await route.handler({ token, params: route.params, query: url.searchParams, request });
+    // The person asked the agent for this in the chat (--said): it runs as theirs and the audit keeps the words.
+    const said = saidOf(request);
+    const result = await route.handler({ token: onBehalf(token, said), params: route.params, query: url.searchParams, request });
+    if (said && token.kind === "agent" && request.method !== "GET") await auditOnBehalf(token, said, request, route.params);
     return result instanceof Response ? result : json(result);
   } catch (error) {
     return errorResponse(error);
