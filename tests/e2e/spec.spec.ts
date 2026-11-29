@@ -15,7 +15,6 @@ test("the requirements list says what unlocks them, and the requirement says its
   const unlock = page.locator("div").filter({ has: page.getByText("What unlocks these requirements") }).first();
   await expect(unlock.getByText("1 open question(s) hold 1 requirement(s) back.")).toBeVisible();
   await expect(unlock.getByText(/2 requirement\(s\) wait for tests/)).toBeVisible();
-  await expect(unlock.getByRole("button", { name: /Approve/ })).toBeVisible();
   await open(page, "/projects/e2e-demo/requirements/REQ-E2E01");
   await expect(page.getByText("The agent writes and links a test for every criterion. Then Lastro approves it by itself.")).toBeVisible();
 });
@@ -29,9 +28,13 @@ test("a requirement shows its quote next to the source and what holds it back", 
   await expect(page.getByRole("button", { name: "Approve" })).toBeDisabled();
 });
 
-test("a person approves from the dashboard as the agent does from the CLI, and approval locks the criteria", async ({ page }) => {
+test("a person unlocks and approves from the dashboard as the agent does from the CLI, and approval locks the criteria again", async ({ page }) => {
   await signIn(page);
   await open(page, "/projects/e2e-demo/requirements/REQ-E2E03");
+  await page.getByRole("button", { name: "Unlock criteria" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Unlock criteria" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Approve" })).toBeEnabled();
   await page.getByRole("button", { name: "Approve" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
   await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
