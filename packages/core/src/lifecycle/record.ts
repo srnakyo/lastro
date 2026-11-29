@@ -23,7 +23,9 @@ export async function recordTransition(
   if (requirement.status === to) return;
   const allowed = allowedActors(requirement.status, to);
   if (!allowed.includes(actor.type)) {
-    throw new LastroError("INVALID_TRANSITION", `${requirement.code}: ${requirement.status} → ${to} is not allowed for ${actor.type}`);
+    // Only Lastro moves an edge from the evidence (verified, delivered…); an edge that does not exist is no step at all.
+    const why = allowed.includes("system") ? "Lastro makes this move from the evidence: run lastro verify" : "it is not a step of the lifecycle";
+    throw new LastroError("INVALID_TRANSITION", `${requirement.code} is ${requirement.status}: ${requirement.status} → ${to} is not allowed (${why})`);
   }
   await tx.requirement.update({ where: { id: requirement.id }, data: { status: to } });
   await tx.stateEvent.create({

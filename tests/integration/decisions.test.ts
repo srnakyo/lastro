@@ -73,6 +73,24 @@ describe("decisions", () => {
   });
 });
 
+describe("an overturned decision and the one that replaces it", () => {
+  it("holds what was built on it until the replacement is named, then moves its requirements there", async () => {
+    const { project, code } = await withRequirement();
+    const old = await decisionsService.record(project.id, agent, { kind: "decision", text: "Load tests wait for the staging environment", decidedBy: "dev", requirements: [code] });
+    await setStatus(code, "verified");
+    await decisionsService.overturn(project.id, agent, old.code, "they run in dev at a smaller scale");
+    const held = await requirementsService.get(project.id, code);
+    expect([held.status, held.blockers.map((b) => b.kind)]).toEqual(["building", expect.arrayContaining(["decision_overturned"])]);
+    const replacement = await decisionsService.record(project.id, agent, { kind: "decision", text: "Load tests run in dev at a smaller scale; staging is noted", decidedBy: "dev" });
+    await decisionsService.overturn(project.id, agent, old.code, "replaced", replacement.code);
+    const freed = await requirementsService.get(project.id, code);
+    expect(freed.blockers.map((b) => b.kind)).not.toContain("decision_overturned");
+    const links = await database().decisionRequirement.findMany({ where: { decision: { code: replacement.code } }, include: { requirement: true } });
+    expect(links.map((l) => l.requirement.code)).toEqual([code]);
+    expect((await database().decision.findUniqueOrThrow({ where: { id: old.id } })).status).toBe("overturned");
+  });
+});
+
 describe("incidents", () => {
   it("reopens a delivered requirement and asks for a regression test when it is a bug", async () => {
     const { project, actor, code } = await withRequirement();

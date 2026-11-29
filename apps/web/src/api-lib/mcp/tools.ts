@@ -49,7 +49,7 @@ const HANDLERS: Handlers = {
   },
   lastro_decision: async (a, s) => {
     if (a.action === "confirm") await decisionsService.confirm(s.projectId, s.token.actor, a.decision);
-    else await decisionsService.overturn(s.projectId, s.token.actor, a.decision, a.reason ?? "overturned");
+    else await decisionsService.overturn(s.projectId, s.token.actor, a.decision, a.reason ?? "overturned", a.replacedBy ?? null);
     return { ok: true };
   },
   lastro_note_elsewhere: async (a, s) => criteriaService.noteElsewhere(s.projectId, s.token.actor, a.code, a.criterion, a.note),

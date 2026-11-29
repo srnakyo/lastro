@@ -56,8 +56,12 @@ export function workflowCommands(program: Command) {
     .action(async (code: string, o: { mine?: boolean }) => { await post(`/decisions/${code}/confirm`, { mine: !!o.mine }); console.log(`${code} confirmed`); });
   decision.command("merge").argument("<code>").requiredOption("--into <code>", "the decision it repeats")
     .action(async (code: string, o: { into: string }) => { await post(`/decisions/${code}/merge`, { into: o.into }); console.log(`${code} merged into ${o.into}`); });
-  decision.command("overturn").argument("<code>").requiredOption("--reason <reason>")
-    .action(async (code: string, o: { reason: string }) => { await post(`/decisions/${code}/overturn`, { reason: o.reason }); console.log(`${code} overturned`); });
+  decision.command("overturn").description("overturn a decision; what was built on it is rebuilt on the one that replaces it (--by)").argument("<code>").requiredOption("--reason <reason>")
+    .option("--by <code>", "the decision that replaces it: its requirements move there, and they are no longer held")
+    .action(async (code: string, o: { reason: string; by?: string }) => {
+      await post(`/decisions/${code}/overturn`, { reason: o.reason, ...(o.by ? { by: o.by } : {}) });
+      console.log(o.by ? `${code} overturned; its requirements now follow ${o.by}` : `${code} overturned; name the decision that replaces it with --by to lift the hold on its requirements`);
+    });
 
   const incident = program.command("incident").description("incidents after delivery");
   incident.command("report").argument("<text>").option("--about <code>").option("--source <reference>")
