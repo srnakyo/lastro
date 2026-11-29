@@ -7,7 +7,7 @@ import { changedFiles, changedThisTurn, headCommit } from "./changed-files";
 import { contextText, type AgentContext } from "./context-text";
 import { guardToolCall, touchedFile, type LockedFile, type ToolCall } from "./guard";
 import { HookState } from "./state";
-import { stopDecision } from "./stop";
+import { gateKey, stopDecision } from "./stop";
 
 interface HookInput extends Partial<ToolCall> {
   session_id?: string;
@@ -88,10 +88,16 @@ async function stop(c: Ctx) {
   await recordChangedFiles(c, state);
   const plan = await c.client.get<{ config: { gate?: { block_agent_stop?: boolean; max_stop_blocks?: number } } }>(`/projects/${c.project}/verify-plan`);
   if (plan.config.gate?.block_agent_stop === false) return;
+  // The agent is waiting for a verify it started: the gate it would read is about to change.
+  if (state.verifyRunning()) return void (await event(c, "session.stop", { note: "lastro verify running" }));
   const gate = await runGate(c.client, c.root, c.project);
+  const key = gateKey(gate.requirements);
+  // Told already and let go after the block limit: the same gate is not repeated every turn.
+  if (state.settled(c.session) === key) return;
   const verdict = stopDecision(gate.requirements, state.blocks(c.session), plan.config.gate?.max_stop_blocks ?? 3, state.takePause());
   if (verdict.stop) {
     state.setBlocks(c.session, 0);
+    state.setSettled(c.session, verdict.note?.startsWith("gate still red") ? key : null);
     await event(c, "session.stop", { note: verdict.note ?? null });
     return;
   }

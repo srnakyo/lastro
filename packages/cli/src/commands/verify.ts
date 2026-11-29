@@ -1,6 +1,7 @@
 import type { Command } from "commander";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
+import { HookState } from "../hooks/state";
 import { signature } from "../output";
 import { offlineGate } from "./gate-ci";
 import { runGate, runVerify, triggerFromEnv, type GateState } from "./verify-run";
@@ -24,7 +25,10 @@ export function verifyCommands(program: Command) {
     .action(async (code?: string) => {
       const root = findRoot();
       signature(code ? `verify ${code}` : "verify");
-      const outcome = await runVerify(new LastroClient(), root, linkedProject(root), code, triggerFromEnv());
+      // The Stop hook lets the agent wait for it instead of repeating a gate that is about to change.
+      const state = new HookState(root);
+      state.markVerifyRunning(true);
+      const outcome = await runVerify(new LastroClient(), root, linkedProject(root), code, triggerFromEnv()).finally(() => state.markVerifyRunning(false));
       for (const s of outcome.report.stages) console.log(`  ${s.status === "passed" ? "✓" : "✗"} ${s.requirement} ${s.stage}${s.condition ? ` · ${s.condition}` : ""} (${s.durationMs} ms)`);
       for (const [c, gate] of Object.entries(outcome.gates)) printGate(c, gate);
       console.log(`run ${outcome.runId}: ${outcome.status}`);
