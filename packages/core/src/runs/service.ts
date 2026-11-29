@@ -29,7 +29,8 @@ async function settle(tx: Tx, scope: ProjectScope, requirement: { id: string; co
 async function onlyProvedTests(tx: Tx, projectId: string, report: RunReportData): Promise<RunReportData> {
   if (!report.proof) return report;
   const { requirement, criterion } = report.proof;
-  const links = await tx.criterionTest.findMany({ where: { criterion: { code: criterion, requirement: { projectId, code: requirement } } }, select: { testRef: true } });
+  // Without a criterion, the proof is of every criterion of the requirement.
+  const links = await tx.criterionTest.findMany({ where: { criterion: { ...(criterion ? { code: criterion } : {}), requirement: { projectId, code: requirement } } }, select: { testRef: true } });
   const refs = new Set(links.map((l) => l.testRef));
   return { ...report, stages: report.stages.map((s) => ({ ...s, results: s.results.filter((r) => refs.has(r.ref)) })) };
 }

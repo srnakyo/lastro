@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { projectConfigSchema, testFile, type ProjectConfig } from "@lastro/shared";
+import { projectConfigSchema, testFile, testLevel, type ProjectConfig } from "@lastro/shared";
 import { mergeResults, verify } from "@lastro/runner";
 import type { LastroClient } from "../api/client";
 
@@ -37,6 +37,24 @@ export interface ProofTarget {
   without?: string[];
 }
 
+type View = { type: string; touches: string[]; criteria: { code: string; tests: { testRef: string }[] }[]; history: { toStatus: string; createdAt: string }[] };
+
+/**
+ * Where to prove a requirement when nobody says: its own source files (what it touches, not its tests), back to
+ * how they were when it started building. Code written before that needs an explicit --at.
+ */
+function autoTarget(root: string, view: View, levels: Record<string, string[]>): Required<ProofTarget> {
+  const started = view.history.find((h) => h.toStatus === "building")?.createdAt;
+  if (!started) throw new Error("this requirement never started building: say --at <commit before the code>");
+  const at = git(root, ["rev-list", "-1", `--before=${started}`, "HEAD"]);
+  if (!at) throw new Error(`no commit before ${started}: say --at <commit before the code>`);
+  const without = view.touches.filter((f) => CODE.test(f) && testLevel(f, levels) === null && existsSync(join(root, f)));
+  if (without.length === 0) throw new Error("this requirement touches no source file: say --without <files of the behavior>");
+  return { at, without };
+}
+
+const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|vue|svelte|py|php|go|rb|java|kt|cs|rs|swift|dart|sql)$/;
+
 /** Takes the behavior out of the worktree: each file back to its version at `at`, or deleted when it was not there. */
 function takeOut(root: string, dir: string, files: string[], at: string | undefined) {
   for (const file of files) {
@@ -60,14 +78,15 @@ function takeOut(root: string, dir: string, files: string[], at: string | undefi
  * out (`without`), when the code and its tests came in together. Failing there is the red those tests could not
  * show first, recorded as a proof run; passing there means they do not check that code.
  */
-export async function proveAtCommit(client: LastroClient, root: string, project: string, code: string, criterion: string, target: ProofTarget): Promise<Proof> {
-  const without = target.without ?? [];
-  if (!target.at && without.length === 0) throw new Error("say where to prove: --at <commit before the code>, or --without <files of the behavior>");
+export async function proveAtCommit(client: LastroClient, root: string, project: string, code: string, criterion: string | null, given: ProofTarget): Promise<Proof & { target: Required<ProofTarget> }> {
   const plan = await client.get<Plan>(`/projects/${project}/verify-plan?code=${encodeURIComponent(code)}`);
-  const view = await client.get<{ type: string; criteria: { code: string; tests: { testRef: string }[] }[] }>(`/projects/${project}/requirements/${code}`);
-  const tests = view.criteria.find((c) => c.code === criterion)?.tests.map((t) => t.testRef) ?? [];
-  if (tests.length === 0) throw new Error(`${code} ${criterion} has no linked test to prove`);
-  const commit = git(root, ["rev-parse", "--short", without.length ? "HEAD" : (target.at ?? "HEAD")]);
+  const view = await client.get<View>(`/projects/${project}/requirements/${code}`);
+  const projectConfig = projectConfigSchema.parse(plan.config);
+  const target = given.at || given.without?.length ? { at: given.at ?? "", without: given.without ?? [] } : autoTarget(root, view, projectConfig.tests.levels);
+  const without = target.without;
+  const tests = view.criteria.filter((c) => !criterion || c.code === criterion).flatMap((c) => c.tests.map((t) => t.testRef));
+  if (tests.length === 0) throw new Error(`${code}${criterion ? ` ${criterion}` : ""} has no linked test to prove`);
+  const commit = git(root, ["rev-parse", "--short", without.length ? "HEAD" : target.at || "HEAD"]);
   const dir = mkdtempSync(join(tmpdir(), "lastro-proof-"));
   git(root, ["worktree", "add", "--detach", dir, commit]);
   try {
@@ -77,8 +96,8 @@ export async function proveAtCommit(client: LastroClient, root: string, project:
       mkdirSync(dirname(join(dir, file)), { recursive: true });
       copyFileSync(join(root, file), join(dir, file));
     }
-    takeOut(root, dir, without, target.at);
-    const config = testStagesOnly(projectConfigSchema.parse(plan.config), view.type);
+    takeOut(root, dir, without, target.at || undefined);
+    const config = testStagesOnly(projectConfig, view.type);
     const report = await verify(dir, config, [{ code, type: view.type, touches: [], testFiles: files, tests }], "agent");
     const ran = report.stages.filter((s) => s.results.length > 0 || s.status !== "passed");
     // A suite that could not even build fails every test it holds: that is the code missing, which is the point.
@@ -97,7 +116,7 @@ export async function proveAtCommit(client: LastroClient, root: string, project:
       });
       runId = saved.runId;
     }
-    return { commit, failed: red, passed: tests.filter((t) => results.get(t) === "passed"), notRun: broken ? [] : notRun, runId };
+    return { commit, failed: red, passed: tests.filter((t) => results.get(t) === "passed"), notRun: broken ? [] : notRun, runId, target };
   } finally {
     git(root, ["worktree", "remove", "--force", dir]);
   }

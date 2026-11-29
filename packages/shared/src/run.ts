@@ -53,7 +53,7 @@ export const runReportSchema = z.object({
    * with the files of that behavior taken out (`without`). Its results count as the red of those tests, and it
    * settles no gate.
    */
-  proof: z.object({ requirement: z.string(), criterion: z.string(), at: z.string(), without: z.array(z.string()).default([]) }).optional(),
+  proof: z.object({ requirement: z.string(), criterion: z.string().nullable().default(null), at: z.string(), without: z.array(z.string()).default([]) }).optional(),
 });
 
 export type RunReportInput = z.input<typeof runReportSchema>;

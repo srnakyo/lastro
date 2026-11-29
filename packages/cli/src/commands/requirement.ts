@@ -53,17 +53,18 @@ export function requirementCommands(program: Command) {
     });
   req
     .command("prove")
-    .description("run a criterion's tests without the code they check (an earlier commit, or this one without some files): failing there is their red")
+    .description("run a requirement's tests without the code they check: failing there is their red (by default, its own source files as they were when it started)")
     .argument("<code>")
-    .argument("<criterion>")
+    .argument("[criterion]", "only this criterion (default: every criterion of the requirement)")
     .option("--at <commit>", "a commit from before that code (with --without: where the taken-out files come back from)")
     .option("--without <files...>", "on this commit, take these files of the behavior out (back to --at, or deleted)")
-    .action(async (code: string, criterion: string, o: { at?: string; without?: string[] }) => {
-      const proof = await proveAtCommit(new LastroClient(), findRoot(), project(), code, criterion, { at: o.at, without: o.without });
-      const where = o.without?.length ? `${proof.commit} without ${o.without.join(", ")}` : proof.commit;
-      if (proof.failed.length) console.log(`${code} ${criterion}: ${proof.failed.length} test(s) fail at ${where}: their red is recorded (run ${proof.runId})`);
+    .action(async (code: string, criterion: string | undefined, o: { at?: string; without?: string[] }) => {
+      const proof = await proveAtCommit(new LastroClient(), findRoot(), project(), code, criterion ?? null, { at: o.at, without: o.without });
+      const taken = proof.target.without;
+      const where = taken.length ? `${proof.commit} without ${taken.length > 3 ? `${taken.slice(0, 3).join(", ")} and ${taken.length - 3} more` : taken.join(", ")}${proof.target.at ? ` (as of ${proof.target.at.slice(0, 7)})` : ""}` : proof.commit;
+      if (proof.failed.length) console.log(`${code}${criterion ? ` ${criterion}` : ""}: ${proof.failed.length} test(s) fail at ${where}: their red is recorded (run ${proof.runId})`);
       if (proof.passed.length) {
-        console.log(`these pass at ${where} too, so they may not check that code; make them stronger:\n${proof.passed.map((t) => `  ${t}`).join("\n")}`);
+        console.log(`these pass at ${where} too, so they may not check that code; make them stronger (or, for code written before the requirement started, say --at <commit before it>):\n${proof.passed.map((t) => `  ${t}`).join("\n")}`);
         process.exitCode = 1;
       }
       if (proof.notRun.length) console.log(`not run at ${where} (did it build?):\n${proof.notRun.map((t) => `  ${t}`).join("\n")}`);

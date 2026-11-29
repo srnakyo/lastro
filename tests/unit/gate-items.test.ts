@@ -16,7 +16,7 @@ describe("gateText, the English line of each gate item", () => {
     ["a check Lastro does not implement", { kind: "unknown_check", check: "perf" }, "check perf has no automatic implementation: make it manual (signed) or a command"],
     ["a blocker with its detail", { kind: "blocker", blocker: "decision_overturned", detail: "DEC-AB234" }, "decision_overturned DEC-AB234"],
     ["a blocker without detail", { kind: "blocker", blocker: "no_evidence", detail: "" }, "no_evidence"],
-    ["a test that never failed", { kind: "never_red", test: "a.test.ts::x" }, "a.test.ts::x never failed on a Lastro run: write the test before the code, see it fail, then make it pass"],
+    ["a test that never failed", { kind: "never_red", test: "a.test.ts::x" }, "a.test.ts::x never failed on a Lastro run: write the test before the code and see it fail; for code written before the test, `lastro req prove <requirement>` runs it without that code"],
   ];
 
   for (const [name, item, text] of cases) {

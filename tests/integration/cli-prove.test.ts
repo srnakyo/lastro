@@ -15,9 +15,12 @@ beforeEach(resetDatabase);
 
 const REF = "check.sh::calc works";
 const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-c", "user.email=t@t.test", "-c", "user.name=t", ...args], { cwd, encoding: "utf8" }).trim();
-/** A "test" that passes when the code (calc.txt) is there, or always when `vacuous`. */
+/** A commit at a given date, so "the commit before the requirement started" is exact. */
+const commitAt = (cwd: string, date: string, message: string) =>
+  execFileSync("git", ["-c", "user.email=t@t.test", "-c", "user.name=t", "commit", "-qm", message], { cwd, env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } });
+/** A "test" that passes when the code (calc.go) is there, or always when `vacuous`. */
 const check = (vacuous = false) =>
-  `if [ -f calc.txt ] || ${vacuous ? "true" : "false"}; then c='<testcase name="calc works"/>'; else c='<testcase name="calc works"><failure message="no calc"/></testcase>'; fi\nprintf '<testsuites><testsuite name="check.sh" file="check.sh">%s</testsuite></testsuites>' "$c" > junit.xml\n`;
+  `if [ -f calc.go ] || ${vacuous ? "true" : "false"}; then c='<testcase name="calc works"/>'; else c='<testcase name="calc works"><failure message="no calc"/></testcase>'; fi\nprintf '<testsuites><testsuite name="check.sh" file="check.sh">%s</testsuite></testsuites>' "$c" > junit.xml\n`;
 
 /** A repository whose first commit has no code, then a requirement in building with its criterion locked. */
 async function setup(vacuous = false) {
@@ -36,12 +39,12 @@ async function setup(vacuous = false) {
   git(repo, "init", "-q");
   writeFileSync(join(repo, "README.md"), "start\n");
   git(repo, "add", ".");
-  git(repo, "commit", "-qm", "before the code");
+  commitAt(repo, "2026-01-01T00:00:00Z", "before the code");
   const before = git(repo, "rev-parse", "--short", "HEAD");
-  writeFileSync(join(repo, "calc.txt"), "the code\n");
+  writeFileSync(join(repo, "calc.go"), "the code\n");
   writeFileSync(join(repo, "check.sh"), check(vacuous));
   git(repo, "add", ".");
-  git(repo, "commit", "-qm", "code and test together");
+  commitAt(repo, "2026-01-02T00:00:00Z", "code and test together");
   const token = (await tokensService.create(ctx.workspace.id, ctx.actor, { name: "agent", kind: "agent" })).token;
   const run = (args: string[]) => lastro(args, { cwd: repo, url: api.url, token });
   await run(["init", "billing"]);
@@ -66,11 +69,29 @@ describe("lastro req prove", () => {
 
   it("proves on this commit with the behavior's file taken out, when the code and its tests came in together", async () => {
     const { project, code, run } = await setup();
-    const res = await run(["req", "prove", code, "AC-1", "--without", "calc.txt"]);
+    const res = await run(["req", "prove", code, "AC-1", "--without", "calc.go"]);
     expect(res.stdout).toContain("1 test(s) fail at");
-    expect(res.stdout).toContain("without calc.txt: their red is recorded");
+    expect(res.stdout).toContain("without calc.go: their red is recorded");
     const audit = await database().auditEvent.findFirstOrThrow({ where: { projectId: project.id, action: "run.proof" } });
-    expect(audit.data).toMatchObject({ requirement: code, criterion: "AC-1", without: ["calc.txt"] });
+    expect(audit.data).toMatchObject({ requirement: code, criterion: "AC-1", without: ["calc.go"] });
+  });
+
+  it("with no options, proves every criterion with the requirement's own source files as they were when it started", async () => {
+    const { project, code, run } = await setup();
+    // The requirement touches calc.go, which it changed after it started.
+    await database().requirement.updateMany({ where: { projectId: project.id, code }, data: { touches: ["calc.go", "check.sh"] } });
+    await database().stateEvent.updateMany({ where: { requirement: { projectId: project.id, code }, toStatus: "building" }, data: { createdAt: new Date("2026-01-01T12:00:00Z") } });
+    const res = await run(["req", "prove", code]);
+    expect(`${res.stdout}${res.stderr}`).toContain(`${code}: 1 test(s) fail at`);
+    expect(res.stdout).toContain("without calc.go");
+    const audit = await database().auditEvent.findFirstOrThrow({ where: { projectId: project.id, action: "run.proof" } });
+    expect(audit.data).toMatchObject({ requirement: code, criterion: null, without: ["calc.go"] });
+  });
+
+  it("verifies a batch of requirements in one run", async () => {
+    const { code, run } = await setup();
+    const res = await run(["verify", code, "REQ-NOPE1"]);
+    expect(res.stderr).toContain("REQ-NOPE1 not found, or not building nor verified");
   });
 
   it("says when the tests pass even before the code, so they do not check it", async () => {
