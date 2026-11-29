@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { contextText, type AgentContext } from "../../packages/cli/src/hooks/context-text";
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { guardToolCall, touchedFile } from "../../packages/cli/src/hooks/guard";
@@ -45,6 +45,21 @@ describe("pre-tool-use guard", () => {
     // A whole-file seal from before still refuses any edit, until a verify turns it into a seal of the test's lines.
     const fileSeal = [{ file: "tests/discount.test.ts", criteria: ["REQ-K7Q2M AC-1"], tests: [{ ref: "tests/discount.test.ts::60 seats", block: false, lines: sealed }] }];
     expect(guardToolCall(added, ROOT, fileSeal, read)).toMatchObject({ allow: false });
+  });
+
+  it("reads the file from disk, and checks a Write and a MultiEdit the same way", () => {
+    const root = mkdtempSync(join(tmpdir(), "lastro-guard-"));
+    mkdirSync(join(root, "tests"));
+    const content = 'it("60 seats", () => {\n  expect(price(60)).toBe(8);\n});\n';
+    writeFileSync(join(root, "tests", "discount.test.ts"), content);
+    const sealed = ['it("60 seats", () => {', "  expect(price(60)).toBe(8);", "});"].map(lineHash);
+    const locked = [{ file: "tests/discount.test.ts", criteria: ["REQ-K7Q2M AC-1"], tests: [{ ref: "tests/discount.test.ts::60 seats", block: true, lines: sealed }] }];
+    const at = (tool: string, input: Record<string, unknown>) => ({ tool_name: tool, tool_input: { file_path: join(root, "tests", "discount.test.ts"), ...input }, cwd: root });
+    expect(guardToolCall(at("Edit", { old_string: "});\n", new_string: '});\nit("61 seats", () => {});\n' }), root, locked)).toEqual({ allow: true });
+    expect(guardToolCall(at("Write", { content: `${content}it("61", () => {});\n` }), root, locked)).toEqual({ allow: true });
+    expect(guardToolCall(at("Write", { content: "" }), root, locked)).toMatchObject({ allow: false });
+    expect(guardToolCall(at("MultiEdit", { edits: [{ old_string: "toBe(8)", new_string: "toBe(9)" }] }), root, locked)).toMatchObject({ allow: false });
+    expect(guardToolCall(at("Edit", { old_string: "not in the file", new_string: "x" }), root, locked)).toMatchObject({ allow: false });
   });
 
   it("reports the touched file relative to the repository", () => {
