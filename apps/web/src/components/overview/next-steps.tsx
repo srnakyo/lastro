@@ -7,7 +7,6 @@ import { useI18n, type MessageKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export interface NextStepsData {
-  autonomy: "auto" | "review";
   requirements: number;
   pending: number;
   byStatus: Partial<Record<RequirementStatus, number>>;
@@ -32,15 +31,15 @@ interface Step {
   absolute?: boolean;
 }
 
-/** What waits, in the order it should be done: a person's steps first, since the agent waits on them. */
+/** What waits, in order: the dev's questions first (the only thing the agent waits on), then the agent's work; reviews last. */
 function stepsOf(o: NextStepsData): Step[] {
   const s = (status: RequirementStatus) => o.byStatus[status] ?? 0;
   const all: Step[] = [
     { who: "you", label: "next.questions", n: o.openQuestions, to: "/requirements/questions" },
-    { who: "you", label: "next.decisions.person", n: o.decisionsByPerson, to: "/requirements/decisions", optional: o.autonomy === "auto" },
-    { who: "you", label: "next.decisions.agent", n: o.decisionsByAgent, to: "/requirements/decisions", optional: o.autonomy === "auto" },
-    { who: "you", label: "next.approve", n: s("specified"), to: "/requirements", search: { status: "specified" } },
-    { who: "you", label: "next.triage", n: o.openIncidents, to: "/bugs" },
+    { who: "you", label: "next.decisions.person", n: o.decisionsByPerson, to: "/requirements/decisions", optional: true },
+    { who: "you", label: "next.decisions.agent", n: o.decisionsByAgent, to: "/requirements/decisions", optional: true },
+    { who: "agent", label: "next.approve", n: s("specified"), to: "/requirements", search: { status: "specified" } },
+    { who: "agent", label: "next.triage", n: o.openIncidents, to: "/bugs" },
     { who: "you", label: "next.accept", n: s("delivered"), to: "/requirements", search: { status: "delivered" } },
     { who: "agent", label: "next.failing", n: o.tests.failed, to: "/tests", search: { filter: "failing" } },
     { who: "agent", label: "next.fields", n: s("captured"), to: "/requirements", search: { status: "captured" } },

@@ -6,8 +6,8 @@
 stateDiagram-v2
   [*] --> captured
   captured --> specified: campos obrigatórios + citação + sem pergunta que trava
-  specified --> approved: aprovação humana
-  approved --> building: agente começa (lastro start)
+  specified --> approved: todo critério tem seus testes (primeiro verify)
+  approved --> building: o mesmo verify, ou lastro start
   building --> verified: gate passa no commit atual
   verified --> building: arquivo tocado mudou (evidência vencida)
   verified --> previewed: prévia aprovada (só tipos que exigem)
@@ -26,14 +26,14 @@ stateDiagram-v2
 |---|---|---|
 | `captured` | Item extraído da fonte, ainda incompleto | Agente ou pessoa |
 | `specified` | Campos obrigatórios do tipo preenchidos, citação ancorada, nenhuma pergunta que trava em aberto | Lastro, quando as condições batem |
-| `approved` | Spec aceita para implementação | Pessoa (dev, cliente ou os dois, conforme o `lastro.yml`) |
-| `building` | Em implementação, com branch registrada | Agente |
+| `approved` | Spec aceita para implementação | Lastro, no primeiro verify depois que todo critério tem seus testes; ou `lastro approve`, pelo agente ou por uma pessoa |
+| `building` | Em implementação, com branch registrada | Lastro, nesse mesmo verify; ou `lastro start` |
 | `verified` | Gate verde no commit atual | Lastro |
-| `previewed` | Prévia visual aprovada por quem tem que aprovar | Pessoa, com a referência da aprovação |
+| `previewed` | Prévia visual aprovada por quem tem que aprovar | Quem registra a aprovação, agente ou pessoa, com a referência |
 | `delivered` | O commit verificado está na branch principal (ou na tag de release) | Lastro, lendo o git |
-| `accepted` | Quem pediu aceitou | Pessoa, com a referência do aceite |
+| `accepted` | Quem pediu aceitou | Quem registra o aceite, agente ou pessoa, com a referência |
 | `reopened` | Um incidente voltou a abrir o item | Lastro, ao registrar o incidente |
-| `dropped` | Saiu do escopo, com motivo | Pessoa |
+| `dropped` | Saiu do escopo, com motivo | Agente ou pessoa, com o motivo |
 
 **Pendente é só o que não chegou em `verified`.** O painel e o comando `lastro pending` nunca listam item verificado como pendência, nem "falta subir para produção".
 
@@ -44,13 +44,13 @@ stateDiagram-v2
 - Todos os campos obrigatórios do tipo estão preenchidos.
 - Toda `quote` existe literalmente no texto extraído da fonte, na âncora indicada. O Lastro confere. Citação inventada é recusada.
 - Nenhuma pergunta com `blocks: true` está aberta.
-- Se a fonte é `machine_transcript: true`, a citação foi confirmada por uma pessoa.
+- Se a fonte é `machine_transcript: true`, a citação foi conferida com a gravação, pelo agente ou por uma pessoa.
 
 ### `specified` → `approved`
 
-- Comando humano: `lastro approve REQ-K7Q2M` ou o pacote inteiro (`lastro approve PKG-2R8XW`).
-- Se o `lastro.yml` exige fonte final (`approval.require_final_source`), todas as fontes citadas têm `final: true`. Dá para especificar a partir de um rascunho, mas só se aprova a partir da versão final.
-- O agente não tem esse comando (ver [Como obrigar o agente a seguir](06-enforcement.md)).
+- O Lastro aprova sozinho, no primeiro `lastro verify` do requisito, quando nada o segura e todo critério tem seus testes nos níveis que o tipo pede. A mesma execução liga os testes pelo nome, registra o vermelho deles e inicia o requisito.
+- `lastro approve REQ-K7Q2M`, ou o pacote inteiro (`lastro approve PKG-2R8XW`), faz isso à mão: o agente ou uma pessoa, com registro na auditoria (ver [Como obrigar o agente a seguir](06-enforcement.md)).
+- Vale a versão mais recente de cada fonte citada: a fonte não precisa estar marcada como final.
 - Aprovar trava os critérios de aceite (`lastro lock` automático).
 
 ### `building` → `verified` (o gate)
@@ -67,10 +67,22 @@ O gate de um requisito passa quando, **no commit atual**:
 
 A evidência vale para a árvore dos arquivos em `touches`. Se qualquer um deles mudar depois, o requisito volta a `building` com o motivo "evidência vencida".
 
+### Testes no ambiente de dev
+
+O gate julga testes que rodam no ambiente de dev: a máquina do desenvolvedor ou o CI. Um critério cujo número só vale em outro ambiente (carga de produção, dados de homologação, aparelho real) é testado no dev na escala que o dev aguenta, provando o mecanismo: mil requisições em vez de um milhão, a mesma consulta numa tabela menor. A conferência completa em homologação ou produção é do desenvolvedor, com a experiência dele. O agente anota essa conferência no critério, em uma linha:
+
+```bash
+lastro req elsewhere REQ-K7Q2M AC-2 "homologação: disparo de 10 minutos, p95 abaixo de 50 ms"
+```
+
+Ela vai na chave `elsewhere:` do critério no YAML e aparece no painel. Não trava nada e não muda a trava do critério.
+
+O Lastro sugere os testes de forma enxuta: `lastro req work REQ-K7Q2M` lista, uma linha por critério sem teste, o nível, a pasta e o nome com a marca `REQ-K7Q2M AC-1`, que liga o teste sozinho na primeira execução.
+
 ### `verified` → `previewed`
 
 - Só para os tipos cujo fluxo tem a etapa `preview` (por padrão, `visual`).
-- O Lastro gera o artefato (print das telas e condições exigidas) e o desenvolvedor registra quem aprovou e onde: `lastro check REQ-K7Q2M preview --pass --by client --ref "whatsapp @msg:3EB0..."`.
+- O Lastro gera o artefato (print das telas e condições exigidas) e quem recebeu a aprovação registra quem aprovou e onde (o agente, quando a aprovação veio na conversa): `lastro check REQ-K7Q2M preview --pass --by client --ref "whatsapp @msg:3EB0..."`.
 
 ### `delivered` → `accepted`
 
@@ -88,7 +100,6 @@ language: pt-BR
 
 approval:
   spec: [dev]              # papéis que aprovam a spec: dev, client ou os dois
-  require_final_source: true
 
 commands:                  # comandos do próprio projeto; o Lastro executa e lê o resultado
   typecheck: { run: "npm run typecheck" }
@@ -152,7 +163,7 @@ acceptance:
 | `{ run: <comando>, conditions: [...] }` | Roda o comando uma vez por condição, com o `env` e o `setup` dela. A evidência fica separada por condição |
 | `{ check: examples }` | Confere que cada item de `examples` tem um teste ligado e que ele passou |
 | `{ check: design_contract }` | Procura no diff o que o `design.yml` proíbe (classes, cores, componentes fora da lista). Regras simples, sem LLM |
-| `{ check: <nome>, manual: true, by: <papel> }` | Etapa assinada por uma pessoa, com referência. O agente não consegue marcar |
+| `{ check: <nome>, manual: true, by: <papel> }` | Conferência fora da execução automática (um caso real contra a fonte original), assinada com `lastro check` e uma referência: pelo agente depois de conferir, ou por uma pessoa |
 | `{ check: preview, manual: true, by: client }` | Gera os prints da etapa e espera a aprovação registrada |
 
 ### Comandos da CLI para os fluxos

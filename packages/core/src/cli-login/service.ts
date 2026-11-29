@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { Actor } from "@lastro/shared";
 import { db } from "../db";
 import { LastroError } from "../errors";
-import { requireHuman } from "../scope/actor";
+import { requirePerson } from "../scope/actor";
 import { tokensService } from "../tokens/service";
 
 /** How long a person has to authorize a `lastro login` in the browser. */
@@ -73,13 +73,13 @@ export const cliLoginService = {
   },
 
   async approve(id: string, workspaceId: string, actor: Actor, now = new Date()) {
-    requireHuman(actor, "authorizing a CLI login");
+    requirePerson(actor, "authorizing a CLI login");
     const done = await db().cliLogin.updateMany({ where: { id, status: "pending", expiresAt: { gt: now } }, data: { status: "approved", workspaceId, approvedById: actor.id } });
     if (done.count === 0) throw new LastroError("CONFLICT", "this login expired or was already answered: run lastro login again");
   },
 
   async deny(id: string, actor: Actor, now = new Date()) {
-    requireHuman(actor, "refusing a CLI login");
+    requirePerson(actor, "refusing a CLI login");
     const done = await db().cliLogin.updateMany({ where: { id, status: "pending", expiresAt: { gt: now } }, data: { status: "denied" } });
     if (done.count === 0) throw new LastroError("CONFLICT", "this login expired or was already answered");
   },

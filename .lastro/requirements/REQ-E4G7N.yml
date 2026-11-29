@@ -1,43 +1,55 @@
 id: REQ-E4G7N
-title: "Human commands require a person: refused for agents in the core, confirmed on the terminal"
+title: "Nothing waits for a person: the agent and a person do the same work; account security stays with a person"
 type: behavior
 status: approved
 package: PKG-M7V0P
 sources:
   - ref: SRC-P4RD7
     anchor: "@06-enforcement.md#comandos-humanos"
-    quote: pedem confirmação interativa no terminal
+    quote: Nenhuma ação do fluxo de trabalho é reservada a uma pessoa.
   - ref: SRC-P4RD7
     anchor: "@06-enforcement.md#comandos-humanos"
-    quote: são recusadas pelo núcleo quando quem pede é um agente
+    quote: Só a segurança da conta continua com quem está logado no navegador
 statement: |
-  The human-only operations (approve, accept, unlock, drop, decision confirm/overturn, answer, incident triage, source final, manual check and preview) are refused by the core services when the actor is an agent, whether the request comes from the dashboard, the API, the CLI or the MCP. On the CLI they also ask for interactive confirmation on a TTY and refuse to run without one, unless --yes is given by an identity listed in gate.human_identities.
-where: lastro approve, lastro accept, lastro unlock, lastro drop, lastro decision, lastro answer, lastro incident triage, lastro source final, lastro check --manual, core services
+  No operation of the work is reserved to a person (DEC-AT0N5). Any token of the project, an agent's or a person's, approves, accepts, unlocks, drops, confirms, merges or overturns a decision, records an answer, triages an incident, marks a source final, confirms a transcribed quote, signs a manual stage, takes a test off a criterion and changes the QA configuration, through the dashboard, the API, the CLI or the MCP. Each one is in the audit with who did it, for the dev to review later; what a configuration change loosens is named there. The CLI asks for no confirmation: --yes and --said from older prompts are accepted and ignored, and the help shows neither. Only account security stays with a person signed in: creating and revoking tokens, managing members, authorizing a CLI login. The only thing that waits for the dev is a blocking question, for what is out of scope or ambiguous.
+where: lastro approve, lastro accept, lastro unlock, lastro drop, lastro decision, lastro answer, lastro incident triage, lastro source final, lastro check, the MCP tools, core services
 examples:
-  - given: lastro approve run without a TTY and without --yes
-    expect: refused; exit code 2
-  - given: lastro approve on a TTY, user confirms
-    expect: requirement approved and criteria locked
-  - given: an agent token calling the approve endpoint of the API
-    expect: refused by the core; the requirement stays specified and an audit event records the refusal
+  - given: an agent token runs lastro unlock and then lastro approve, with no terminal
+    expect: both run without asking; the requirement is approved again and the audit records the agent
+  - given: an older prompt runs lastro answer Q-X "per tenant" --said "..." --yes
+    expect: the answer is recorded; the two options are ignored
+  - given: an agent token asks to create a token
+    expect: refused; tokens, members and CLI logins are a person's
 acceptance:
   - id: AC-1
-    text: Given no TTY and no --yes, when `lastro approve` runs, then it refuses with exit code 2 and changes nothing.
+    text: Given an agent's token, when it approves, unlocks, answers, confirms, signs, takes a test off or changes the QA configuration through the API, the CLI or the MCP, then it is done and the audit records the agent.
     tests:
-      - tests/integration/cli.test.ts::accepts --yes only from a person listed in gate.human_identities
-      - tests/integration/cli.test.ts::refuses with exit code 2 and changes nothing when there is no terminal and no --yes
-    locked: sha256:885adfe8492e59a7a9b522f38e58f1e584f42760e59746041c2473a2e90caa05
-    locked_at: 2026-11-27T04:23:38.227Z
+      - tests/integration/agent-does-it.test.ts::lets the agent record the dev's answer by itself, recorded as the agent's in the audit
+      - tests/integration/agent-setup.test.ts::sets up the commands and the flow of a type, and turning a rule off is named in the audit
+      - tests/integration/agent-unblocked.test.ts::lets the agent take off a test once another covers the criterion, sealed again, one that passed included
+      - tests/integration/api.test.ts::initializes and lists the tools, approving, unlocking and answering included
+      - tests/integration/api.test.ts::lets an agent create, unlock and approve requirements
+      - tests/integration/lifecycle.test.ts::lets the agent approve and mark a source final, as a person can
+      - tests/unit/lifecycle.test.ts::lets the agent and a person move the same edges; only Lastro moves what the evidence decides
+    locked: sha256:47fd65aeeadaf08c86eecfa9034c35db91e90b0725ca8260be9c412fa7c7b95e
+    locked_at: 2026-11-29T17:21:42.098Z
   - id: AC-2
-    text: Given an agent actor, when any human-only operation is requested through the API, the CLI or the MCP, then the core refuses it and nothing changes.
+    text: Given the CLI with no terminal, when a workflow command runs, with or without --yes and --said, then it runs without asking, and its help shows neither option.
     tests:
-      - tests/integration/api.test.ts::initializes and lists the tools without any human-only action
-      - tests/integration/api.test.ts::lets an agent create requirements but never approve them
-      - "tests/integration/lifecycle.test.ts::is a human command: agents can neither approve nor mark sources final"
-      - tests/unit/hooks.test.ts::refuses human commands in Bash and lets the rest through
-    locked: sha256:e4ea1a51af697207229dd62cee27a8b42a43ed456f85b6ce6d47f77da3d70d2b
-    locked_at: 2026-11-27T04:23:38.228Z
-decisions: []
+      - tests/integration/agent-does-it.test.ts::accepts --said and --yes from older prompts and ignores them, without showing them in the help
+      - tests/integration/cli.test.ts::run with no terminal and nothing to confirm, from the agent's token as from a person's
+      - "tests/unit/hooks.test.ts::lets every shell command through: no workflow command is a person's"
+    locked: sha256:9415fc3f26dade075742020a227623d5ebbec9922f8d3fad2386414a638fd7c0
+    locked_at: 2026-11-29T17:21:42.099Z
+  - id: AC-3
+    text: Given an agent's token, when it creates or revokes a token or authorizes a CLI login, then it is refused; a person does these.
+    tests:
+      - tests/integration/cli-login.test.ts::refuses a wrong secret, an agent answering, and an answer after 10 minutes
+      - tests/integration/tokens.test.ts::is refused to an agent
+    locked: sha256:7ab11fbc3f958ef777e3243082de21256fc6a01a7d48825987b218f06cb5a947
+    locked_at: 2026-11-29T17:21:42.100Z
+decisions:
+  - DEC-AT0N5
 questions: []
 depends_on: []
 touches:

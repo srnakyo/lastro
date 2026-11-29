@@ -10,7 +10,8 @@ interface Plan {
 export interface GateState {
   pass: boolean;
   agentCanFix: string[];
-  needsPerson: string[];
+  /** Only blocking questions: what waits for the dev. */
+  askDev: string[];
   status?: string;
 }
 
@@ -21,7 +22,6 @@ export interface VerifyOutcome {
   report: RunReport;
 }
 
-const query = (code?: string) => (code ? `?code=${encodeURIComponent(code)}` : "");
 
 /**
  * Runs the stages of the requirements on this machine and records the run on the server: one requirement, a
@@ -29,11 +29,11 @@ const query = (code?: string) => (code ? `?code=${encodeURIComponent(code)}` : "
  */
 export async function runVerify(client: LastroClient, root: string, project: string, codes: string | string[] | undefined, trigger: RunReport["trigger"]): Promise<VerifyOutcome> {
   const wanted = (Array.isArray(codes) ? codes : codes ? [codes] : []).map((c) => c.toUpperCase());
-  const plan = await client.get<Plan>(`/projects/${project}/verify-plan${wanted.length === 1 ? query(wanted[0]) : ""}`);
+  const plan = await client.get<Plan>(`/projects/${project}/verify-plan${wanted.length ? `?codes=${encodeURIComponent(wanted.join(","))}` : ""}`);
   const config = projectConfigSchema.parse(plan.config);
   const targets = wanted.length ? plan.requirements.filter((r) => wanted.includes(r.code)) : plan.requirements.filter((r) => r.status !== "verified");
   const missing = wanted.filter((c) => !targets.some((r) => r.code === c));
-  if (missing.length) throw new Error(`${missing.join(", ")} not found, or not building nor verified: start it first`);
+  if (missing.length) throw new Error(`${missing.join(", ")} not found`);
   if (targets.length === 0) throw new Error("nothing in building: start a requirement first");
   const report = await verify(root, config, targets, trigger);
   const saved = await client.post<{ runId: string; status: string; gates: Record<string, GateState> }>(`/projects/${project}/runs`, report);

@@ -42,6 +42,10 @@ export function specRoutes(router: ApiRouter) {
       const input = z.object({ reason: z.string().min(1) }).parse(await body(request));
       return criteriaService.markPreexisting((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", params.criterion ?? "", input.reason);
     })
+    .on("POST", "/projects/:key/requirements/:code/criteria/:criterion/elsewhere", async ({ token, params, request }) => {
+      const input = z.object({ note: z.string().nullable() }).parse(await body(request));
+      return criteriaService.noteElsewhere((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", params.criterion ?? "", input.note);
+    })
     .on("POST", "/projects/:key/decisions", async ({ token, params, request }) =>
       decisionsService.record((await tokenProject(token, params.key ?? "")).id, token.actor, decisionInputSchema.parse(await body(request))))
     .on("POST", "/projects/:key/questions", async ({ token, params, request }) =>

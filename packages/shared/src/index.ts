@@ -3,6 +3,7 @@ export * from "./enums";
 export * from "./config";
 export * from "./starter-config";
 export * from "./test-levels";
+export * from "./test-suggestions";
 export * from "./domain";
 export * from "./spec/source";
 export * from "./spec/requirement";

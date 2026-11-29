@@ -9,7 +9,7 @@ import { loadScope } from "../scope/project-scope";
 
 /**
  * The agent says a criterion's tests check a behavior that already existed, so they cannot have failed
- * first. Lastro records it as a proposed decision the person sees and may overturn, and the gate stops asking
+ * first. Lastro records it as a proposed decision the dev sees and may overturn, and the gate stops asking
  * those tests to fail first. Nobody has to break working code to show a red run.
  */
 export async function markPreexisting(projectId: string, actor: Actor, requirementCode: string, criterionCode: string, reason: string) {

@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { lifecycleService, packagesService, questionsService, requirementsService, sourcesService, tokensService } from "@lastro/core";
+import { criteriaService, lifecycleService, packagesService, questionsService, requirementsService, sourcesService, tokensService } from "@lastro/core";
 import { database } from "@lastro/database";
 import { lastro, startApi, tempRepo } from "../helpers/cli";
 import { resetDatabase } from "../helpers/db";
@@ -12,7 +12,7 @@ afterAll(() => api.stop());
 beforeEach(resetDatabase);
 
 async function setup() {
-  const ctx = await createProject({ requireFinal: true });
+  const ctx = await createProject();
   const person = (await tokensService.create(ctx.workspace.id, ctx.actor, { name: "cli", kind: "person" })).token;
   const agentToken = (await tokensService.create(ctx.workspace.id, ctx.actor, { name: "agent", kind: "agent" })).token;
   const repo = tempRepo();
@@ -36,31 +36,18 @@ describe("lastro init (REQ-0C4N1)", () => {
   });
 });
 
-describe("human commands on the terminal (REQ-E4G7N)", () => {
-  async function specified() {
-    const ctx = await setup();
-    const source = await createBriefSource(ctx.project.id, ctx.actor, true);
-    const req = await requirementsService.create(ctx.project.id, ctx.actor, discountRequirement(source.code));
-    await sourcesService.markFinal(ctx.project.id, ctx.actor, source.code).catch(() => undefined);
-    await ctx.run(["init", "billing"]);
-    return { ...ctx, code: req.code };
-  }
-
-  it("refuses with exit code 2 and changes nothing when there is no terminal and no --yes", async () => {
-    const { run, project, code } = await specified();
-    const res = await run(["approve", code]);
-    expect(res.code).toBe(2);
-    expect((await requirementsService.get(project.id, code)).status).toBe("specified");
-  });
-
-  it("accepts --yes only from a person listed in gate.human_identities", async () => {
-    const { run, project, code, repo } = await specified();
-    expect((await run(["approve", code, "--yes"])).code).toBe(2);
-    const yml = join(repo, ".lastro", "lastro.yml");
-    writeFileSync(yml, readFileSync(yml, "utf8").replace("human_identities: []", "human_identities:\n    - user-1@example.test"));
-    const res = await run(["approve", code, "--yes"]);
+describe("the workflow commands on the terminal (REQ-E4G7N)", () => {
+  it("run with no terminal and nothing to confirm, from the agent's token as from a person's", async () => {
+    const { run, project, actor, agentToken } = await setup();
+    const source = await createBriefSource(project.id, actor, true);
+    const req = await requirementsService.create(project.id, actor, discountRequirement(source.code));
+    await run(["init", "billing"]);
+    expect((await run(["unlock", req.code], agentToken)).code).toBe(0);
+    expect((await requirementsService.get(project.id, req.code)).status).toBe("specified");
+    const res = await run(["approve", req.code], agentToken);
     expect(res.code).toBe(0);
-    expect((await requirementsService.get(project.id, code)).status).toBe("approved");
+    expect(res.stdout).toContain(`${req.code} approved`);
+    expect((await requirementsService.get(project.id, req.code)).status).toBe("approved");
   });
 });
 
@@ -70,12 +57,12 @@ describe("lastro pending and lastro gate", () => {
     const source = await createBriefSource(project.id, actor);
     const input = discountRequirement(source.code);
     await requirementsService.create(project.id, actor, { ...input, dataSource: undefined, examples: [] });
-    await requirementsService.create(project.id, actor, input);
+    await requirementsService.create(project.id, actor, { ...input, criteria: input.criteria.map((c) => ({ ...c, tests: [] })) });
     await run(["init", "billing"]);
     const res = await run(["pending"]);
     expect(res.stdout).toContain("missing fields (1)");
     expect(res.stdout).toContain("missing: data_source, examples");
-    expect(res.stdout).toContain("awaiting approval (1)");
+    expect(res.stdout).toContain("waiting for tests (1)");
   });
 
   it("exits 1 and lists a linked test that has not run under what the agent can fix (REQ-A2C7H)", async () => {
@@ -148,17 +135,17 @@ describe("lastro doctor (REQ-1F7QA, REQ-G2J5R)", () => {
 
 describe("lastro approve PKG (REQ-5R2HC)", () => {
   it("approves the package's requirements except the one held by a blocking question, naming the question", async () => {
-    const { run, repo, project, actor } = await setup();
+    const { run, project, actor } = await setup();
     const source = await createBriefSource(project.id, actor, true);
     await sourcesService.markFinal(project.id, actor, source.code).catch(() => undefined);
     const pkg = await packagesService.create(project.id, actor, { title: "Round 1", sources: [source.code] });
     const codes: string[] = [];
     for (let i = 1; i <= 10; i++) codes.push((await requirementsService.create(project.id, actor, { ...discountRequirement(source.code), title: `Item ${i}`, package: pkg.code })).code);
+    // Unlocked, they wait in specified for a new approval.
+    for (const code of codes) await criteriaService.unlock(project.id, actor, code);
     const question = await questionsService.ask(project.id, actor, { text: "Annual plan too?", askedTo: "client", blocks: true, requirements: [codes[6] ?? ""] });
     await run(["init", "billing"]);
-    const yml = join(repo, ".lastro", "lastro.yml");
-    writeFileSync(yml, readFileSync(yml, "utf8").replace("human_identities: []", "human_identities:\n    - user-1@example.test"));
-    const res = await run(["approve", pkg.code, "--yes"]);
+    const res = await run(["approve", pkg.code]);
     const statuses = await Promise.all(codes.map(async (c) => (await requirementsService.get(project.id, c)).status));
     expect(statuses.filter((s) => s === "approved")).toHaveLength(9);
     expect(statuses[6]).not.toBe("approved");

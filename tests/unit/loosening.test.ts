@@ -15,8 +15,8 @@ const change = (edit: (c: ProjectConfig) => void) => {
   return loosenings(base(), next);
 };
 
-describe("what an agent may not change in the QA configuration", () => {
-  it("lets it set up and tighten: commands, conditions, flow stages, more levels, higher coverage, review mode", () => {
+describe("what a QA configuration change loosens, named in the audit", () => {
+  it("names nothing for setting up and tightening: commands, conditions, flow stages, more levels, higher coverage", () => {
     expect(
       change((c) => {
         c.commands.unit = { run: "bun test --reporter=junit", report: { junit: "out/unit.xml" } };
@@ -31,7 +31,6 @@ describe("what an agent may not change in the QA configuration", () => {
         c.tests.levels.unit = (c.tests.levels.unit ?? []).filter((glob) => !glob.includes("_test.go"));
         c.tests.levels.integration = ["backend/**/*_test.go", ...(c.tests.levels.integration ?? [])];
         c.tests.coverage_exclude = ["backend/cmd/**", "front/**/*.config.*", "scripts/**"];
-        c.autonomy = "review";
         c.gate.max_stop_blocks = 2;
       }),
     ).toEqual([]);
@@ -44,24 +43,21 @@ describe("what an agent may not change in the QA configuration", () => {
     expect(change((c) => { delete c.types.calculation; type(c, "ui").tests.levels = ["unit"]; type(c, "behavior").tests.coverage = { functions: 80 }; type(c, "ui").required = []; })).toEqual([
       "behavior coverage of functions from 100% to 80", "behavior coverage of lines from 90% to none", "type calculation removed", "ui no longer requires where", "ui no longer asks for e2e tests",
     ]);
-    expect(change((c) => { c.gate.block_agent_stop = false; c.gate.max_stop_blocks = 9; c.gate.ci = "off"; c.gate.human_identities = ["agent@x.test"]; c.approval.require_final_source = false; })).toEqual([
-      "approval.require_final_source off", "gate.block_agent_stop off", "gate.max_stop_blocks raised", "gate.ci from required to off", "gate.human_identities changed",
+    expect(change((c) => { c.gate.block_agent_stop = false; c.gate.max_stop_blocks = 9; c.gate.ci = "off"; })).toEqual([
+      "gate.block_agent_stop off", "gate.max_stop_blocks raised", "gate.ci from required to off",
     ]);
   });
 
-  it("counts removed stages and conditions, and review back to auto", () => {
+  it("counts removed stages and conditions", () => {
     const prev = structuredClone(base());
-    prev.autonomy = "review";
     prev.global_flow = ["lint"];
     type(prev, "ui").flow = [{ run: "e2e", conditions: ["phone"] }];
     prev.conditions.phone = { note: "390 px" };
     const next = structuredClone(prev);
-    next.autonomy = "auto";
     next.global_flow = [];
     type(next, "ui").flow = [];
     next.conditions = {};
     expect(loosenings(prev, next)).toEqual([
-      "autonomy from review to auto",
       "a stage of the ui flow removed",
       "a stage of the global flow removed",
       "condition phone removed",

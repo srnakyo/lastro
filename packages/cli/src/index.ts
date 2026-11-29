@@ -1,25 +1,24 @@
 #!/usr/bin/env node
 import { redactSecrets } from "@lastro/shared";
-import { Command } from "commander";
-import { setSaid } from "./api/said";
+import { Command, Option } from "commander";
 import { ApiError } from "./api/client";
 import { accountCommands } from "./commands/account";
 import { snapshotCommands } from "./commands/snapshot";
 import { docsCommand } from "./commands/docs";
 import { doctorCommand } from "./commands/doctor";
 import { hookCommands } from "./commands/hook";
-import { humanCommands } from "./commands/human";
 import { intakeCommand } from "./commands/intake";
 import { mcpCommand } from "./commands/mcp";
 import { requirementCommands } from "./commands/requirement";
 import { specCommands } from "./commands/spec";
 import { verifyCommands } from "./commands/verify";
+import { workflowCommands } from "./commands/workflow";
 
-const program = new Command("lastro").description("Requirements, evidence and quality gates for AI-driven development.").version("0.8.1")
-  .option("--said <words>", "the person's own words asking for one of their actions (answer, approve, unlock…): the agent does it for them, audited with these words")
-  .hook("preAction", (cmd) => setSaid((cmd.optsWithGlobals?.() ?? cmd.opts()).said as string | undefined))
-  // --said is global: show it in every command's help, or an agent reading `lastro unlock --help` does not see it.
-  .configureHelp({ showGlobalOptions: true });
+const program = new Command("lastro").description("Requirements, evidence and quality gates for AI-driven development.").version("0.10.0")
+  // Before 0.10 a person's action needed confirming (--yes) or the person's words (--said). Nothing does now:
+  // both are still accepted, and ignored, so older prompts and scripts keep working.
+  .addOption(new Option("--yes").hideHelp())
+  .addOption(new Option("--said <words>").hideHelp());
 
 accountCommands(program);
 snapshotCommands(program);
@@ -31,7 +30,7 @@ intakeCommand(program);
 docsCommand(program);
 doctorCommand(program);
 hookCommands(program);
-humanCommands(program);
+workflowCommands(program);
 
 program.parseAsync().catch((error: unknown) => {
   if (error instanceof ApiError) console.error(`lastro: ${redactSecrets(error.message)} (${error.code})`);

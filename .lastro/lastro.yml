@@ -1,7 +1,6 @@
 version: 1
 project: lastro
 language: en
-autonomy: auto
 tests:
   levels:
     e2e:
@@ -27,7 +26,6 @@ tests:
 approval:
   spec:
     - dev
-  require_final_source: true
 commands:
   e2e:
     run: bunx playwright test --reporter=junit
@@ -130,7 +128,6 @@ gate:
   stale_on_change: true
   max_stop_blocks: 3
   ci: required
-  human_identities: []
 server:
   url_env: LASTRO_SERVER_URL
   token_env: LASTRO_TOKEN

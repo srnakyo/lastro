@@ -6,8 +6,8 @@
 stateDiagram-v2
   [*] --> captured
   captured --> specified: required fields + quote + no blocking question
-  specified --> approved: human approval
-  approved --> building: agent starts (lastro start)
+  specified --> approved: every criterion has its tests (first verify)
+  approved --> building: same verify, or lastro start
   building --> verified: gate passes on the current commit
   verified --> building: touched file changed (stale evidence)
   verified --> previewed: preview approved (only types that require it)
@@ -26,14 +26,14 @@ stateDiagram-v2
 |---|---|---|
 | `captured` | Item extracted from the source, still incomplete | Agent or person |
 | `specified` | The type's required fields are filled in, the quote is anchored, no blocking question is open | Lastro, when the conditions are met |
-| `approved` | Spec accepted for implementation | Person (dev, client or both, as set in `lastro.yml`) |
-| `building` | Being implemented, with a registered branch | Agent |
+| `approved` | Spec accepted for implementation | Lastro, on the first verify once every criterion has its tests; or `lastro approve`, by the agent or a person |
+| `building` | Being implemented, with a registered branch | Lastro, on that same verify; or `lastro start` |
 | `verified` | Gate green on the current commit | Lastro |
-| `previewed` | Visual preview approved by whoever has to approve it | Person, with the approval reference |
+| `previewed` | Visual preview approved by whoever has to approve it | Whoever records the approval, agent or person, with its reference |
 | `delivered` | The verified commit is on the main branch (or in the release tag) | Lastro, reading git |
-| `accepted` | The requester accepted it | Person, with the acceptance reference |
+| `accepted` | The requester accepted it | Whoever records the acceptance, agent or person, with its reference |
 | `reopened` | An incident reopened the item | Lastro, when the incident is recorded |
-| `dropped` | Out of scope, with a reason | Person |
+| `dropped` | Out of scope, with a reason | Agent or person, with the reason |
 
 **Pending is only what hasn't reached `verified`.** The dashboard and the `lastro pending` command never list a verified item as pending, nor as "still needs to go to production".
 
@@ -44,13 +44,13 @@ stateDiagram-v2
 - All the type's required fields are filled in.
 - Every `quote` exists literally in the source's extracted text, at the given anchor. Lastro checks. An invented quote is rejected.
 - No question with `blocks: true` is open.
-- If the source is `machine_transcript: true`, the quote was confirmed by a person.
+- If the source is `machine_transcript: true`, the quote was confirmed against the recording, by the agent or a person.
 
 ### `specified` → `approved`
 
-- Human command: `lastro approve REQ-K7Q2M`, or the whole package (`lastro approve PKG-2R8XW`).
-- If `lastro.yml` requires a final source (`approval.require_final_source`), every cited source has `final: true`. A requirement can be specified from a draft, but only approved from the final version.
-- The agent doesn't have this command (see [Making the agent comply](06-enforcement.md)).
+- Lastro approves by itself, on the requirement's first `lastro verify`, once nothing holds it and every criterion has its tests at the levels its type asks. The same run links the tests by their names, records their red and starts the requirement.
+- `lastro approve REQ-K7Q2M`, or the whole package (`lastro approve PKG-2R8XW`), does it by hand: the agent or a person, recorded in the audit (see [Making the agent comply](06-enforcement.md)).
+- The latest version of each cited source counts: a source doesn't have to be marked final.
 - Approving locks the acceptance criteria (automatic `lastro lock`).
 
 ### `building` → `verified` (the gate)
@@ -67,10 +67,22 @@ A requirement's gate passes when, **on the current commit**:
 
 The evidence applies to the tree of the files in `touches`. If any of them changes afterwards, the requirement goes back to `building` with the reason "stale evidence".
 
+### Tests in the dev environment
+
+The gate judges tests that run in the dev environment: the developer's machine or CI. A criterion whose number only holds in another environment (production load, staging data, a real device) is tested in dev at the scale dev can hold, proving the mechanism: a thousand requests instead of a million, the same query on a smaller table. The full check in staging or production is the developer's, with their own expertise. The agent writes it on the criterion in one line:
+
+```bash
+lastro req elsewhere REQ-K7Q2M AC-2 "staging: 10-minute burst, p95 under 50 ms"
+```
+
+It goes into the criterion's `elsewhere:` key in the YAML and shows in the dashboard. It holds nothing and doesn't change the criterion's lock.
+
+Lastro suggests the tests, briefly: `lastro req work REQ-K7Q2M` lists, one line per criterion without a test, the level, the folder and the name with the `REQ-K7Q2M AC-1` tag, which links the test by itself on its first run.
+
 ### `verified` → `previewed`
 
 - Only for types whose flow has the `preview` stage (by default, `visual`).
-- Lastro generates the artifact (screenshots of the required screens and conditions) and the developer records who approved it and where: `lastro check REQ-K7Q2M preview --pass --by client --ref "whatsapp @msg:3EB0..."`.
+- Lastro generates the artifact (screenshots of the required screens and conditions) and whoever got the approval records who approved it and where (the agent, when the approval came in the conversation): `lastro check REQ-K7Q2M preview --pass --by client --ref "whatsapp @msg:3EB0..."`.
 
 ### `delivered` → `accepted`
 
@@ -88,7 +100,6 @@ language: pt-BR
 
 approval:
   spec: [dev]              # roles that approve the spec: dev, client or both
-  require_final_source: true
 
 commands:                  # the project's own commands; Lastro runs them and reads the result
   typecheck: { run: "npm run typecheck" }
@@ -152,7 +163,7 @@ acceptance:
 | `{ run: <command>, conditions: [...] }` | Runs the command once per condition, with that condition's `env` and `setup`. Evidence is kept separately per condition |
 | `{ check: examples }` | Checks that each item in `examples` has a linked test and that it passed |
 | `{ check: design_contract }` | Searches the diff for what `design.yml` forbids (classes, colors, components outside the list). Simple rules, no LLM |
-| `{ check: <name>, manual: true, by: <role> }` | A stage signed off by a person, with a reference. The agent can't mark it |
+| `{ check: <name>, manual: true, by: <role> }` | A check outside the automated run (one real case against the original source), signed with `lastro check` and a reference: by the agent once it checked, or by a person |
 | `{ check: preview, manual: true, by: client }` | Generates the stage's screenshots and waits for the recorded approval |
 
 ### CLI commands for flows

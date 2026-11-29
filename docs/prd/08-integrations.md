@@ -37,10 +37,10 @@ That is why **Lastro works on its own**, and Claude Ship comes in as an optional
 2. `/ship` pushes. Lastro's `pre-push` hook blocks the push if a touched requirement isn't verified. The agent gets the reason and fixes it first.
 3. The PR opens. Lastro's CI publishes the "Lastro gate" check and writes the traceability block in the description.
 4. If "Lastro gate" fails, **PR Steward** handles it like any broken check. The gate output separates:
-   - **what the agent can fix**: a failing test, a condition with no run, a criterion with no test;
-   - **what only a person can fix**: approval, preview, manual stage, a question for the client.
+   - **what the agent fixes** (`agentCanFix`): a failing test, a condition with no run, a criterion with no test, an approval, a manual stage once it checked it;
+   - **what to ask the developer** (`askDev`): only a blocking question, opened because something falls outside the scope or is ambiguous (`ask the dev: Q-XXXXX`).
 
-   For the second part, the output explicitly tells the Steward not to try and to tag a person.
+   For the second part, the output tells the Steward not to guess and to ask the developer in the PR.
 
 ### Code Review
 

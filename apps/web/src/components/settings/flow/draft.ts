@@ -44,8 +44,6 @@ export interface Draft {
   conditions: DraftCondition[];
   commands: DraftCommand[];
   gate: ProjectConfig["gate"];
-  requireFinal: boolean;
-  autonomy: ProjectConfig["autonomy"];
   tests: DraftTestRules;
 }
 
@@ -100,8 +98,6 @@ export function toDraft(config: ProjectConfig): Draft {
     conditions: Object.entries(config.conditions).map(([name, c]) => ({ name, env: envText(c.env), setup: c.setup ?? "", note: c.note ?? "" })),
     commands: Object.entries(config.commands).map(([name, c]) => ({ name, run: c.run, junit: c.report?.junit ?? "", sarif: c.report?.sarif ?? "" })),
     gate: config.gate,
-    requireFinal: config.approval.require_final_source,
-    autonomy: config.autonomy,
     tests: { red_first: config.tests.red_first, examples_in_tests: config.tests.examples_in_tests, coverage_report: config.tests.coverage_report, exclude: config.tests.coverage_exclude.join("\n") },
   };
 }
@@ -111,13 +107,11 @@ export function fromDraft(d: Draft): ProjectConfig {
   const named = <T extends { name: string }>(items: T[]) => items.filter((i) => i.name.trim());
   return {
     ...d.base,
-    approval: { ...d.base.approval, require_final_source: d.requireFinal },
     global_flow: named(d.global).map(fromStage),
     types: Object.fromEntries(named(d.types).map((t) => [t.name.trim(), { required: t.required, flow: named(t.flow).map(fromStage), tests: fromTypeTests(t.tests) }])),
     conditions: Object.fromEntries(named(d.conditions).map((c) => [c.name.trim(), { ...(c.env.trim() ? { env: envMap(c.env) } : {}), ...(c.setup.trim() ? { setup: c.setup.trim() } : {}), ...(c.note.trim() ? { note: c.note.trim() } : {}) }])),
     commands: Object.fromEntries(named(d.commands).map((c) => [c.name.trim(), { run: c.run, ...(c.junit || c.sarif ? { report: { ...(c.junit ? { junit: c.junit } : {}), ...(c.sarif ? { sarif: c.sarif } : {}) } } : {}) }])),
     gate: d.gate,
-    autonomy: d.autonomy,
     tests: {
       ...d.base.tests,
       red_first: d.tests.red_first,
@@ -147,8 +141,6 @@ export type Action =
   | { type: "command.set"; index: number; value: Partial<DraftCommand> }
   | { type: "command.remove"; index: number }
   | { type: "gate.set"; value: Partial<ProjectConfig["gate"]> }
-  | { type: "approval.final"; on: boolean }
-  | { type: "autonomy.set"; value: ProjectConfig["autonomy"] }
   | { type: "tests.set"; value: Partial<Draft["tests"]> }
   | { type: "type.level"; index: number; level: string; on: boolean }
   | { type: "type.coverage"; index: number; value: Partial<Pick<DraftTypeTests, "functions" | "lines">> };
@@ -188,8 +180,6 @@ export function reducer(d: Draft, a: Action): Draft {
     case "command.set": return { ...d, commands: setAt(d.commands, a.index, a.value) };
     case "command.remove": return { ...d, commands: without(d.commands, a.index) };
     case "gate.set": return { ...d, gate: { ...d.gate, ...a.value } };
-    case "approval.final": return { ...d, requireFinal: a.on };
-    case "autonomy.set": return { ...d, autonomy: a.value };
     case "tests.set": return { ...d, tests: { ...d.tests, ...a.value } };
     case "type.level": return { ...d, types: d.types.map((t, i) => (i === a.index ? { ...t, tests: { ...t.tests, levels: a.on ? [...new Set([...t.tests.levels, a.level])] : t.tests.levels.filter((l) => l !== a.level) } } : t)) };
     case "type.coverage": return { ...d, types: d.types.map((t, i) => (i === a.index ? { ...t, tests: { ...t.tests, ...a.value } } : t)) };

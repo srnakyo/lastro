@@ -11,7 +11,7 @@ packages/
   database/      Prisma schema, versioned migrations, Postgres client, audit trigger
   shared/        zod contracts used by the API, the CLI, the MCP and the export
   core/          domain services, one folder per domain, every operation scoped by project:
-                 states, gate, locks, citations, human actions, export and import
+                 states, gate, locks, citations, who did what, export and import
   cli/           the `lastro` command, on npm; talks to the API with a token, never to the database
   runner/        runs commands per condition, reads JUnit and SARIF, builds and uploads evidence
   intake/        source extractors: DOCX with images in order, PDF, exported conversations,
@@ -75,7 +75,7 @@ Only `core` talks to `database`, and only `web` calls `core`. The dashboard, the
 4. **No LLM inside.** Zero cost, no API key and no client data sent anywhere else. The intelligence comes from the developer's agent.
 5. **Short random IDs.** No collisions between branches. The client's numbering stays in the anchor. In the database, the primary key is a `uuid(7)`.
 6. **Evidence only from its own runs.** The gate never accepts a result reported by the agent.
-7. **Human commands outside MCP and refused in the core.** Whatever requires a person has no tool for the agent, and the core service refuses the action when the actor is an agent, without relying on the hooks.
+7. **Nothing in the workflow waits for a person.** The agent approves, unlocks, answers and confirms by itself, and the audit records who did each action. Only the security of the account (tokens, members, authorizing a login) needs a person signed in. The one thing that waits for the developer is a blocking question about what falls outside the scope or is ambiguous.
 8. **Append-only audit log.** Every change produces an `AuditEvent`, and a Postgres trigger prevents updating or deleting it.
 9. **Integrations as adapters.** The core doesn't know about Claude, GitHub or Playwright.
 10. **TypeScript 6 across the repository.** typescript-eslint does not support TypeScript 7 yet.
@@ -87,10 +87,11 @@ Only `core` talks to `database`, and only `web` calls `core`. The dashboard, the
   - each workspace only sees its own projects, and every core service receives the project;
   - API and MCP tokens are project-scoped and stored as SHA-256 hashes, with a visible prefix to recognize them; the value is shown only once, at creation;
   - the database URL and the token live in environment variables, never in `lastro.yml`;
-  - every change produces an audit event that can't be updated or deleted.
+  - every change produces an audit event that can't be updated or deleted;
+  - creating and revoking tokens, managing members and authorizing a `lastro login` need a person signed in to the browser.
 - **CLI:**
   - talks only to the configured server, never to the database;
-  - the person's token stays on the machine, outside the repository.
+  - the machine's token stays on the machine, outside the repository.
 - **Sources and secrets:**
   - source binaries stay on the server and out of git by default, and what goes into the export is configurable;
   - Lastro never reads or writes the project's secrets. Commands get the project's environment as it already is.

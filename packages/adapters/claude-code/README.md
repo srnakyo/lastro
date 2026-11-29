@@ -5,9 +5,9 @@ Keeps Claude Code on the requirements:
 | Hook | What it does |
 |---|---|
 | `SessionStart` (start, resume, `/clear`, after compaction) | Puts the active requirements, their criteria, the glossary, invariants, layout contract, recent decisions and open questions back in the context |
-| `PreToolUse` | Refuses human commands (`lastro approve`, `sign`, `accept`, `unlock`, `import`), edits to the `.lastro/` export and edits to tests of locked criteria |
+| `PreToolUse` | Refuses edits to the `.lastro/` export and edits that change the sealed lines of a locked criterion's tests. Every `lastro` command goes through: none is reserved for a person |
 | `PostToolUse` | Records each file the agent changes on the requirements in building, so their evidence goes stale when those files change |
-| `Stop` | While something the agent can fix holds a requirement in building, it may not end its turn. It stops after `lastro_pause`, when only a person can move things, or after `gate.max_stop_blocks` attempts |
+| `Stop` | While something the agent can fix holds a requirement in building, it may not end its turn. It stops while a verify runs, after `lastro_pause`, when only a blocking question for the developer holds things, or after `gate.max_stop_blocks` attempts |
 
 It also starts the `lastro` MCP server (`lastro mcp`) and adds the skills `/lastro:start`, `/lastro:intake`, `/lastro:spec`, `/lastro:build`, `/lastro:report` and `/lastro:triage`.
 
@@ -27,6 +27,6 @@ Then in Claude Code:
 /plugin install lastro@lastro
 ```
 
-`lastro login` gives the machine an **agent** token for every project of the workspace: it can propose, update, link tests, start and verify, and can never approve, accept, unlock or import. Those are yours, in the dashboard. In CI, set `LASTRO_URL` and `LASTRO_TOKEN` (a token from Workspace settings › Access tokens) instead of logging in.
+`lastro login` gives the machine an **agent** token for every project of the workspace: it proposes, updates, links tests, verifies, and also approves, unlocks, answers and accepts by itself when the work needs it, each action recorded in the audit for you to review in the dashboard. It asks you only what falls outside the scope or is ambiguous. Tokens, members and authorizing a login stay with you, in the browser. In CI, set `LASTRO_URL` and `LASTRO_TOKEN` (a token from Workspace settings › Access tokens) instead of logging in.
 
 The hooks stay out of the way in a repository without `.lastro/lastro.yml`, and never break a session: if the server cannot be reached, the agent goes on.

@@ -22,8 +22,8 @@ export async function reevaluate(tx: Tx, scope: ProjectScope, requirementId: str
     status = "specified";
   }
   if (status === "specified" && !specOk) await recordTransition(tx, scope, target, "captured", systemActor, "spec incomplete");
-  // Automatic mode: nothing holds the approval, so Lastro approves and locks by itself.
-  if (scope.config.autonomy === "auto" && status === "specified" && specOk && blocksStep(blockers, "approved").length === 0) {
+  // Nothing holds the approval, so Lastro approves and locks by itself.
+  if (status === "specified" && specOk && blocksStep(blockers, "approved").length === 0) {
     await approveAndLock(tx, scope, { ...graph, status }, systemActor, "approved automatically");
   }
   return blockers;

@@ -104,7 +104,6 @@ export const ptBRBase: Record<keyof typeof enBase, string> = {
   "blocker.missing_source": "Fonte não existe",
   "blocker.invalid_quote": "Citação não encontrada na fonte",
   "blocker.open_question": "Pergunta que trava em aberto",
-  "blocker.source_not_final": "Fonte não marcada como final",
   "blocker.unconfirmed_transcript": "Citação de transcrição sem confirmar",
   "blocker.criterion_without_test": "Critério sem teste",
   "blocker.missing_test_level": "Falta teste num nível que o tipo exige",

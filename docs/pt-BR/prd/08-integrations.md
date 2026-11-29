@@ -37,10 +37,10 @@ Por isso **o Lastro funciona sozinho**, e o Claude Ship entra como adaptador opc
 2. O `/ship` faz o push. O hook `pre-push` do Lastro bloqueia se um requisito tocado não está verificado. O agente recebe o motivo e resolve antes.
 3. O PR abre. O CI do Lastro publica o check "Lastro gate" e escreve o bloco de rastreio na descrição.
 4. Se o "Lastro gate" falha, o **PR Steward** trata como qualquer check quebrado. A saída do gate separa:
-   - **o que o agente resolve**: teste falhando, condição sem execução, critério sem teste;
-   - **o que só uma pessoa resolve**: aprovação, prévia, etapa manual, pergunta ao cliente.
+   - **o que o agente resolve** (`agentCanFix`): teste falhando, condição sem execução, critério sem teste, aprovação, etapa manual depois de conferir;
+   - **o que perguntar ao desenvolvedor** (`askDev`): só uma pergunta que trava, aberta porque algo fugiu do escopo ou é ambíguo (`ask the dev: Q-XXXXX`).
 
-   Para a segunda parte, a saída diz explicitamente para o Steward não tentar e marcar uma pessoa.
+   Para a segunda parte, a saída diz para o Steward não adivinhar e perguntar ao desenvolvedor no PR.
 
 ### Code Review
 

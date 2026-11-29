@@ -45,6 +45,8 @@ export const specEn = {
   "req.detail.noTest": "No test linked",
   "req.detail.locked": "Locked",
   "req.detail.preexisting": "Existing behavior · {decision}",
+  "req.detail.elsewhere": "To check outside dev",
+  "req.detail.elsewhere.help": "Its tests run in dev. This check needs another environment (staging, production, a real device): it is yours to run, and it blocks nothing.",
   "req.detail.preexisting.help": "The agent said these tests check a behavior that already existed, so they are not asked to fail first. Overturn the decision to ask it again.",
   "req.detail.related": "Decisions and questions",
   "req.detail.noRelated": "No decision or question about it.",

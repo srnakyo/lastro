@@ -64,7 +64,7 @@ received_at: 2026-11-14T15:17:00-03:00
 hash: sha256:9f1c...  # do arquivo original, guardado no servidor
 version: 2
 supersedes: SRC-4TQ7B # versão anterior com o mesmo nome
-final: true           # só fontes finais podem sustentar requisito aprovado (configurável)
+final: true           # marca a versão que quem pediu deu como fechada; a versão mais recente vale de qualquer jeito
 extracted: SRC-8M2KD.md   # texto extraído com âncoras, ao lado deste arquivo
 machine_transcript: false # true para áudio e vídeo transcritos: a citação pede confirmação
 ```
@@ -91,7 +91,7 @@ No servidor, cada versão da fonte é quebrada em trechos (`Passage`), um por pa
 | image | a imagem inteira (`@img`) |
 | text (arquivo do próprio repositório) | arquivo, título da seção e parágrafo (`@05-lifecycle-and-gates.md#estados-de-um-requisito/p2`) |
 
-Uma citação pode apontar só para a seção (`@arquivo#slug`). Nesse caso, ela é conferida contra todos os parágrafos dentro da seção. A `Citation` guarda se a citação foi encontrada, em qual trecho e, para uma transcrição, se uma pessoa confirmou.
+Uma citação pode apontar só para a seção (`@arquivo#slug`). Nesse caso, ela é conferida contra todos os parágrafos dentro da seção. A `Citation` guarda se a citação foi encontrada, em qual trecho e, para uma transcrição, se ela foi conferida com a gravação (pelo agente ou por uma pessoa).
 
 ### Requisito (`requirements/REQ-xxxxx.yml`)
 
@@ -135,6 +135,7 @@ acceptance:
     tests: ["unit/billing/volume-discount.test.ts::annual plan 60 seats",
             "e2e/invoices/detail.spec.ts::discount line"]
     locked: sha256:41aa...   # preenchido pelo `lastro lock`
+    elsewhere: "homologação: a mesma fatura com a tabela de preços real"   # opcional: a conferência do dev fora do dev; não trava nada
 decisions: [DEC-3F9TA]
 questions: []
 depends_on: []
@@ -159,7 +160,8 @@ Os demais campos são **obrigatórios por tipo**, conforme o `lastro.yml`. Exemp
 - Escrito no formato **Dado / quando / então**, ou no formato de quem pediu ("como está, como deve ficar, como conferir").
 - Usa os exemplos e números de quem pediu sempre que existirem.
 - Aponta para um ou mais testes (`tests`) ou para uma etapa manual do fluxo.
-- `lastro lock` grava o hash do texto do critério e dos testes ligados. A partir daí, mudar critério ou teste exige um comando humano (ver [Como obrigar o agente a seguir](06-enforcement.md)).
+- `lastro lock` grava o hash do texto do critério e dos testes ligados. A partir daí, mudar critério ou teste exige `lastro unlock`, rodado pelo agente com o motivo ou por uma pessoa, e registrado na auditoria (ver [Como obrigar o agente a seguir](06-enforcement.md)).
+- Os testes rodam no ambiente de dev. O que só homologação ou produção conferem vai em `elsewhere`, uma linha para o desenvolvedor (ver [Testes no ambiente de dev](05-lifecycle-and-gates.md#testes-no-ambiente-de-dev)).
 
 ### Decisão (`decisions/DEC-xxxxx.yml`)
 
@@ -176,7 +178,7 @@ source: null           # para client_answer: a mensagem ou documento com a respo
 ```
 
 - Suposição do agente nasce `proposed` e não trava o item.
-- O desenvolvedor confirma ou derruba. Derrubada reabre o requisito.
+- O agente ou o desenvolvedor confirma ou derruba, e o desenvolvedor revisa no painel as do agente. Derrubada reabre o requisito.
 - No relatório do cliente, a decisão aparece como afirmação: "Decidimos mostrar o desconto também no e-mail de cobrança, porque o pedido não dizia e o e-mail repete a fatura".
 
 ### Pergunta (`questions/Q-xxxxx.yml`)
@@ -194,6 +196,7 @@ answer_source: null    # ex.: SRC-9Q3LM @msg:3EB0...
 ```
 
 - Pergunta com `blocks: true` trava só o requisito dela, não o pacote.
+- Pergunta é para o que fugiu do escopo ou é ambíguo: o único ponto que espera o desenvolvedor. Ele responde na conversa, e o agente registra com `lastro answer`.
 - Respondida, a resposta vira uma decisão `client_answer` com a fonte.
 
 ### Incidente (`incidents/INC-xxxxx.yml`)
@@ -341,7 +344,7 @@ Não existe modo local com outro banco. Quem trabalha sozinho sobe o mesmo servi
 | Sessões e eventos dos agentes, auditoria | **verdade** | não |
 | Artefatos (prints, vídeos, saídas longas) | metadados; o arquivo fica no diretório do servidor ou no S3 | não, por padrão |
 | Documentação gerada | registro de cada geração | opcional, em `docs/lastro/` |
-| Ações humanas | gravadas pela API, com evento de auditoria | entram no próximo `lastro export` |
+| Ações (aprovações, destraves, respostas), do agente ou de uma pessoa | gravadas pela API, com evento de auditoria que diz quem fez | entram no próximo `lastro export` |
 
 A spec continua chegando ao PR porque a exportação é determinística: o mesmo estado gera sempre os mesmos arquivos. Quem revisa o código vê no mesmo diff o que mudou na spec.
 
@@ -363,7 +366,7 @@ O servidor lê a URL do Postgres (`LASTRO_DATABASE_URL`) e o bucket de artefatos
 - Todo comando da CLI e toda ferramenta do MCP grava no servidor na hora, pela API.
 - `lastro export` grava o retrato do projeto em `.lastro/`, com chaves e itens em ordem fixa e sem data de geração dentro dos arquivos. Duas exportações do mesmo estado são idênticas.
 - `lastro import` carrega um retrato no servidor e mostra antes o que vai mudar. Importar uma exportação e exportar de novo dá os mesmos arquivos.
-- A importação passa pelos mesmos serviços do núcleo que o painel e a API. Uma ação humana que aparece no retrato (aprovação, destrave, aceite) só é aplicada com o token de uma pessoa.
+- A importação passa pelos mesmos serviços do núcleo que o painel e a API. Uma ação que aparece no retrato (aprovação, destrave, aceite) é aplicada com qualquer token do projeto e fica registrada em nome desse token.
 - O CI envia as execuções ao servidor com `LASTRO_TOKEN`, sem precisar da senha do banco. Sem servidor, o CI roda o gate offline: lê os critérios travados do `.lastro/` e executa as etapas ali mesmo.
 
 ### Tabelas principais

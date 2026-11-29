@@ -10,13 +10,15 @@ import { neverRed } from "./red-first";
 
 export interface GateResult {
   pass: boolean;
-  /** What an agent can fix: failing stages, missing or failing tests, a changed locked test. */
+  /** What the agent fixes itself: failing stages and tests, a changed locked test, a manual stage to check and sign, the spec. */
   agentCanFix: string[];
-  /** What only a person can resolve: manual stages, approvals, unlocks. */
-  needsPerson: string[];
+  /** What waits for the dev: only a blocking question, something out of scope or ambiguous. */
+  askDev: string[];
   /** The same, as data for screens that write them in their own language. */
   fixItems: GateItem[];
-  personItems: GateItem[];
+  askItems: GateItem[];
+  /** @deprecated askDev, kept for a CLI from before 0.10. */
+  needsPerson: string[];
 }
 
 interface StageState {
@@ -48,15 +50,15 @@ function requiredStages(config: ProjectConfig, type: string) {
 
 /**
  * Automatic checks Lastro performs itself (a `check` stage that is not manual). `examples`: every example of
- * the requester has a linked test that passed. A check Lastro does not know needs a person to decide.
+ * the requester has a linked test that passed. A check Lastro does not know is a configuration to fix.
  */
-function builtinCheck(name: string, examples: number, passingTests: number): { fix?: GateItem; person?: GateItem } {
+function builtinCheck(name: string, examples: number, passingTests: number): GateItem | null {
   if (name === "examples") {
-    if (examples === 0) return { fix: { kind: "no_examples" } };
-    if (passingTests < examples) return { fix: { kind: "examples_short", examples, passing: passingTests } };
-    return {};
+    if (examples === 0) return { kind: "no_examples" };
+    if (passingTests < examples) return { kind: "examples_short", examples, passing: passingTests };
+    return null;
   }
-  return { person: { kind: "unknown_check", check: name } };
+  return { kind: "unknown_check", check: name };
 }
 
 const RANK: Record<string, number> = { error: 3, failed: 2, passed: 1, skipped: 0 };
@@ -187,7 +189,7 @@ async function extraTests(tx: Tx, projectId: string, requirementId: string) {
 export async function evaluateGate(tx: Tx, config: ProjectConfig, requirementId: string, latestStages: StageState[], ctx: GateContext = {}): Promise<GateResult> {
   const graph = await loadGraph(tx, requirementId);
   const fix: GateItem[] = [];
-  const person: GateItem[] = [];
+  const ask: GateItem[] = [];
   const extra = await extraTests(tx, graph.projectId, requirementId);
   const refs = [...graph.criteria.flatMap((c) => c.tests.map((t) => t.testRef)), ...extra.map((e) => e.ref)];
   const latest = await latestByRef(tx, graph.projectId, refs, ctx.commit);
@@ -195,13 +197,12 @@ export async function evaluateGate(tx: Tx, config: ProjectConfig, requirementId:
     if (need.builtin) {
       const passing = new Set(graph.criteria.flatMap((c) => c.tests.map((t) => t.testRef)).filter((ref) => latest.get(ref) === "passed")).size;
       const result = builtinCheck(need.stage, Array.isArray(graph.examples) ? graph.examples.length : 0, passing);
-      if (result.fix) fix.push(result.fix);
-      if (result.person) person.push(result.person);
+      if (result) fix.push(result);
       continue;
     }
     const found = latestStages.find((s) => s.stage === need.stage && s.condition === need.condition);
     const label = `${need.stage}${need.condition ? ` · ${need.condition}` : ""}`;
-    if (need.manual && found?.status !== "passed") person.push({ kind: "manual", stage: label });
+    if (need.manual && found?.status !== "passed") fix.push({ kind: "manual", stage: label });
     if (!need.manual && found?.status !== "passed") {
       fix.push({ kind: "stage", stage: label, status: found?.status ?? NOT_RUN });
       for (const f of found?.findings ?? []) fix.push({ kind: "finding", stage: label, text: `${f.file ?? "?"}${f.line ? `:${f.line}` : ""} ${f.ruleId ?? ""} ${f.message}`.trim() });
@@ -218,13 +219,16 @@ export async function evaluateGate(tx: Tx, config: ProjectConfig, requirementId:
   await lockedTests(tx, graph, { hashes: ctx.testFiles ?? {}, lines: ctx.testFileLines ?? {}, blocks: ctx.testBlocks ?? {} }, latest, fix);
   if (config.tests.red_first) {
     // Only tests locked after the rule was turned on must have failed first, and not those of a behavior that
-    // already existed (recorded as a decision the person may overturn).
+    // already existed (recorded as a decision the dev may overturn).
     const on = config.tests.red_first_since ? new Date(config.tests.red_first_since) : null;
     const asked = graph.criteria.filter((c) => !c.preexistingDecision && c.lockedAt && (!on || c.lockedAt >= on));
     const locked = asked.flatMap((c) => c.tests.map((t) => ({ ref: t.testRef, since: c.lockedAt as Date })));
     for (const test of await neverRed(tx, graph.projectId, locked)) fix.push({ kind: "never_red", test });
   }
   const holding = blocksStep(computeBlockers({ ...toBlockerInput(graph), hasEvidence: true }, config), "verified").filter((b) => b.kind !== "criterion_without_test");
-  for (const b of holding) person.push({ kind: "blocker", blocker: b.kind, detail: b.detail ?? "" });
-  return { pass: fix.length === 0 && person.length === 0, agentCanFix: fix.map(gateText), needsPerson: person.map(gateText), fixItems: fix, personItems: person };
+  // Only a question waits for the dev; the rest of the spec (a field, a quote, a transcript) is the agent's to fix.
+  for (const b of holding) (b.kind === "open_question" ? ask : fix).push({ kind: "blocker", blocker: b.kind, detail: b.detail ?? "" });
+  const askDev = ask.map(gateText);
+  // needsPerson: the same list under its old name, for a CLI from before 0.10 that still reads it.
+  return { pass: fix.length === 0 && ask.length === 0, agentCanFix: fix.map(gateText), askDev, needsPerson: askDev, fixItems: fix, askItems: ask };
 }

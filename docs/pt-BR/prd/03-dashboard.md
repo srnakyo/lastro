@@ -44,7 +44,7 @@ A busca global acha qualquer coisa por ID, por trecho da citação ou pelo nome 
 |---|---|
 | **Início** | Um cartão por projeto do workspace: cobertura, testes executados, aprovados, reprovados, gate e última execução |
 | **Visão geral do projeto** | Cartões de indicadores (requisitos cobertos por testes, testes executados, aprovados, reprovados e pendentes), a barra de distribuição dos resultados, as últimas execuções, a qualidade por módulo, o funil por estado, o que segura os itens e as decisões e perguntas em aberto. "Pendente" aqui é só o que não foi verificado |
-| **Requisitos** | A lista com filtros, agrupada por pacote na numeração de quem pediu. No detalhe: a citação lado a lado com o trecho da fonte, os campos, os critérios, os testes de cada critério por condição, a evidência por commit, os diagramas de rastreabilidade e de fluxo de QA, as decisões, as perguntas, o histórico de estados e as ações humanas em diálogos |
+| **Requisitos** | A lista com filtros, agrupada por pacote na numeração de quem pediu. No detalhe: a citação lado a lado com o trecho da fonte, os campos, os critérios, os testes de cada critério por condição e a conferência dele em outro ambiente (`elsewhere`), a evidência por commit, os diagramas de rastreabilidade e de fluxo de QA, as decisões, as perguntas, o histórico de estados e as ações (aprovar, destravar, tirar do escopo, responder) em diálogos |
 | **Testes** | O catálogo de todos os testes do projeto (detalhado abaixo) |
 | **Execuções** | Lista e detalhe de cada `lastro verify` e de cada rodada do CI (detalhado abaixo) |
 | **Bugs** | Os incidentes depois da entrega, com triagem, causa e cobrança (correção, cortesia ou orçamento) |
@@ -93,14 +93,14 @@ flowchart LR
   U --> E2["e2e · zoom-125"]:::pass
   E1 --> D[design_contract]:::skip
   E2 --> D
-  D --> P["preview · client"]:::human
+  D --> P["preview · client"]:::manual
   classDef pass fill:#16a34a,color:#fff
   classDef fail fill:#dc2626,color:#fff
   classDef skip fill:#9ca3af,color:#fff
-  classDef human fill:#f59e0b,color:#000
+  classDef manual fill:#f59e0b,color:#000
 ```
 
-Verde passou, vermelho falhou, cinza não rodou porque uma etapa anterior falhou, e laranja aguarda uma pessoa.
+Verde passou, vermelho falhou, cinza não rodou porque uma etapa anterior falhou, e laranja é uma etapa manual esperando a assinatura.
 
 ### Rastreabilidade
 
@@ -124,8 +124,7 @@ O que aparece como buraco:
 
 - critério sem teste;
 - teste sem execução no commit atual;
-- citação que não confere com a fonte;
-- requisito sem fonte final.
+- citação que não confere com a fonte.
 
 ### Ciclo de vida do pacote
 
@@ -165,12 +164,12 @@ Gráficos, não diagramas:
 - Os arquivos em Markdown podem ir para o repositório, em `docs/lastro/`, se o projeto configurar.
 - Todo documento diz de qual commit e de qual data foi gerado. Gerado de novo no CI, ele acompanha o código.
 
-## Ações humanas no painel
+## Ações no painel
 
-Pelo painel, uma pessoa pode:
+Pelo painel, quem está logado pode:
 
 - aprovar spec;
-- confirmar ou derrubar decisão;
+- confirmar, juntar ou derrubar decisão;
 - destravar critério;
 - tirar um item do escopo;
 - responder pergunta;
@@ -178,12 +177,12 @@ Pelo painel, uma pessoa pode:
 - aceitar entrega;
 - fazer a triagem de incidente;
 - marcar uma fonte como final;
-- editar os fluxos de QA.
+- editar os fluxos de QA;
+- revisar o que o agente fez sozinho: cada aprovação, destrave, resposta e decisão que ele registrou, com o motivo.
 
-São as mesmas ações humanas da CLI, e o agente não tem acesso a nenhuma delas.
+São as mesmas ações da CLI, e o agente faz cada uma sozinho quando o trabalho pede.
 
-- Toda ação é uma escrita na API do servidor e gera um evento de auditoria.
-- O núcleo recusa a ação quando quem pede é um agente, qualquer que seja a porta de entrada.
+- Toda ação é uma escrita na API do servidor e gera um evento de auditoria com quem fez, agente ou pessoa.
 - A mudança chega ao repositório no próximo `lastro export`, para a spec continuar revisada no PR.
 
 ## Visual

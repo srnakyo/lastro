@@ -9,11 +9,11 @@ import { runGate, runVerify, triggerFromEnv, type GateState } from "./verify-run
 function printGate(code: string, gate: GateState) {
   console.log(`${gate.pass ? "✓" : "✗"} ${code}${gate.status ? ` (${gate.status})` : ""}`);
   for (const item of gate.agentCanFix) console.log(`    fix: ${item}`);
-  for (const item of gate.needsPerson) console.log(`    person: ${item}`);
+  for (const item of gate.askDev ?? []) console.log(`    ask the dev: ${item}`);
 }
 
 function gateMarkdown(result: { pass: boolean; requirements: Record<string, GateState> }): string {
-  const rows = Object.entries(result.requirements).map(([code, g]) => `| ${g.pass ? "✅" : "❌"} | \`${code}\` | ${g.status ?? ""} | ${[...g.agentCanFix, ...g.needsPerson].join("<br>") || "—"} |`);
+  const rows = Object.entries(result.requirements).map(([code, g]) => `| ${g.pass ? "✅" : "❌"} | \`${code}\` | ${g.status ?? ""} | ${[...g.agentCanFix, ...(g.askDev ?? [])].join("<br>") || "—"} |`);
   return [`### Lastro gate: ${result.pass ? "green" : "red"}`, "", rows.length ? "| | Requirement | Status | Missing |\n|---|---|---|---|" : "Nothing in building or verified.", ...rows].join("\n");
 }
 

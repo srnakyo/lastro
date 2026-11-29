@@ -1,6 +1,6 @@
 # 7. Interfaces
 
-Lastro has four entry points into the same core: the CLI for people and scripts, the MCP server for agents, the dashboard for viewing, deciding and generating documentation, and the reports for the requester. The dashboard has its own chapter: [Dashboard, documentation and diagrams](03-dashboard.md).
+Lastro has four entry points into the same core: the CLI for agents, people and scripts, the MCP server for agents, the dashboard for viewing, deciding and generating documentation, and the reports for the requester. The dashboard has its own chapter: [Dashboard, documentation and diagrams](03-dashboard.md).
 
 The first three go through the Lastro server's HTTP API and the same core services. None of them opens the database on its own.
 
@@ -22,7 +22,7 @@ The first three go through the Lastro server's HTTP API and the same core servic
 |---|---|
 | `lastro intake <file or folder>` | Sends the material to the server, which registers the source, stores the binary, extracts the text and splits it into passages with anchors. If a source with the same title already exists, creates the new version with `supersedes` |
 | `lastro source diff <SRC> <SRC>` | Difference between two versions, with the affected requirements |
-| `lastro source final <SRC>` | Marks the source as final. Human |
+| `lastro source final <SRC>` | Marks the source as final. The latest version counts either way |
 
 Lastro doesn't call an LLM. Breaking the source into atomic requirements is done by the agent via MCP (`lastro_propose_requirements`), and the items start as `captured`.
 
@@ -31,14 +31,16 @@ Lastro doesn't call an LLM. Breaking the source into atomic requirements is done
 | Command | What it does |
 |---|---|
 | `lastro req new\|edit\|show\|list` | Creates, edits, shows and lists requirements, with filters by state, type and package |
+| `lastro req work <REQ>` | Says which requirement you work on (the files you change count for it) and suggests the tests, one line per criterion without one: the level, the folder and the name with the `REQ-XXXXX AC-n` tag that links it |
+| `lastro req elsewhere <REQ> <AC> "<check>"` | Writes on the criterion, in one line, what the developer checks outside dev (staging, production). Holds nothing |
 | `lastro pending [PKG]` | Only what hasn't reached `verified`, grouped by reason: missing field, open question, awaiting approval, in implementation, gate red |
 | `lastro ask <REQ> "<question>" [--blocks]` | Opens a question |
-| `lastro answer <Q> "<answer>" --source <SRC@anchor>` | Records the answer and creates the `client_answer` decision. Human |
+| `lastro answer <Q> "<answer>" --source <SRC@anchor>` | Records the answer the developer or the requester gave and creates the `client_answer` decision |
 | `lastro decide <REQ> "<decision>" --reason "<reason>"` | Records a decision |
-| `lastro decision confirm\|overturn <DEC>` | Human |
-| `lastro approve <REQ\|PKG>` | Human. Also locks the criteria |
-| `lastro lock\|unlock <REQ>` | Locks or unlocks criteria and tests. `unlock` is human |
-| `lastro drop <REQ> --reason "<reason>"` | Drops the item from scope. Human |
+| `lastro decision confirm\|merge\|overturn <DEC>` | Confirms a decision, merges it into the one it repeats, or overturns it |
+| `lastro approve <REQ\|PKG>` | Approves by hand (Lastro approves by itself on the first verify). Also locks the criteria |
+| `lastro lock\|unlock <REQ>` | Locks or unlocks criteria and tests, recorded in the audit |
+| `lastro drop <REQ> --reason "<reason>"` | Drops the item from scope |
 
 ### Verification and delivery
 
@@ -46,13 +48,13 @@ Lastro doesn't call an LLM. Breaking the source into atomic requirements is done
 |---|---|
 | `lastro start <REQ>` | Moves to `building` and records the branch |
 | `lastro verify [REQ\|PKG]` | Runs the flow's automatic stages, under each required condition, and records the evidence |
-| `lastro check <REQ> <stage> --pass\|--fail --by <role> --ref "<reference>"` | Records a manual stage. Human |
+| `lastro check <REQ> <stage> --pass\|--fail --by <role> --ref "<reference>"` | Signs a manual stage, with where it was approved |
 | `lastro gate [--session\|--changed\|--ci] [REQ]` | Evaluates the gate. Exits with code 0 only if it passes. With `--ci` it runs everything again |
 | `lastro package new\|close\|show` | Manages delivery rounds |
 | `lastro report <PKG> [--format md\|html\|pdf] [--audience client\|dev]` | Item-by-item report |
-| `lastro accept <REQ\|PKG> --ref "<reference>"` | The requester's acceptance. Human |
+| `lastro accept <REQ\|PKG> --ref "<reference>"` | Records the requester's acceptance |
 | `lastro incident new "<complaint>" --source <SRC@anchor>` | Records an incident and reopens the requirement |
-| `lastro incident triage <INC> --triage bug --cause spec_gap --billing courtesy` | Confirms the triage, cause and billing. Human |
+| `lastro incident triage <INC> --triage bug --cause spec_gap --billing courtesy` | Records the triage, cause and billing |
 
 ### Server, documentation and export
 
@@ -62,7 +64,7 @@ Lastro doesn't call an LLM. Breaking the source into atomic requirements is done
 | `lastro import [<folder>]` | Loads a `.lastro/` snapshot into the server, showing first what will change |
 | `lastro mcp` | Bridges the agent's stdio to the server's `/api/mcp` route, with the token |
 | `lastro docs build [--format md\|html\|pdf] [--out docs/lastro]` | Generates the project's documentation from the data |
-| `lastro token create --name ci` | Creates an API token for CI or for an agent. Human. The token is shown only once; the server keeps the hash |
+| `lastro token create --name ci` | Creates an API token for CI or for an agent, with a person's token: the security of the account stays with a person. The token is shown only once; the server keeps the hash |
 
 The server is not a CLI command. It is the web app, started with Docker (`docker compose -f docker/compose.prod.yml up -d`), and the database migrations run in the `migrate` service before `web` starts.
 
@@ -88,7 +90,7 @@ Tools for the agent. None of them approves, accepts, unlocks or signs off a manu
 | `lastro_gate_status` | What is still missing for the gate to pass |
 | `lastro_submit` | The agent declares it is done. If the gate doesn't pass, the response says what is missing and the end-of-response hook blocks |
 | `lastro_pause` | Records a pause with a reason, so the end-of-response hook doesn't block |
-| `lastro_triage_incident` | Proposes the triage and cause of an incident. A person confirms |
+| `lastro_triage_incident` | Proposes the triage and cause of an incident; `lastro incident triage` records it |
 | `lastro_glossary` | Search for terms and invariants |
 
 MCP resources: `lastro://glossary`, `lastro://design`, `lastro://config`, `lastro://package/<id>`.
@@ -124,4 +126,4 @@ Intake rules:
 
 - Each passage's anchor is stable. A new version of the source doesn't change the anchors of the previous one.
 - A source with the same title as another becomes a new version, never a silent replacement.
-- Lastro only extracts and stores. Interpreting is the agent's job, and confirming is a person's job.
+- Lastro only extracts and stores. Interpreting and confirming are the agent's job, and the developer reviews them in the dashboard.

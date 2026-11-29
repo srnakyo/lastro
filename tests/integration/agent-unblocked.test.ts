@@ -262,8 +262,8 @@ describe("a proof run", () => {
 
 describe("taking a test off a criterion", () => {
   const MERGED = "tests/discount.test.ts::60 seats and 61 seats in one";
-  it("lets the agent take off a test that never passed once another covers the criterion, sealed again, and refuses one that passed", async () => {
-    const { project, actor, code } = await building();
+  it("lets the agent take off a test once another covers the criterion, sealed again, one that passed included", async () => {
+    const { project, code } = await building();
     await expect(criteriaService.unlinkTest(project.id, agent, code, "AC-1", TEST_REF)).rejects.toThrow("would have no test left");
     await criteriaService.linkTest(project.id, agent, code, "AC-1", MERGED);
     await criteriaService.unlinkTest(project.id, agent, code, "AC-1", TEST_REF);
@@ -274,8 +274,8 @@ describe("taking a test off a criterion", () => {
 
     await criteriaService.linkTest(project.id, agent, code, "AC-1", TEST_REF);
     await runsService.record(project.id, agent, run(code, "passed", "sha256:one"));
-    await expect(criteriaService.unlinkTest(project.id, agent, code, "AC-1", TEST_REF)).rejects.toThrow("passed already");
-    await criteriaService.unlinkTest(project.id, actor, code, "AC-1", TEST_REF);
+    await criteriaService.unlinkTest(project.id, agent, code, "AC-1", TEST_REF);
+    expect(await database().auditEvent.count({ where: { projectId: project.id, action: "criterion.unlink_test", actorType: "agent" } })).toBe(2);
   });
 });
 
@@ -292,5 +292,29 @@ describe("a test that is no longer in its file", () => {
     const old = await database().criterionTest.findFirstOrThrow({ where: { testRef: TEST_REF } });
     expect(old.lockedHash).toBeNull();
     expect((await database().criterionTest.findFirstOrThrow({ where: { testRef: MERGED } })).lockedHash).toStartWith("block:");
+  });
+});
+
+describe("a specified requirement in automatic mode", () => {
+  it("goes from tests named after it to approved, building and red in one verify, with no one asked", async () => {
+    const ctx = await createProject({ tests: { red_first: true, red_first_since: "2020-01-01T00:00:00.000Z" } });
+    const config = projectConfigSchema.parse({ ...(ctx.project.config as object), commands: { unit: { run: "bun test", report: { junit: "junit.xml" } } }, types: { calculation: { required: [], flow: ["unit"] } } });
+    await database().project.update({ where: { id: ctx.project.id }, data: { config } });
+    const source = await createBriefSource(ctx.project.id, ctx.actor, true);
+    const req = await requirementsService.create(ctx.project.id, agent, { ...discountRequirement(source.code), criteria: [{ code: "AC-1", text: "8% at 60 seats" }] });
+    expect((await requirementsService.get(ctx.project.id, req.code)).status).toBe("specified");
+    const named = `tests/discount.test.ts::shows the 8% line for 60 seats (${req.code} AC-1)`;
+    const red = await runsService.record(ctx.project.id, agent, {
+      trigger: "agent", commit: "abc1234", branch: null, dirty: false, environment: {}, startedAt: new Date().toISOString(), durationMs: 1, trees: { [req.code]: "sha256:t" },
+      stages: [{ requirement: req.code, stage: "unit", condition: null, command: "bun test", exitCode: 1, status: "failed", durationMs: 1, output: "", findings: [], results: [{ ref: named, file: "tests/discount.test.ts", name: named.split("::")[1] ?? "", status: "failed", durationMs: 1, message: "no code yet" }] }],
+    });
+    expect(red.linked).toEqual([`${req.code} AC-1 ${named}`]);
+    expect((await requirementsService.get(ctx.project.id, req.code)).status).toBe("building");
+    const green = await runsService.record(ctx.project.id, agent, {
+      trigger: "agent", commit: "abc1234", branch: null, dirty: false, environment: {}, startedAt: new Date().toISOString(), durationMs: 1, trees: { [req.code]: "sha256:t" },
+      stages: [{ requirement: req.code, stage: "unit", condition: null, command: "bun test", exitCode: 0, status: "passed", durationMs: 1, output: "", findings: [], results: [{ ref: named, file: "tests/discount.test.ts", name: named.split("::")[1] ?? "", status: "passed", durationMs: 1, message: null }] }],
+    });
+    expect(green.gates[req.code]?.agentCanFix.join(" ")).not.toContain("never failed");
+    expect((await requirementsService.get(ctx.project.id, req.code)).status).toBe("verified");
   });
 });

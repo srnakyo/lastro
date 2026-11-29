@@ -4,8 +4,6 @@ import { label, nodeId, STATUS_CLASSES } from "./mermaid";
 export interface TraceRequirement {
   code: string;
   title: string;
-  /** false when a cited source is not final yet: drawn as a gap. */
-  finalSource?: boolean;
   citations: { source: string; anchor: string; found: boolean }[];
   criteria: { code: string; tests: string[] }[];
 }
@@ -25,8 +23,7 @@ export const traceIds = {
 
 /**
  * Source passages → requirements → criteria → tests → runs (REQ-M4R7W). Gaps are drawn red: a quote not
- * found, a requirement whose source is not final, a criterion with no test ("no test"); a test with no run
- * is grey ("not run").
+ * found, a criterion with no test ("no test"); a test with no run is grey ("not run").
  */
 export function traceabilityDiagram(requirements: TraceRequirement[], tests: TestStates, lang: "en" | "pt-BR" = "en"): string {
   const v = values(lang);
@@ -38,8 +35,7 @@ export function traceabilityDiagram(requirements: TraceRequirement[], tests: Tes
   };
   for (const r of requirements) {
     const req = traceIds.requirement(r.code);
-    const gap = r.finalSource === false;
-    addNode(req, `  ${req}["${label(`${r.code} ${r.title}${gap ? ` · ${v.word("sourceNotFinal")}` : ""}`)}"]:::${gap ? "gap" : "item"}`);
+    addNode(req, `  ${req}["${label(`${r.code} ${r.title}`)}"]:::item`);
     for (const c of r.citations) {
       const passage = traceIds.passage(c.source, c.anchor);
       addNode(passage, `  ${passage}["${label(`${c.source} ${c.anchor}${c.found ? "" : ` · ${v.word("quoteNotFound")}`}`)}"]:::${c.found ? "passed" : "failed"}`);
@@ -62,5 +58,5 @@ export function traceabilityDiagram(requirements: TraceRequirement[], tests: Tes
       }
     }
   }
-  return [...lines, ...STATUS_CLASSES.map((c) => `  ${c}`), "  classDef gap fill:#e11d4814,stroke:#e11d48,color:#e11d48,stroke-dasharray:5 3"].join("\n");
+  return [...lines, ...STATUS_CLASSES.map((c) => `  ${c}`)].join("\n");
 }

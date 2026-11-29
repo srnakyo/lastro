@@ -7,7 +7,7 @@ import { agent, createBriefSource, createProject, discountRequirement } from "..
 beforeEach(resetDatabase);
 
 async function withRecords() {
-  const ctx = await createProject({ requireFinal: true });
+  const ctx = await createProject();
   const source = await createBriefSource(ctx.project.id, ctx.actor);
   const req = await requirementsService.create(ctx.project.id, ctx.actor, discountRequirement(source.code));
   const second = await requirementsService.create(ctx.project.id, ctx.actor, { ...discountRequirement(source.code), title: "Second thing" });
@@ -19,7 +19,7 @@ async function withRecords() {
   return { ...ctx, source, req, second, keep, undo, question, incident, snapshot };
 }
 
-describe("a person's import of human actions", () => {
+describe("an import of the lifecycle actions", () => {
   it("applies the design contract, an invariant, decision statuses, an answer, a drop and a triage, and lists them as applied", async () => {
     const c = await withRecords();
     const edited = {
@@ -45,9 +45,13 @@ describe("a person's import of human actions", () => {
 
   it("returns an approval the lifecycle blocks as refused, with the reason", async () => {
     const c = await withRecords();
-    const edited = { ...c.snapshot, requirements: c.snapshot.requirements.map((r) => (r.code === c.req.code ? { ...r, status: "approved" as const } : r)) };
-    const report = await snapshotService.import(c.project.id, c.actor, edited);
-    expect(report.refused).toEqual([expect.objectContaining({ kind: "approve", target: c.req.code, reason: expect.stringContaining("cannot be approved yet") })]);
+    const input = discountRequirement(c.source.code);
+    // No test yet: nothing may approve it.
+    const untested = await requirementsService.create(c.project.id, c.actor, { ...input, title: "Untested", criteria: input.criteria.map((x) => ({ ...x, tests: [] })) });
+    const snapshot = await exportSnapshot(c.project.id);
+    const edited = { ...snapshot, requirements: snapshot.requirements.map((r) => (r.code === untested.code ? { ...r, status: "approved" as const } : r)) };
+    const report = await snapshotService.import(c.project.id, agent, edited);
+    expect(report.refused).toEqual([expect.objectContaining({ kind: "approve", target: untested.code, reason: expect.stringContaining("cannot be approved yet") })]);
   });
 });
 
@@ -83,21 +87,21 @@ describe("importing records", () => {
     expect(await database().incident.count({ where: { projectId: c.project.id, code: "INC-AB234" } })).toBe(1);
   });
 
-  it("makes the decisions an agent imports proposed and by the agent, whatever the file says", async () => {
+  it("makes the decisions an agent imports the agent's, whatever the file says, and applies their status", async () => {
     const c = await withRecords();
     const edited = { ...c.snapshot, decisions: [...c.snapshot.decisions, { code: "DEC-AB234", kind: "decision" as const, text: "Round half up", decidedBy: "dev" as const, decidedByAgent: false, status: "confirmed" as const, showToClient: false, requirements: [] }] };
     await snapshotService.import(c.project.id, agent, edited);
     const row = await database().decision.findUniqueOrThrow({ where: { projectId_code: { projectId: c.project.id, code: "DEC-AB234" } } });
-    expect([row.status, row.decidedByAgent]).toEqual(["proposed", true]);
+    expect([row.status, row.decidedByAgent]).toEqual(["confirmed", true]);
   });
 });
 
 describe("importing as an agent", () => {
-  it("previews the human actions as refused, without changing anything", async () => {
+  it("previews the actions without changing anything, and refuses none", async () => {
     const c = await withRecords();
     const edited = { ...c.snapshot, requirements: c.snapshot.requirements.map((r) => (r.code === c.second.code ? { ...r, status: "dropped" as const } : r)) };
     const preview = await snapshotService.import(c.project.id, agent, edited, { dryRun: true });
-    expect(preview.refused).toEqual([expect.objectContaining({ kind: "drop", target: c.second.code, reason: "needs a person's token" })]);
+    expect([preview.refused, preview.plan.human]).toEqual([[], [expect.objectContaining({ kind: "drop", target: c.second.code })]]);
     expect((await requirementsService.get(c.project.id, c.second.code)).status).not.toBe("dropped");
   });
 

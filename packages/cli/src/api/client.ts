@@ -1,5 +1,4 @@
 import { requireCredentials, type Credentials } from "../config/credentials";
-import { saidHeader } from "./said";
 
 export class ApiError extends Error {
   constructor(
@@ -23,7 +22,7 @@ export class LastroClient {
   async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const res = await fetch(`${this.baseUrl}/api/v1${path}`, {
       method,
-      headers: { authorization: `Bearer ${this.credentials.token}`, ...saidHeader(), ...(body !== undefined ? { "content-type": "application/json" } : {}) },
+      headers: { authorization: `Bearer ${this.credentials.token}`, ...(body !== undefined ? { "content-type": "application/json" } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string; details?: unknown };
@@ -32,7 +31,7 @@ export class LastroClient {
   }
 
   async upload<T>(path: string, form: FormData): Promise<T> {
-    const res = await fetch(`${this.baseUrl}/api/v1${path}`, { method: "POST", headers: { authorization: `Bearer ${this.credentials.token}`, ...saidHeader() }, body: form });
+    const res = await fetch(`${this.baseUrl}/api/v1${path}`, { method: "POST", headers: { authorization: `Bearer ${this.credentials.token}` }, body: form });
     const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string; details?: unknown };
     if (!res.ok) throw new ApiError(res.status, data.code ?? "HTTP", data.error ?? res.statusText, data.details);
     return data as T;

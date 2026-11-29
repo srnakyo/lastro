@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "bun:test";
-import { criteriaService, decisionsService, glossaryService, incidentsService, lifecycleService, requirementsService, runsService, sourcesService, testCatalog } from "@lastro/core";
+import { criteriaService, decisionsService, glossaryService, incidentsService, lifecycleService, questionsService, requirementsService, runsService, sourcesService, testCatalog } from "@lastro/core";
 import { database } from "@lastro/database";
 import { projectConfigSchema, type RunReportInput } from "@lastro/shared";
 import { resetDatabase } from "../helpers/db";
@@ -66,12 +66,12 @@ describe("runs and the gate", () => {
     expect((await requirementsService.get(project.id, code)).status).toBe("building");
   });
 
-  it("holds a manual stage until a person signs it, and refuses an agent's signature", async () => {
-    const { project, actor, code } = await building(["unit", { check: "preview", manual: true, by: "client" }]);
+  it("holds a manual stage until it is signed, by the agent after checking it as by a person", async () => {
+    const { project, code } = await building(["unit", { check: "preview", manual: true, by: "client" }]);
     const run = await runsService.record(project.id, agent, report(code, "passed"));
-    expect(run.gates[code]?.needsPerson).toEqual(["manual stage preview not signed"]);
-    await expect(runsService.signManual(project.id, agent, code, { stage: "preview", status: "passed", reference: "msg 42" })).rejects.toThrow("needs a person");
-    const signed = await runsService.signManual(project.id, actor, code, { stage: "preview", status: "passed", reference: "msg 42" });
+    expect(run.gates[code]?.agentCanFix).toEqual(["manual stage preview not signed: check it, then lastro check <requirement> preview --pass --ref <where you checked>"]);
+    expect(run.gates[code]?.askDev).toEqual([]);
+    const signed = await runsService.signManual(project.id, agent, code, { stage: "preview", status: "passed", reference: "client's ok in the chat, msg 42" });
     expect(signed.pass).toBe(true);
     expect((await requirementsService.get(project.id, code)).status).toBe("verified");
   });
@@ -92,7 +92,7 @@ describe("runs and the gate", () => {
 });
 
 describe("gate rules beyond stages and tests", () => {
-  it("fails naming a locked test whose file changed after it was sealed, until a person unlocks", async () => {
+  it("fails naming a locked test whose file changed after it was sealed, until it is unlocked", async () => {
     const { project, actor, code } = await building();
     const sealed = { ...report(code, "passed"), testFiles: { "tests/discount.test.ts": "sha256:one" } };
     expect((await runsService.record(project.id, agent, sealed)).gates[code]?.pass).toBe(true);
@@ -173,10 +173,10 @@ describe("automatic checks and run comparison", () => {
     expect(result.gates[code]?.pass).toBe(true);
   });
 
-  it("hands a check Lastro does not know to a person instead of failing it silently", async () => {
+  it("holds a check Lastro does not know as a configuration to fix, instead of passing it silently", async () => {
     const unknown = await building(["unit", { check: "screenshot_diff" }]);
     const held = await runsService.record(unknown.project.id, agent, report(unknown.code, "passed"));
-    expect(held.gates[unknown.code]?.needsPerson).toEqual(["check screenshot_diff has no automatic implementation: make it manual (signed) or a command"]);
+    expect(held.gates[unknown.code]?.agentCanFix).toEqual(["check screenshot_diff has no automatic implementation: make it manual (signed) or a command"]);
   });
 
   it("lists the tests that started failing and those passing again in separate lists (REQ-S9A2B)", async () => {
@@ -211,12 +211,21 @@ describe("tests under several conditions", () => {
 });
 
 describe("what holds the gate besides tests", () => {
-  it("hands an overturned decision of the requirement to a person", async () => {
+  it("holds a requirement whose decision was overturned, for the agent to rebuild", async () => {
     const { project, actor, code } = await building();
     const decision = await decisionsService.record(project.id, actor, { kind: "decision", text: "M-2 only", decidedBy: "dev", requirements: [code] });
     await decisionsService.overturn(project.id, actor, decision.code, "client changed their mind");
     const held = await runsService.record(project.id, agent, report(code, "passed"));
-    expect(held.gates[code]?.needsPerson).toEqual([`decision_overturned ${decision.code}`]);
+    expect(held.gates[code]?.agentCanFix).toEqual([`decision_overturned ${decision.code}`]);
+    expect(held.gates[code]?.askDev).toEqual([]);
+  });
+
+  it("asks the dev only a blocking question: everything else is the agent's to fix", async () => {
+    const { project, code } = await building();
+    const question = await questionsService.ask(project.id, agent, { text: "Per tenant or per chip?", blocks: true, askedTo: "dev", requirements: [code] });
+    const held = await runsService.record(project.id, agent, report(code, "passed"));
+    expect(held.gates[code]?.askDev).toEqual([`open_question ${question.code}`]);
+    expect(held.gates[code]?.pass).toBe(false);
   });
 
   it("names each finding of a failing stage with its file, line and rule", async () => {

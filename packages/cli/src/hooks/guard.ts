@@ -11,8 +11,6 @@ export interface ToolCall {
 
 export type Verdict = { allow: true } | { allow: false; reason: string };
 
-/** Commands only a person may run. */
-const HUMAN_COMMANDS = /\blastro\s+(approve|sign|check|accept|unlock|lock|answer|drop|login)\b|\blastro\s+(decision\s+(confirm|overturn)|incident\s+triage|source\s+final)\b/;
 const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
 
 function editedFile(call: ToolCall, root: string): string | null {
@@ -53,20 +51,12 @@ function brokenSeals(hit: LockedFile, file: string, after: string): string[] {
 }
 
 /**
- * Decides whether the agent may run a tool: no human commands, no edits to the .lastro/ export
- * (it comes from the server) and no edits to tests bound to locked criteria.
+ * Decides whether the agent may run a tool: no edits to the .lastro/ export (it comes from the server) and no
+ * change to the lines of tests that proved themselves.
  */
 export function guardToolCall(call: ToolCall, root: string, locked: LockedFile[], read: Read = readDisk): Verdict {
-  if (call.tool_name === "Bash") {
-    const command = String(call.tool_input.command ?? "");
-    const human = HUMAN_COMMANDS.exec(command);
-    // Reading a human command's help changes nothing.
-    if (human && /\s(--help|-h)(\s|$)/.test(command.slice(human.index))) return { allow: true };
-    // The person asked for it in the chat: the agent does it for them, with their words.
-    if (human && /\s--said[\s=]/.test(command)) return { allow: true };
-    if (human) return { allow: false, reason: `\`lastro ${human[1] ?? human[2]}\` is a person's action. Run it only when the person asked you to, with their words: \`lastro ${human[1] ?? human[2]} … --said "<what they said>"\`. It is recorded as theirs, done by you, with those words. Never on your own.` };
-    return { allow: true };
-  }
+  // A shell command, a person's command included: the server decides by the project's mode. In automatic mode the
+  // agent does it itself, recorded as its own for the person to review; in review mode the server refuses it.
   if (!EDIT_TOOLS.has(call.tool_name)) return { allow: true };
   const file = editedFile(call, root);
   if (!file) return { allow: true };

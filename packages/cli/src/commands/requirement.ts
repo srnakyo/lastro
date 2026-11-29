@@ -3,6 +3,7 @@ import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
 import { HookState } from "../hooks/state";
 import { proveAtCommit } from "../prove/at-commit";
+import { workCommands } from "./requirement-work";
 import { json, table } from "../output";
 
 const project = () => linkedProject(findRoot());
@@ -10,6 +11,7 @@ const project = () => linkedProject(findRoot());
 /** `lastro req`: list and read requirements, start or pick one to work on, link tests, touched files, existing behavior. */
 export function requirementCommands(program: Command) {
   const req = program.command("req").description("requirements");
+  workCommands(req);
   req.command("list").option("--status <status>").action(async (o: { status?: string }) => {
     const items = await new LastroClient().get<{ code: string; status: string; type: string; title: string }[]>(`/projects/${project()}/requirements${o.status ? `?status=${o.status}` : ""}`);
     table(items.map((r) => [r.code, r.status, r.type, r.title]));
@@ -21,18 +23,8 @@ export function requirementCommands(program: Command) {
     console.log(`${code} is building; the files you change now count for it`);
   });
   req
-    .command("work")
-    .description("say which requirement you are working on: the files you change count for it")
-    .argument("<code>")
-    .action(async (code: string) => {
-      const r = await new LastroClient().get<{ status: string }>(`/projects/${project()}/requirements/${code}`);
-      if (!["building", "reopened"].includes(r.status)) throw new Error(`${code} is ${r.status}: start it with lastro req start ${code}`);
-      new HookState(findRoot()).setCurrent(code);
-      console.log(`working on ${code}: the files you change now count for it`);
-    });
-  req
     .command("unlink-test")
-    .description("take a test off a criterion: one that never passed, replaced by another (a test that passed is a person's)")
+    .description("take a test off a criterion, replaced by another (link the new one first)")
     .argument("<code>")
     .argument("<criterion>")
     .argument("<test>", "file::test name")

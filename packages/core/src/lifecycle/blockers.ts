@@ -26,14 +26,13 @@ function specBlockers(input: BlockerInput, config: ProjectConfig): Blocker[] {
     .map((field) => ({ kind: "missing_field", detail: field, blocks: "specified" }));
 }
 
-function originBlockers(input: BlockerInput, config: ProjectConfig): Blocker[] {
+/** The latest version of a source counts: a quote must be found in it, and a machine transcript confirmed. */
+function originBlockers(input: BlockerInput): Blocker[] {
   return input.citations.flatMap((c): Blocker[] => {
     const where = `${c.source} ${c.anchor}`;
     const out: Blocker[] = [];
     if (!c.found) out.push({ kind: "invalid_quote", detail: c.closest ? `${where} (closest passage: ${c.closest})` : where, blocks: "specified" });
     if (c.machineTranscript && !c.confirmed) out.push({ kind: "unconfirmed_transcript", detail: where, blocks: "specified" });
-    // In automatic mode the latest version of a source counts; review mode can ask for a version marked final.
-    if (config.autonomy === "review" && config.approval.require_final_source && !c.final) out.push({ kind: "source_not_final", detail: c.source, blocks: "approved" });
     return out;
   });
 }
@@ -50,7 +49,7 @@ function levelBlockers(input: BlockerInput, config: ProjectConfig): Blocker[] {
 export function computeBlockers(input: BlockerInput, config: ProjectConfig): Blocker[] {
   return [
     ...specBlockers(input, config),
-    ...originBlockers(input, config),
+    ...originBlockers(input),
     ...input.questions
       .filter((q) => q.open && q.blocks)
       .map((q): Blocker => ({ kind: "open_question", detail: q.code, blocks: "specified" })),

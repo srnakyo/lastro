@@ -3,7 +3,7 @@ import { auditService } from "../audit/service";
 import { db, transaction, type Tx } from "../db";
 import { recordTransition } from "../lifecycle/record";
 import { findRequirement } from "../requirements/service";
-import { requireHuman, systemActor } from "../scope/actor";
+import { systemActor } from "../scope/actor";
 import { loadScope, type ProjectScope } from "../scope/project-scope";
 import { evaluateGate, type GateContext, type GateResult } from "./gate";
 import { latestCommit, latestStages } from "./latest";
@@ -25,6 +25,17 @@ async function settle(tx: Tx, scope: ProjectScope, requirement: { id: string; co
   return result;
 }
 
+/**
+ * A requirement this run's tests got approved (they linked themselves, Lastro approved it) starts building at
+ * once, so its first run is the red one and nobody has to start it.
+ */
+async function startApproved(tx: Tx, scope: ProjectScope, actor: Actor, codes: string[]) {
+  if (codes.length === 0) return;
+  const approved = await tx.requirement.findMany({ where: { projectId: scope.id, code: { in: codes }, status: "approved" }, select: { id: true, code: true, status: true } });
+  const who: Actor = actor.type === "system" ? { type: "agent", id: null } : actor;
+  for (const r of approved) await recordTransition(tx, scope, { id: r.id, code: r.code, status: "approved" }, "building", who, "started by its first verify");
+}
+
 /** A proof keeps only the results of the criterion it proves: the suite may run other tests, nobody's red. */
 async function onlyProvedTests(tx: Tx, projectId: string, report: RunReportData): Promise<RunReportData> {
   if (!report.proof) return report;
@@ -43,9 +54,13 @@ export const runsService = {
       const scope = await loadScope(tx, projectId);
       const report = await onlyProvedTests(tx, projectId, parsed);
       const run = await writeRun(tx, projectId, report);
+      const recordedAt = new Date();
       // Tests named after their criterion link themselves before the gate looks at the criteria.
       const linked = await linkByName(tx, scope, actor, report);
       const codes = [...new Set(report.stages.map((s) => s.requirement).filter((c): c is string => !!c))];
+      if (!report.proof) await startApproved(tx, scope, actor, codes);
+      // Criteria this run got locked are locked as of the run, so its red counts as their first.
+      await tx.criterion.updateMany({ where: { requirement: { projectId, code: { in: codes } }, lockedAt: { gte: recordedAt } }, data: { lockedAt: report.startedAt } });
       const gates: Record<string, GateResult> = {};
       // A proof on an earlier commit only records the red of the tests; the requirement's evidence is on its own commit.
       for (const code of report.proof ? [] : codes) {
@@ -57,9 +72,8 @@ export const runsService = {
     }, { timeout: 60_000 });
   },
 
-  /** A person signs a manual stage (a preview, a reconciliation) with the reference of where it was approved. */
+  /** Signs a manual stage (a preview, a reconciliation) with the reference of where it was checked. */
   async signManual(projectId: string, actor: Actor, code: string, raw: ManualCheckInput) {
-    requireHuman(actor, "signing a manual stage");
     const input = manualCheckSchema.parse(raw);
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);

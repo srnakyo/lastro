@@ -13,7 +13,7 @@ const call = (token: string, method: string, path: string, body?: unknown) =>
   handleApi(new Request(`http://lastro.test/api/v1${path}`, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined }));
 
 async function setup() {
-  const ctx = await createProject({ requireFinal: true });
+  const ctx = await createProject();
   const source = await createBriefSource(ctx.project.id, ctx.actor);
   const agent = await tokensService.create(ctx.workspace.id, ctx.actor, { name: "claude", kind: "agent", projectId: ctx.project.id });
   const person = await tokensService.create(ctx.workspace.id, ctx.actor, { name: "cli", kind: "person" });
@@ -26,22 +26,19 @@ describe("REST API", () => {
     expect(res.status).toBe(403);
   });
 
-  it("lets an agent create requirements but never approve them", async () => {
+  it("lets an agent create, unlock and approve requirements", async () => {
     const { agent, source } = await setup();
     const created = await call(agent, "POST", "/projects/billing/requirements", discountRequirement(source.code));
     expect(created.status).toBe(200);
     const { code } = (await created.json()) as { code: string };
+    expect((await call(agent, "POST", `/projects/billing/requirements/${code}/unlock`)).status).toBe(200);
     const approve = await call(agent, "POST", `/projects/billing/requirements/${code}/approve`);
-    expect(approve.status).toBe(403);
-    expect(((await approve.json()) as { code: string }).code).toBe("HUMAN_ONLY");
+    expect(approve.status).toBe(200);
   });
 
-  it("lets a person's token approve once the source is final, and lists what is pending", async () => {
-    const { person, source, project, actor } = await setup();
+  it("approves a complete requirement by itself, on a draft source, and lists what is pending", async () => {
+    const { person, source } = await setup();
     const { code } = (await (await call(person, "POST", "/projects/billing/requirements", discountRequirement(source.code))).json()) as { code: string };
-    expect((await call(person, "POST", `/projects/billing/requirements/${code}/approve`)).status).toBe(409);
-    await sourcesService.markFinal(project.id, actor, source.code);
-    expect((await call(person, "POST", `/projects/billing/requirements/${code}/approve`)).status).toBe(200);
     const pending = (await (await call(person, "GET", "/projects/billing/pending")).json()) as { code: string; status: string }[];
     expect(pending).toEqual([expect.objectContaining({ code, status: "approved" })]);
   });
@@ -59,14 +56,14 @@ describe("MCP", () => {
   const rpc = async (token: string, method: string, params?: Record<string, unknown>) =>
     handleRpc({ jsonrpc: "2.0", id: 1, method, params }, await tokensService.verify(token), null, "session-1");
 
-  it("initializes and lists the tools without any human-only action", async () => {
+  it("initializes and lists the tools, approving, unlocking and answering included", async () => {
     const { agent } = await setup();
     const init = (await rpc(agent, "initialize")) as { result: { serverInfo: { name: string } } };
     expect(init.result.serverInfo.name).toBe("lastro");
     const list = (await rpc(agent, "tools/list")) as { result: { tools: { name: string }[] } };
     const names = list.result.tools.map((t) => t.name);
     expect(names).toContain("lastro_context");
-    expect(names.some((n) => /approve|accept|unlock/.test(n))).toBe(false);
+    for (const tool of ["lastro_approve", "lastro_unlock", "lastro_answer", "lastro_decision", "lastro_note_elsewhere"]) expect(names).toContain(tool);
   });
 
   it("gives the agent its context and records each call as an agent event", async () => {
@@ -87,12 +84,13 @@ describe("MCP", () => {
 });
 
 describe("agent limits and hooks endpoints", () => {
-  it("applies an agent's import but refuses the QA configuration change, which could loosen the gate", async () => {
+  it("applies an agent's import, its QA configuration change included", async () => {
     const { agent, person } = await setup();
     const snapshot = (await (await call(person, "GET", "/projects/billing/export")).json()) as { config: Record<string, unknown> };
     const res = await call(agent, "POST", "/projects/billing/import", { ...snapshot, config: { ...snapshot.config, types: {} } });
     expect(res.status).toBe(200);
-    expect(((await res.json()) as { refused: { kind: string }[] }).refused.map((r) => r.kind)).toEqual(["config"]);
+    const report = (await res.json()) as { applied: { kind: string }[]; refused: { kind: string }[] };
+    expect([report.applied.map((r) => r.kind), report.refused]).toEqual([["config"], []]);
   });
 
   it("records touched files on requirements in building, and lists a locked test file once its test passed", async () => {

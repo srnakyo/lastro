@@ -91,7 +91,7 @@ describe("lastro req prove", () => {
   it("verifies a batch of requirements in one run", async () => {
     const { code, run } = await setup();
     const res = await run(["verify", code, "REQ-NOPE1"]);
-    expect(res.stderr).toContain("REQ-NOPE1 not found, or not building nor verified");
+    expect(res.stderr).toContain("REQ-NOPE1 not found");
   });
 
   it("says when the tests pass even before the code, so they do not check it", async () => {

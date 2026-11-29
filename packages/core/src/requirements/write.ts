@@ -30,10 +30,13 @@ export async function packageId(tx: Tx, projectId: string, code: string | undefi
 }
 
 export async function replaceCriteria(tx: Tx, requirementId: string, criteria: NonNullable<RequirementUpdateData["criteria"]>) {
+  // A criterion rewritten without its note for another environment keeps the note it had.
+  const notes = new Map((await tx.criterion.findMany({ where: { requirementId }, select: { code: true, elsewhere: true } })).map((c) => [c.code, c.elsewhere]));
   await tx.criterion.deleteMany({ where: { requirementId } });
   for (const [position, c] of criteria.entries()) {
+    const elsewhere = c.elsewhere === undefined ? (notes.get(c.code) ?? null) : c.elsewhere;
     await tx.criterion.create({
-      data: { requirementId, code: c.code, text: c.text, position, tests: { create: c.tests.map((testRef) => ({ testRef })) } },
+      data: { requirementId, code: c.code, text: c.text, position, elsewhere, tests: { create: c.tests.map((testRef) => ({ testRef })) } },
     });
   }
 }

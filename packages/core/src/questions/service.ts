@@ -6,7 +6,6 @@ import { LastroError, notFound } from "../errors";
 import { createDecision } from "../decisions/service";
 import { reevaluate } from "../requirements/evaluate";
 import { requirementIds } from "../requirements/links";
-import { requireHuman } from "../scope/actor";
 import { loadScope } from "../scope/project-scope";
 
 export const questionsService = {
@@ -33,7 +32,6 @@ export const questionsService = {
 
   /** Records the answer, turns it into a decision with its source and releases the requirements. */
   async answer(projectId: string, actor: Actor, code: string, raw: AnswerInput) {
-    requireHuman(actor, "recording an answer");
     const input = answerInputSchema.parse(raw);
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);

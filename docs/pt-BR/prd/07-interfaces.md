@@ -1,6 +1,6 @@
 # 7. Interfaces
 
-O Lastro tem quatro portas para o mesmo núcleo: a CLI para pessoas e scripts, o servidor MCP para agentes, o painel para ver, decidir e gerar documentação, e os relatórios para quem pediu. O painel tem capítulo próprio: [Painel, documentação e diagramas](03-dashboard.md).
+O Lastro tem quatro portas para o mesmo núcleo: a CLI para agentes, pessoas e scripts, o servidor MCP para agentes, o painel para ver, decidir e gerar documentação, e os relatórios para quem pediu. O painel tem capítulo próprio: [Painel, documentação e diagramas](03-dashboard.md).
 
 As três primeiras passam pela API HTTP do servidor do Lastro e pelos mesmos serviços do núcleo. Nenhuma delas abre o banco por conta própria.
 
@@ -22,7 +22,7 @@ As três primeiras passam pela API HTTP do servidor do Lastro e pelos mesmos ser
 |---|---|
 | `lastro intake <arquivo ou pasta>` | Envia o material ao servidor, que registra a fonte, guarda o binário, extrai o texto e o quebra em trechos com âncoras. Se já existe fonte com o mesmo título, cria a nova versão com `supersedes` |
 | `lastro source diff <SRC> <SRC>` | Diferença entre duas versões, com os requisitos afetados |
-| `lastro source final <SRC>` | Marca a fonte como final. Humano |
+| `lastro source final <SRC>` | Marca a fonte como final. A versão mais recente vale de qualquer jeito |
 
 O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo agente via MCP (`lastro_propose_requirements`), e os itens nascem `captured`.
 
@@ -31,14 +31,16 @@ O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo
 | Comando | O que faz |
 |---|---|
 | `lastro req new\|edit\|show\|list` | Cria, edita, mostra e lista requisitos, com filtros por estado, tipo e pacote |
+| `lastro req work <REQ>` | Diz em qual requisito você trabalha (os arquivos que você muda contam para ele) e sugere os testes, uma linha por critério sem teste: o nível, a pasta e o nome com a marca `REQ-XXXXX AC-n` que liga o teste |
+| `lastro req elsewhere <REQ> <AC> "<conferência>"` | Anota no critério, em uma linha, o que o desenvolvedor confere fora do dev (homologação, produção). Não trava nada |
 | `lastro pending [PKG]` | Só o que não chegou em `verified`, agrupado por motivo: falta campo, pergunta aberta, aguardando aprovação, em implementação, gate vermelho |
 | `lastro ask <REQ> "<pergunta>" [--blocks]` | Abre pergunta |
-| `lastro answer <Q> "<resposta>" --source <SRC@âncora>` | Registra a resposta e cria a decisão `client_answer`. Humano |
+| `lastro answer <Q> "<resposta>" --source <SRC@âncora>` | Registra a resposta que o desenvolvedor ou quem pediu deu e cria a decisão `client_answer` |
 | `lastro decide <REQ> "<decisão>" --reason "<motivo>"` | Registra decisão |
-| `lastro decision confirm\|overturn <DEC>` | Humano |
-| `lastro approve <REQ\|PKG>` | Humano. Também trava os critérios |
-| `lastro lock\|unlock <REQ>` | Trava ou destrava critérios e testes. O `unlock` é humano |
-| `lastro drop <REQ> --reason "<motivo>"` | Tira o item do escopo. Humano |
+| `lastro decision confirm\|merge\|overturn <DEC>` | Confirma uma decisão, junta com a que ela repete, ou derruba |
+| `lastro approve <REQ\|PKG>` | Aprova à mão (o Lastro aprova sozinho no primeiro verify). Também trava os critérios |
+| `lastro lock\|unlock <REQ>` | Trava ou destrava critérios e testes, com registro na auditoria |
+| `lastro drop <REQ> --reason "<motivo>"` | Tira o item do escopo |
 
 ### Verificação e entrega
 
@@ -46,13 +48,13 @@ O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo
 |---|---|
 | `lastro start <REQ>` | Passa para `building` e registra a branch |
 | `lastro verify [REQ\|PKG]` | Roda as etapas automáticas do fluxo, em cada condição exigida, e grava a evidência |
-| `lastro check <REQ> <etapa> --pass\|--fail --by <papel> --ref "<referência>"` | Registra etapa manual. Humano |
+| `lastro check <REQ> <etapa> --pass\|--fail --by <papel> --ref "<referência>"` | Assina uma etapa manual, com onde ela foi aprovada |
 | `lastro gate [--session\|--changed\|--ci] [REQ]` | Avalia o gate. Sai com código 0 só se passar. Em `--ci` roda tudo de novo |
 | `lastro package new\|close\|show` | Gerencia rodadas de entrega |
 | `lastro report <PKG> [--format md\|html\|pdf] [--audience client\|dev]` | Relatório item a item |
-| `lastro accept <REQ\|PKG> --ref "<referência>"` | Aceite de quem pediu. Humano |
+| `lastro accept <REQ\|PKG> --ref "<referência>"` | Registra o aceite de quem pediu |
 | `lastro incident new "<reclamação>" --source <SRC@âncora>` | Registra incidente e reabre o requisito |
-| `lastro incident triage <INC> --triage bug --cause spec_gap --billing courtesy` | Confirma a triagem, a causa e a cobrança. Humano |
+| `lastro incident triage <INC> --triage bug --cause spec_gap --billing courtesy` | Registra a triagem, a causa e a cobrança |
 
 ### Servidor, documentação e exportação
 
@@ -62,7 +64,7 @@ O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo
 | `lastro import [<pasta>]` | Carrega um retrato `.lastro/` no servidor, mostrando antes o que vai mudar |
 | `lastro mcp` | Liga o stdio do agente à rota `/api/mcp` do servidor, com o token |
 | `lastro docs build [--format md\|html\|pdf] [--out docs/lastro]` | Gera a documentação do projeto a partir dos dados |
-| `lastro token create --name ci` | Cria um token de API para o CI ou para um agente. Humano. O token aparece uma vez só; o servidor guarda o hash |
+| `lastro token create --name ci` | Cria um token de API para o CI ou para um agente, com o token de uma pessoa: a segurança da conta fica com uma pessoa. O token aparece uma vez só; o servidor guarda o hash |
 
 O servidor não é um comando da CLI. Ele é a aplicação web, que sobe com Docker (`docker compose -f docker/compose.prod.yml up -d`), e as migrações do banco rodam no serviço `migrate` antes de o `web` subir.
 
@@ -88,7 +90,7 @@ Ferramentas para o agente. Nenhuma delas aprova, aceita, destrava ou assina etap
 | `lastro_gate_status` | O que falta para o gate passar |
 | `lastro_submit` | O agente declara que terminou. Se o gate não passa, a resposta diz o que falta e o hook de fim bloqueia |
 | `lastro_pause` | Registra pausa com motivo, para o hook de fim não bloquear |
-| `lastro_triage_incident` | Propõe triagem e causa de um incidente. Quem confirma é uma pessoa |
+| `lastro_triage_incident` | Propõe triagem e causa de um incidente; o `lastro incident triage` registra |
 | `lastro_glossary` | Busca de termos e invariantes |
 
 Recursos MCP: `lastro://glossary`, `lastro://design`, `lastro://config`, `lastro://package/<id>`.
@@ -124,4 +126,4 @@ Regras da entrada:
 
 - A âncora de cada trecho é estável. Uma nova versão da fonte não muda as âncoras da anterior.
 - Fonte com o mesmo título de outra vira nova versão, nunca substituição silenciosa.
-- O Lastro só extrai e guarda. Interpretar é tarefa do agente, e confirmar é tarefa de uma pessoa.
+- O Lastro só extrai e guarda. Interpretar e confirmar são tarefas do agente, e o desenvolvedor revisa no painel.

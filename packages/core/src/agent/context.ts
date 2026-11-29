@@ -25,16 +25,15 @@ export async function agentContext(projectId: string) {
     project: scope.key,
     rules: [
       "Write the code only for approved, building or reopened requirements; call lastro_start before changing code for one.",
-      config.autonomy === "auto"
-        ? "Automatic mode: write and link the tests of every criterion first; Lastro approves the requirement by itself once every criterion has its tests at the levels its type asks."
-        : "Review mode: write and link the tests of every criterion first; then a person approves the requirement.",
+      "Write and link the tests of every criterion first; Lastro approves the requirement by itself once every criterion has its tests at the levels its type asks.",
+      "Nothing waits for the dev: you approve, unlock, answer and confirm yourself, and the audit records it. Ask the dev (lastro_ask) only what is out of scope or ambiguous.",
+      "Tests run in the dev environment. A check that needs staging or production is the dev's: test it in dev at a scale dev holds and note the full check on the criterion (lastro req elsewhere).",
       "Tests first: run lastro_verify and see the new tests fail before writing the code.",
       "Never assume silently: record a decision (lastro_record_decision) or ask (lastro_ask).",
       "Lastro verifies: run lastro_verify; do not say a requirement is done while its gate is red.",
-      "Locked criteria and their tests cannot be edited.",
+      "Locked criteria and their tests are not edited in place: lastro unlock first (it is recorded).",
     ],
     tests: {
-      autonomy: config.autonomy,
       redFirst: config.tests.red_first,
       examplesInTests: config.tests.examples_in_tests,
       coverageReport: config.tests.coverage_report ?? null,
@@ -43,7 +42,7 @@ export async function agentContext(projectId: string) {
     needTests: needTests.map((v) => ({ code: v.code, title: v.title, type: v.type, missing: v.blockers.filter((b) => b.kind === "criterion_without_test" || b.kind === "missing_test_level").map((b) => `${b.kind} ${b.detail}`) })),
     active: active.map((v) => ({
       code: v.code, title: v.title, status: v.status, type: v.type, statement: v.statement, where: v.where,
-      criteria: v.criteria.map((c) => ({ code: c.code, text: c.text, tests: c.tests.map((t) => t.testRef), locked: c.lockedHash !== null })),
+      criteria: v.criteria.map((c) => ({ code: c.code, text: c.text, tests: c.tests.map((t) => t.testRef), locked: c.lockedHash !== null, elsewhere: c.elsewhere })),
       blockers: v.blockers,
     })),
     pending: views.filter((v) => isPending(v.status)).map((v) => ({ code: v.code, title: v.title, status: v.status })),

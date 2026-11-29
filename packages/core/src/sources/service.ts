@@ -3,7 +3,6 @@ import { auditService } from "../audit/service";
 import { newCode } from "../codes/generate";
 import { db, transaction, type Tx } from "../db";
 import { LastroError, notFound } from "../errors";
-import { requireHuman } from "../scope/actor";
 import { loadScope } from "../scope/project-scope";
 import { recheckCitations } from "./recheck";
 
@@ -61,9 +60,8 @@ export const sourcesService = {
     });
   },
 
-  /** Marking a source final is a human decision: approval can depend on it. */
+  /** Marks a source final: the version the requester signed off. */
   async markFinal(projectId: string, actor: Actor, code: string) {
-    requireHuman(actor, "marking a source final");
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
       const source = await findByCode(tx, projectId, code);

@@ -1,0 +1,9 @@
+id: DEC-AT0N5
+about:
+  - REQ-E4G7N
+kind: decision
+text: No operation of the work is reserved to a person. The agent approves, unlocks, answers, confirms and signs by itself, recorded as its own for the dev to review; the dev is asked only what is out of scope or ambiguous. Account security (tokens, members, CLI logins) stays with a person. There is no review mode.
+reason: Stopping the agent to wait for a person, even for a click, a typed confirmation or the person's words, takes the automation out of the process; the dev reviews afterwards, in the audit and the dashboard.
+decided_by: dev
+status: confirmed
+show_to_client: false

@@ -1,26 +1,29 @@
 import type { ActorType, RequirementStatus } from "@lastro/shared";
 
-/** Who may move a requirement along each edge of the lifecycle. */
+/** The agent or a person: they do the same work. */
+const ANYONE: ActorType[] = ["user", "agent"];
+
+/** Who may move a requirement along each edge: anyone, or only Lastro itself (from the evidence). */
 const EDGES: Record<string, ActorType[]> = {
   "captured>specified": ["system"],
   "specified>captured": ["system"],
-  "specified>approved": ["user", "system"],
+  "specified>approved": [...ANYONE, "system"],
   "approved>specified": ["system"],
-  "approved>building": ["user", "agent"],
+  "approved>building": ANYONE,
   "building>specified": ["system"],
   "building>verified": ["system"],
   "verified>building": ["system"],
-  "verified>previewed": ["user"],
+  "verified>previewed": ANYONE,
   "verified>delivered": ["system"],
   "previewed>delivered": ["system"],
-  "delivered>accepted": ["user"],
+  "delivered>accepted": ANYONE,
   "delivered>reopened": ["system"],
   "accepted>reopened": ["system"],
   "verified>reopened": ["system"],
-  "reopened>building": ["user", "agent"],
-  "captured>dropped": ["user"],
-  "specified>dropped": ["user"],
-  "approved>dropped": ["user"],
+  "reopened>building": ANYONE,
+  "captured>dropped": ANYONE,
+  "specified>dropped": ANYONE,
+  "approved>dropped": ANYONE,
 };
 
 export const LIFECYCLE_EDGES = Object.keys(EDGES).map((k) => k.split(">") as [RequirementStatus, RequirementStatus]);

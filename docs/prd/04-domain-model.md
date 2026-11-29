@@ -64,7 +64,7 @@ received_at: 2026-11-14T15:17:00-03:00
 hash: sha256:9f1c...  # of the original file, stored on the server
 version: 2
 supersedes: SRC-4TQ7B # previous version with the same name
-final: true           # only final sources can back an approved requirement (configurable)
+final: true           # marks the version the requester signed off on; the latest version counts either way
 extracted: SRC-8M2KD.md   # extracted text with anchors, next to this file
 machine_transcript: false # true for transcribed audio and video: the quote needs confirmation
 ```
@@ -91,7 +91,7 @@ Anchors by type:
 | image | the whole image (`@img`) |
 | text (a file in the repository itself) | file, section heading and paragraph (`@05-lifecycle-and-gates.md#requirement-states/p2`) |
 
-A citation may point to the section only (`@file#slug`). In that case it is matched against every paragraph under the section. The `Citation` stores whether the quote was found, in which passage and, for a transcript, whether a person confirmed it.
+A citation may point to the section only (`@file#slug`). In that case it is matched against every paragraph under the section. The `Citation` stores whether the quote was found, in which passage and, for a transcript, whether it was confirmed against the recording (by the agent or a person).
 
 ### Requirement (`requirements/REQ-xxxxx.yml`)
 
@@ -135,6 +135,7 @@ acceptance:
     tests: ["unit/billing/volume-discount.test.ts::annual plan 60 seats",
             "e2e/invoices/detail.spec.ts::discount line"]
     locked: sha256:41aa...   # filled in by `lastro lock`
+    elsewhere: "staging: the same invoice with the real price table"   # optional: the developer's check outside dev; holds nothing
 decisions: [DEC-3F9TA]
 questions: []
 depends_on: []
@@ -159,7 +160,8 @@ The other fields are **required by type**, as set in `lastro.yml`. Starting exam
 - Written in the **Given / when / then** format, or in the requester's own format ("how it is, how it should be, how to check").
 - Uses the requester's examples and numbers whenever they exist.
 - Points to one or more tests (`tests`) or to a manual stage of the flow.
-- `lastro lock` records the hash of the criterion text and of the linked tests. From then on, changing a criterion or a test requires a human command (see [Making the agent comply](06-enforcement.md)).
+- `lastro lock` records the hash of the criterion text and of the linked tests. From then on, changing a criterion or a test requires `lastro unlock`, run by the agent with its reason or by a person, and recorded in the audit (see [Making the agent comply](06-enforcement.md)).
+- Tests run in the dev environment. What only staging or production can check goes in `elsewhere`, one line for the developer (see [Tests in the dev environment](05-lifecycle-and-gates.md#tests-in-the-dev-environment)).
 
 ### Decision (`decisions/DEC-xxxxx.yml`)
 
@@ -176,7 +178,7 @@ source: null           # for client_answer: the message or document with the ans
 ```
 
 - An agent's assumption starts as `proposed` and doesn't block the item.
-- The developer confirms or overturns it. Overturning reopens the requirement.
+- The agent or the developer confirms or overturns it, and the developer reviews the agent's in the dashboard. Overturning reopens the requirement.
 - In the client report, the decision shows up as a statement: "We decided to show the discount in the billing email too, because the request didn't say and the email repeats the invoice".
 
 ### Question (`questions/Q-xxxxx.yml`)
@@ -194,6 +196,7 @@ answer_source: null    # e.g. SRC-9Q3LM @msg:3EB0...
 ```
 
 - A question with `blocks: true` blocks only its own requirement, not the package.
+- A question is for what falls outside the scope or is ambiguous: the one thing that waits for the developer. They answer in the conversation, and the agent records it with `lastro answer`.
 - Once answered, the answer becomes a `client_answer` decision with its source.
 
 ### Incident (`incidents/INC-xxxxx.yml`)
@@ -341,7 +344,7 @@ There is no local mode with another database. Someone working alone runs the sam
 | Agent sessions and events, audit log | **truth** | no |
 | Artifacts (screenshots, videos, long output) | metadata; the file lives in the server's directory or in S3 | no, by default |
 | Generated documentation | a record of each build | optional, in `docs/lastro/` |
-| Human actions | written through the API, with an audit event | go into the next `lastro export` |
+| Actions (approvals, unlocks, answers), by the agent or a person | written through the API, with an audit event naming who | go into the next `lastro export` |
 
 The spec still reaches the PR because the export is deterministic: the same state always produces the same files. Whoever reviews the code sees in the same diff what changed in the spec.
 
@@ -363,7 +366,7 @@ The server reads the Postgres URL (`LASTRO_DATABASE_URL`) and the artifact bucke
 - Every CLI command and every MCP tool writes to the server right away, through the API.
 - `lastro export` writes the project's snapshot to `.lastro/`, with keys and items in a fixed order and no generation date inside the files. Two exports of the same state are identical.
 - `lastro import` loads a snapshot into the server and shows first what will change. Importing an export and exporting again gives the same files.
-- Import goes through the same core services as the dashboard and the API. A human action that shows up in the snapshot (approval, unlock, acceptance) is only applied with a person's token.
+- Import goes through the same core services as the dashboard and the API. An action that shows up in the snapshot (approval, unlock, acceptance) is applied with any token of the project and recorded as that token's.
 - CI sends the runs to the server with `LASTRO_TOKEN`, without needing the database password. Without a server, CI runs the gate offline: it reads the locked criteria from `.lastro/` and runs the stages itself.
 
 ### Main tables

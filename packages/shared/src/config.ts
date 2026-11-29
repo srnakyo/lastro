@@ -86,15 +86,10 @@ export const projectConfigSchema = z.object({
   version: z.literal(1).default(1),
   project: z.string().min(1),
   language: z.enum(LANGUAGES).default("en"),
-  /**
-   * auto: Lastro approves and locks a requirement by itself once its spec is complete and its criteria have
-   * their tests, and the latest version of a source counts. review: a person approves each one.
-   */
-  autonomy: z.enum(["auto", "review"]).default("auto"),
   tests: testsSchema.default({ levels: DEFAULT_TEST_LEVELS, red_first: false, examples_in_tests: false, coverage_exclude: [] }),
   approval: z
-    .object({ spec: z.array(z.string()).default(["dev"]), require_final_source: z.boolean().default(false) })
-    .default({ spec: ["dev"], require_final_source: false }),
+    .object({ spec: z.array(z.string()).default(["dev"]) })
+    .default({ spec: ["dev"] }),
   commands: z.record(z.string(), commandSchema).default({}),
   conditions: z.record(z.string(), conditionSchema).default({}),
   types: z.record(z.string(), typeSchema).default({}),
@@ -106,10 +101,8 @@ export const projectConfigSchema = z.object({
       max_stop_blocks: z.number().int().min(1).default(3),
       /** Whether CI must run the gate: required (a failing gate fails the job), optional, or off. */
       ci: z.enum(["required", "optional", "off"]).default("required"),
-      /** Who may skip the terminal confirmation of a human command with --yes: e-mails of people. */
-      human_identities: z.array(z.string()).default([]),
     })
-    .default({ block_agent_stop: true, stale_on_change: true, max_stop_blocks: 3, ci: "required", human_identities: [] }),
+    .default({ block_agent_stop: true, stale_on_change: true, max_stop_blocks: 3, ci: "required" }),
   /** Where the CLI finds the server: names of environment variables, never the values, and the linked project. */
   server: z
     .object({

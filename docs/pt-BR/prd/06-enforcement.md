@@ -5,7 +5,7 @@ Nenhuma ferramenta consegue garantir que um agente externo obedeça a um sistema
 | Nível | Mecanismo | O que segura |
 |---|---|---|
 | 1. Orientação | Contexto injetado e instruções geradas | O agente sabe o que está em jogo e o que o gate vai cobrar |
-| 2. Controle | Hooks do agente e servidor MCP | O agente não encerra com o gate vermelho, não edita teste travado, não roda comando humano |
+| 2. Controle | Hooks do agente e servidor MCP | O agente não encerra com o gate vermelho, não edita teste travado nem a exportação `.lastro/` |
 | 3. Bloqueio externo | Hook de git, check obrigatório no CI e proteção de branch | Nada chega à branch principal sem lastro, com ou sem agente |
 
 ## Nível 1: orientação
@@ -15,10 +15,11 @@ Nenhuma ferramenta consegue garantir que um agente externo obedeça a um sistema
 ```markdown
 <!-- lastro:start -->
 Este projeto usa o Lastro. Antes de implementar, chame `lastro_context`.
-- Só trabalhe em requisitos `approved`. Use `lastro_start` antes de mexer no código.
-- Não presuma em silêncio: registre com `lastro_record_decision` ou pergunte com `lastro_ask`.
+- Escreva primeiro os testes dos critérios de um requisito; o primeiro `lastro verify` liga os testes, registra o vermelho, aprova e inicia o requisito.
+- Não presuma em silêncio: registre com `lastro_record_decision`. Pergunte ao desenvolvedor (`lastro_ask`) só o que fugiu do escopo ou é ambíguo.
+- Os testes rodam no ambiente de dev. Uma conferência que só homologação ou produção fazem vai no critério, com `lastro req elsewhere`.
 - Quem verifica é o Lastro: rode `lastro_verify`. Não diga que terminou com o gate vermelho.
-- Critérios e testes travados não se editam.
+- Critérios e testes travados não se editam: acrescente testes, ou destrave com o seu motivo quando o próprio critério está errado.
 <!-- lastro:end -->
 ```
 
@@ -30,10 +31,10 @@ O texto fica curto de propósito. O contexto de verdade vem pelo MCP e pelo hook
 
 | Hook | O que o Lastro faz |
 |---|---|
-| **Início de sessão** (também depois de compactação e de `/clear`) | Injeta o pacote ativo, os requisitos `approved` e `building`, o glossário, as invariantes, o contrato de layout e as decisões recentes. Resolve o "esqueceu o que tinha sido combinado" |
-| **Antes de ferramenta: Edit, Write e afins** | Nega edição de arquivo de critério ou de teste travado, com a mensagem: "teste travado em REQ-K7Q2M; peça ao desenvolvedor `lastro unlock`" |
-| **Antes de ferramenta: Bash** | Nega os comandos humanos (`lastro approve`, `accept`, `unlock`, `check --manual`, `decision confirm`, `source final`). Opcional: nega `git push` para a branch principal com o gate vermelho |
-| **Fim de resposta** | Roda `lastro gate --session`. Se há requisito em `building` com mudanças sem verificação, ou se o agente pediu `lastro_submit` e o gate está vermelho, bloqueia o fim e devolve o que falta. Não bloqueia quando o agente abriu uma pergunta ou registrou uma pausa com motivo. Tem limite de bloqueios seguidos, para não prender o agente em laço |
+| **Início de sessão** (também depois de compactação e de `/clear`) | Injeta o pacote ativo, os requisitos a trabalhar, o glossário, as invariantes, o contrato de layout, as decisões recentes e um resumo curto de como trabalhar com o Lastro. Resolve o "esqueceu o que tinha sido combinado" |
+| **Antes de ferramenta: Edit, Write e afins** | Nega a edição que muda as linhas de um teste selado ou de um critério travado, com a mensagem: "corrija o código, não o teste; acrescente testes novos em vez de mudar estes". Quando o próprio critério está errado, o agente roda `lastro unlock` com o motivo, e a auditoria registra |
+| **Antes de ferramenta: Bash** | Deixa passar todo comando `lastro`: nenhum é reservado a uma pessoa. Opcional: nega `git push` para a branch principal com o gate vermelho |
+| **Fim de resposta** | Roda `lastro gate --session`. Se há requisito em `building` com mudanças sem verificação, ou se o agente pediu `lastro_submit` e o gate está vermelho, bloqueia o fim e devolve o que falta. Não bloqueia enquanto um verify roda, quando o agente abriu uma pergunta para o desenvolvedor ou quando registrou uma pausa com motivo. Tem limite de bloqueios seguidos, para não prender o agente em laço |
 | **Depois de ferramenta** | Registra no histórico quais arquivos o agente mexeu, para preencher `touches` e detectar mudança fora do alcance declarado |
 
 ### Por que o agente não consegue "dizer que passou"
@@ -41,30 +42,34 @@ O texto fica curto de propósito. O contexto de verdade vem pelo MCP e pelo hook
 - O gate só aceita evidência que o próprio Lastro gerou, rodando o comando e lendo o JUnit ou o SARIF.
 - `lastro_verify` pelo MCP executa os comandos. O agente recebe o resultado, não escreve o resultado.
 - No CI, o gate não confia em evidência guardada: roda todas as etapas automáticas de novo. A evidência do servidor serve para o painel, o relatório e o PR, não como prova final.
-- Editar a exportação `.lastro/` à mão não libera nada: o gate confere o hash de cada critério travado, e o `lastro import` só aplica uma ação humana com o token de uma pessoa.
+- Editar a exportação `.lastro/` à mão não libera nada: o gate confere o hash de cada critério travado, e o `lastro import` passa pelos mesmos serviços do núcleo, que registram quem aplicou cada mudança.
 
 ### Comandos humanos
 
-As ações que dependem de uma pessoa são:
+Nenhuma ação do fluxo de trabalho é reservada a uma pessoa. Qualquer token do projeto, de agente ou de pessoa, pode:
 
 - aprovar spec;
-- confirmar ou derrubar decisão;
+- confirmar, juntar ou derrubar decisão;
 - destravar critério;
 - tirar um item do escopo;
 - registrar a resposta de uma pergunta;
-- confirmar a triagem de um incidente;
+- fazer a triagem de um incidente;
 - marcar uma fonte como final;
-- registrar etapa manual;
+- assinar etapa manual;
 - registrar prévia;
-- aceitar entrega.
+- aceitar entrega;
+- tirar um teste de um critério;
+- afrouxar a configuração de QA.
 
 Elas:
 
-- são recusadas pelo núcleo quando quem pede é um agente: o serviço confere o ator (a sessão de uma pessoa no painel, o token de uma pessoa ou o token de um agente) antes de gravar, venha o pedido do painel, da API, da CLI ou do MCP;
-- não existem no servidor MCP;
-- são bloqueadas para o agente pelo hook de Bash;
-- pedem confirmação interativa no terminal;
-- no gate offline do CI, que lê o `.lastro/`, só contam quando o commit que as trouxe é de uma identidade permitida (`gate.human_identities` no `lastro.yml`) ou quando o PR foi aprovado por uma pessoa.
+- são feitas pelo agente sozinho quando o trabalho pede, com o motivo dele, sem confirmação no terminal e sem modo para trocar (as opções antigas `--yes` e `--said` são aceitas e ignoradas);
+- ficam na auditoria com quem fez, agente ou pessoa, e aparecem no painel para o desenvolvedor revisar depois;
+- no gate offline do CI, que lê o `.lastro/`, contam como qualquer outra mudança da exportação: pelo que o commit traz.
+
+Só a segurança da conta continua com quem está logado no navegador: criar e revogar tokens, gerenciar membros e autorizar um `lastro login`. Isso é credencial, não fluxo de trabalho.
+
+O único ponto que espera o desenvolvedor é uma pergunta que trava (`lastro ask`), aberta quando algo fugiu do escopo ou é ambíguo, como uma decisão de produto. O desenvolvedor responde na conversa e o agente registra com `lastro answer`.
 
 ## Nível 3: bloqueio externo
 

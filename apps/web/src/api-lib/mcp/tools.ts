@@ -38,6 +38,21 @@ const HANDLERS: Handlers = {
   lastro_update_requirement: async (a, s) => requirementsService.update(s.projectId, s.token.actor, a.code, a.patch),
   lastro_record_decision: async (a, s) => decisionsService.record(s.projectId, s.token.actor, a),
   lastro_ask: async (a, s) => questionsService.ask(s.projectId, s.token.actor, a),
+  lastro_answer: async (a, s) => questionsService.answer(s.projectId, s.token.actor, a.question, { answer: a.answer, answerSource: a.source, decidedBy: a.by }),
+  lastro_approve: async (a, s) => {
+    await lifecycleService.approve(s.projectId, s.token.actor, a.code);
+    return { ok: true };
+  },
+  lastro_unlock: async (a, s) => {
+    await criteriaService.unlock(s.projectId, s.token.actor, a.code);
+    return { ok: true };
+  },
+  lastro_decision: async (a, s) => {
+    if (a.action === "confirm") await decisionsService.confirm(s.projectId, s.token.actor, a.decision);
+    else await decisionsService.overturn(s.projectId, s.token.actor, a.decision, a.reason ?? "overturned");
+    return { ok: true };
+  },
+  lastro_note_elsewhere: async (a, s) => criteriaService.noteElsewhere(s.projectId, s.token.actor, a.code, a.criterion, a.note),
   lastro_link_test: async (a, s) => {
     await criteriaService.linkTest(s.projectId, s.token.actor, a.code, a.criterion, a.test);
     return { ok: true };
@@ -69,7 +84,7 @@ const HANDLERS: Handlers = {
   },
 };
 
-/** Validates the arguments with the tool's schema and runs it for an agent token, inside its project. */
+/** Validates the arguments with the tool's schema and runs it for the token, inside its project. */
 export async function callTool<K extends ToolName>(name: K, rawArgs: unknown, scope: Scope): Promise<unknown> {
   const args = TOOLS[name].input.parse(rawArgs ?? {}) as Args<K>;
   return (HANDLERS[name] as (a: Args<K>, s: Scope) => Promise<unknown>)(args, scope);

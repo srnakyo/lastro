@@ -24,7 +24,7 @@ With AI agents, writing code is no longer the bottleneck. The bottleneck is the 
 Lastro is an open source layer between the requester, the agent that writes the code, and whoever accepts the delivery. A requirement is only done when it has three things:
 
 1. **Origin.** The literal quote from the request, with its anchor: section, paragraph, page, message, minute of the video. Lastro checks the quote against the source.
-2. **Acceptance.** Criteria with the requester's examples and numbers, locked once a person approves them, so the agent can't edit them or their tests.
+2. **Acceptance.** Criteria with the requester's examples and numbers, locked once the requirement is approved, so the agent can't quietly edit them or their tests: changing one takes an unlock, which the audit records.
 3. **Evidence.** A run that Lastro executed itself, under every condition the requirement's type demands, bound to the files it touches. When those files change, the evidence goes stale.
 
 ## How it works
@@ -35,7 +35,7 @@ flowchart LR
   B --> C["Atomic requirements<br/>quote · required fields · criteria"]
   C --> D{"Questions and decisions"}
   D --> T["Tests first<br/>unit · integration · Playwright"]
-  T --> E["approved and locked automatically<br/>(by a person in review mode)"]
+  T --> E["approved and locked automatically<br/>(on the first verify)"]
   E --> F["Agent implements<br/>(Claude Code, Codex, ...)"]
   F --> G["lastro verify<br/>QA flow by type and condition"]
   G --> H{"Gate"}
@@ -46,8 +46,8 @@ flowchart LR
 
 - **Postgres is the source of truth; git gets the export.** One self-hosted server holds every project. `lastro export` writes a deterministic `.lastro/` snapshot that is reviewed in the same pull request as the code.
 - **No LLM inside.** The agent you already use does the thinking. Lastro stores, enforces and checks. No API key, no token cost, no client data sent anywhere.
-- **Automatic by default, a person where it counts.** Lastro approves and locks a requirement by itself once its spec is complete and every criterion has its tests at the levels its type asks; the latest version of a source counts. A person answers what only the requester knows and accepts the delivery. In review mode a person also approves each requirement. Approving, accepting, unlocking criteria, signing manual stages and loosening any QA rule are refused for agent tokens in the core, not only in the hooks; an agent may create a project (always with the strict start) and set up and tighten its QA configuration.
-- **Tests that prove something.** Each requirement type says which tests it needs (unit, integration, end to end with Playwright, in every condition) and how much of the code it touches they must run (function and line coverage, read from LCOV). A test must fail on a Lastro run before it passes, and the requester's numbers must be in it. A requirement is not verified until all of that holds.
+- **Nothing waits for a person.** Lastro approves, locks and starts a requirement by itself on its first verify, once its spec is complete and every criterion has its tests at the levels its type asks; the latest version of a source counts. The agent unlocks, answers, confirms decisions, signs manual stages and records acceptances by itself, with its reason, and the audit keeps who did what for you to review in the dashboard. It asks you only what falls outside the scope or is ambiguous. Only the security of the account (tokens, members, authorizing a login) stays with a person signed in.
+- **Tests that prove something.** Each requirement type says which tests it needs (unit, integration, end to end with Playwright, in every condition) and how much of the code it touches they must run (function and line coverage, read from LCOV). A test must fail on a Lastro run before it passes, and the requester's numbers must be in it. A requirement is not verified until all of that holds. Tests run in the dev environment: what only staging or production can check goes on the criterion as one line for you (`lastro req elsewhere`), and `lastro req work` suggests the tests a requirement still needs, one line each.
 - **Agnostic.** Claude Code first, with a CLI and an MCP server for any agent, on any stack whose tests write JUnit and whose linters write SARIF.
 
 ## The dashboard
@@ -59,7 +59,7 @@ flowchart LR
 | ![A run with its stages per condition and the failing test](docs/screenshots/run.png) | ![Diagrams: QA flow, traceability, module map and lifecycle](docs/screenshots/diagrams.png) |
 | **Runs:** stages per condition, test results, SARIF findings, output and the comparison with the previous run | **Diagrams:** QA flows per type, traceability from source to test, module map and lifecycle, generated from the data |
 | ![Visual editor of the QA flows](docs/screenshots/flow-editor.png) | ![Agent sessions with refused actions and held stops](docs/screenshots/agents.png) |
-| **Settings:** automatic or review mode, the test rules (red first, the requester's numbers, coverage), test levels per type, visual editor of QA flows, conditions, commands and gate; access tokens; members | **Agents:** what each agent did in each session, refused actions and stops held by the gate |
+| **Settings:** the test rules (red first, the requester's numbers, coverage), test levels per type, visual editor of QA flows, conditions, commands and gate; access tokens; members | **Agents:** what each agent did in each session, refused actions and stops held by the gate |
 
 Also: a How it works page and plain-language help on every term, sources with versions and anchored passages, packages, decisions and questions, bugs with triage and billing, glossary, invariants and layout contract, an append-only audit log, light and dark themes, English and Portuguese.
 
@@ -72,7 +72,7 @@ Also: a How it works page and plain-language help on every term, sources with ve
 | Level | How |
 |---|---|
 | Guidance | The project context (active requirements, criteria, glossary, invariants, decisions, open questions) goes back to the agent at the start of every session and after every compaction |
-| Control | Claude Code hooks: the agent can't end its turn while it can fix a red gate, can't edit a locked test or the `.lastro/` export, can't run human commands |
+| Control | Claude Code hooks: the agent can't end its turn while it can fix a red gate, can't edit a locked test or the `.lastro/` export |
 | External blocking | `lastro gate` in a `pre-push` hook and as a required check in CI (GitHub Action included) |
 
 ## Quick start
@@ -116,11 +116,11 @@ The plugin uses the machine's `lastro login`. It adds the hooks, the `lastro` MC
 
 **One login per machine.** `lastro login` opens the dashboard in your browser, shows a code to compare with the terminal and asks you to **Authorize**. The machine gets an agent token for every project of the workspace, kept in `~/.config/lastro/credentials.json`, outside any repository. Each repository says which project it is (`server.project` in `.lastro/lastro.yml`, written by `lastro init`), so the same login works in every repository and nothing is switched between them.
 
-**Why a token, even on localhost.** The token tells Lastro who is calling: you in the dashboard, or the agent through the CLI and Claude Code. The agent's token registers requirements, runs tests and sends results; Lastro refuses it what is a person's (approving, accepting, unlocking, answering), which you do in the dashboard. That is what keeps an agent from approving its own work, on localhost as on a server.
+**Why a token, even on localhost.** The token tells Lastro who is calling: you in the dashboard, or the agent through the CLI and Claude Code. Every action is recorded under the token that did it, so the audit shows what the agent did by itself and what you did. Creating tokens, managing members and authorizing a login stay with you, signed in to the browser: an agent can't hand itself new credentials, on localhost as on a server.
 
-**The AI sets the project up.** Say "let's use Lastro" in Claude Code: the plugin's `/lastro:start` runs `lastro init`, which creates the project on the server when it does not exist (always with the strict test rules), links the folder and writes `.lastro/`, then brings your documents in as sources. The agent also sets up the QA commands and flows and may tighten the rules; loosening one (red first, the requester's numbers, coverage, a test level, a flow stage, a condition) is refused to it and stays yours, in the dashboard.
+**The AI sets the project up.** Say "let's use Lastro" in Claude Code: the plugin's `/lastro:start` runs `lastro init`, which creates the project on the server when it does not exist (always with the strict test rules), links the folder and writes `.lastro/`, then brings your documents in as sources. The agent also sets up the QA commands and flows; every change to the rules, tightening or loosening, is recorded in the audit with who made it.
 
-**Tokens by hand** are for what has no browser. In **Workspace settings › Access tokens**: a token for every project, for CI (`LASTRO_URL` and `LASTRO_TOKEN` as secrets) or `lastro login --token` on a server. In a project's **Settings › Access tokens**: a token that works only in that project; the CLI keeps it for that project and uses it in that project's folder. A person's token acts as you in the terminal, only to run the person's commands there. Revoke any token in the same places.
+**Tokens by hand** are for what has no browser. In **Workspace settings › Access tokens**: a token for every project, for CI (`LASTRO_URL` and `LASTRO_TOKEN` as secrets) or `lastro login --token` on a server. In a project's **Settings › Access tokens**: a token that works only in that project; the CLI keeps it for that project and uses it in that project's folder. A person's token acts as you in the terminal. Revoke any token in the same places.
 
 ## Development
 

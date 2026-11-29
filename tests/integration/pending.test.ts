@@ -34,7 +34,9 @@ describe("pending list (REQ-7V6KE)", () => {
 
   it("puts a requirement with a blocking open question under open_question, with the question code", async () => {
     const { project, actor, source } = await projectWithSource();
-    const req = await requirementsService.create(project.id, actor, discountRequirement(source.code));
+    const input = discountRequirement(source.code);
+    // Still without tests, so the question holds it before it is approved.
+    const req = await requirementsService.create(project.id, actor, { ...input, criteria: input.criteria.map((c) => ({ ...c, tests: [] })) });
     const q = await questionsService.ask(project.id, agent, { text: "Does it show on the e-mail?", blocks: true, askedTo: "client", requirements: [req.code] });
     const [item] = await pendingList(project.id);
     expect(item).toMatchObject({ reason: "open_question", details: [q.code] });

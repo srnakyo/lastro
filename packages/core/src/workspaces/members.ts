@@ -1,12 +1,12 @@
 import type { Actor } from "@lastro/shared";
 import { db, transaction } from "../db";
 import { LastroError } from "../errors";
-import { requireHuman } from "../scope/actor";
+import { requirePerson } from "../scope/actor";
 
 type Role = "owner" | "admin" | "member";
 
 async function requireManager(workspaceId: string, actor: Actor) {
-  requireHuman(actor, "managing members");
+  requirePerson(actor, "managing members");
   const m = await db().membership.findUnique({ where: { workspaceId_userId: { workspaceId, userId: actor.id ?? "" } } });
   if (!m || m.role === "member") throw new LastroError("FORBIDDEN", "only owners and admins manage members");
   return m;

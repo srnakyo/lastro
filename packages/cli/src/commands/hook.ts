@@ -47,6 +47,6 @@ export function hookCommands(program: Command) {
     .action(async () => {
       const root = findRoot();
       const result = await runGate(new LastroClient(), root, linkedProject(root));
-      for (const [code, g] of Object.entries(result.requirements)) console.log(`${g.pass ? "✓" : "✗"} ${code} ${g.status ?? ""} ${[...g.agentCanFix, ...g.needsPerson].join("; ")}`.trimEnd());
+      for (const [code, g] of Object.entries(result.requirements)) console.log(`${g.pass ? "✓" : "✗"} ${code} ${g.status ?? ""} ${[...g.agentCanFix, ...(g.askDev ?? [])].join("; ")}`.trimEnd());
     });
 }

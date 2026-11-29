@@ -5,7 +5,6 @@ export type BlockerKind =
   | "missing_source"
   | "invalid_quote"
   | "open_question"
-  | "source_not_final"
   | "unconfirmed_transcript"
   | "criterion_without_test"
   | "missing_test_level"
@@ -32,7 +31,10 @@ export interface Hallmark {
 
 export type ActorType = "user" | "agent" | "system";
 
-/** Who performs an operation. Human-only operations refuse agent actors. */
+/**
+ * Who performs an operation. An agent and a person do the same work, and the audit records which one did it;
+ * only account security (tokens, members, authorizing a CLI login) stays with a person signed in.
+ */
 export interface Actor {
   type: ActorType;
   id: string | null;

@@ -1,8 +1,9 @@
 /**
- * Recreates, in the dev workspace: "e2e-demo" (review mode, a known source, requirements and a question),
- * "e2e-auto" (automatic mode, a requirement still missing its end-to-end test) and "shop-demo" (with runs).
+ * Recreates, in the dev workspace: "e2e-demo" (a known source; a requirement waiting for its tests, one held by
+ * a question, one unlocked and ready to approve again), "e2e-auto" (a requirement still missing its end-to-end
+ * test) and "shop-demo" (with runs).
  */
-import { markdownPassages, projectsService, questionsService, requirementsService, sourcesService, workspacesService } from "@lastro/core";
+import { criteriaService, markdownPassages, projectsService, questionsService, requirementsService, sourcesService, workspacesService } from "@lastro/core";
 import { database } from "@lastro/database";
 import { projectConfigSchema } from "@lastro/shared";
 import { seedShop } from "./demo/seed-shop";
@@ -19,7 +20,7 @@ await database().project.deleteMany({ where: { workspaceId: workspace.id, key: "
 const project = await projectsService.create(workspace.id, actor, {
   key: "e2e-demo",
   name: "E2E demo",
-  config: projectConfigSchema.parse({ project: "e2e-demo", autonomy: "review", approval: { require_final_source: true }, types: { calculation: { required: ["data_source"] } } }),
+  config: projectConfigSchema.parse({ project: "e2e-demo", types: { calculation: { required: ["data_source"] } } }),
 });
 const source = await sourcesService.create(project.id, actor, {
   kind: "text", title: "brief.md", from: "client", hash: "sha256:e2e-brief", final: false, machineTranscript: false,
@@ -30,15 +31,20 @@ const base = {
   citations: [{ source: source.code, anchor: "@brief.md#volume-discount", quote: "The volume discount has to show on the invoice, including the annual plan." }],
   criteria: [{ code: "AC-1", text: "Given 60 seats, then the invoice shows an 8% discount line.", tests: ["tests/unit/invoice.test.ts::shows the 8% line for 60 seats"] }],
 };
-await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E01", title: "Volume discount on the invoice" });
-await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E02", title: "Discount on the annual plan" });
+// Waits for its tests: nothing else holds it.
+await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E01", title: "Volume discount on the invoice", criteria: base.criteria.map((c) => ({ ...c, tests: [] })) });
+// Held by a blocking question before it has its tests; once answered and tested, Lastro approves it.
+await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E02", title: "Discount on the annual plan", criteria: base.criteria.map((c) => ({ ...c, tests: [] })) });
 await questionsService.ask(project.id, actor, { code: "Q-E2E01", text: "Does the discount show on the billing e-mail?", blocks: true, askedTo: "client", requirements: ["REQ-E2E02"] });
+// Approved by itself, then unlocked: it waits in specified to be approved again, from the dashboard or the CLI.
+await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E03", title: "Discount line on the PDF" });
+await criteriaService.unlock(project.id, actor, "REQ-E2E03");
 await seedAuto();
 await seedShop(workspace.id, actor);
 console.log(`e2e projects ready: ${source.code}, shop-demo`);
 process.exit(0);
 
-/** An automatic project whose only requirement has a unit test but still needs the end-to-end one its type asks for. */
+/** A project whose only requirement has a unit test but still needs the end-to-end one its type asks for. */
 async function seedAuto() {
   if (!workspace) return;
   await database().requirement.deleteMany({ where: { project: { workspaceId: workspace.id, key: "e2e-auto" } } });
@@ -46,7 +52,7 @@ async function seedAuto() {
   const auto = await projectsService.create(workspace.id, actor, {
     key: "e2e-auto",
     name: "E2E automatic",
-    config: projectConfigSchema.parse({ project: "e2e-auto", autonomy: "auto", types: { calculation: { required: ["data_source"], tests: { levels: ["unit", "e2e"] } } } }),
+    config: projectConfigSchema.parse({ project: "e2e-auto", types: { calculation: { required: ["data_source"], tests: { levels: ["unit", "e2e"] } } } }),
   });
   const brief = await sourcesService.create(auto.id, actor, {
     kind: "text", title: "brief.md", from: "client", hash: "sha256:e2e-auto-brief", final: false, machineTranscript: false,

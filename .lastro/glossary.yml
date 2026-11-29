@@ -1,6 +1,8 @@
 terms:
   - term: anchor
     means: the stable position of a quote inside a source (paragraph, page, message id, timestamp)
+  - term: ask the dev
+    means: "the only thing that waits for the developer: a blocking question about what is out of scope or ambiguous. Approving, unlocking, answering, confirming and signing the agent does itself"
   - term: atomic requirement
     means: one verifiable behavior, with its own acceptance criteria
   - term: condition
@@ -11,8 +13,6 @@ terms:
     means: the deterministic .lastro/ snapshot that `lastro export` writes into the repository and `lastro import` loads back into the server
   - term: gate
     means: the evaluation that moves a requirement from building to verified
-  - term: human command
-    means: "an action only a person may take: approve, accept, unlock, drop, confirm or overturn a decision, record an answer, triage an incident, mark a source final, sign a manual stage"
   - term: lastro
     means: "the backing of an item: cited origin, acceptance criteria from the requester, and evidence on the current commit"
   - term: package
@@ -25,12 +25,12 @@ invariants:
   - id: INV-1
     text: The gate only accepts evidence from runs executed by Lastro itself.
   - id: INV-2
-    text: No MCP tool approves, accepts, unlocks or signs a manual stage.
+    text: Every MCP tool call is recorded as an agent event, with its arguments.
   - id: INV-3
     text: The CLI talks only to the configured Lastro server, never to the database; the server talks only to its Postgres, its artifact storage and the integrations the workspace configured.
   - id: INV-4
     text: Every file under .lastro/ that Lastro writes validates against the published JSON Schema.
   - id: INV-5
-    text: Human-only operations are refused by the core services when the actor is an agent, whatever the entry point (dashboard, API, CLI or MCP).
+    text: Only account security (tokens, members, CLI logins) refuses an agent's token; every operation of the work is in the audit with who did it, whatever the entry point.
   - id: INV-6
     text: "AuditEvent is append-only: a Postgres trigger refuses updates and deletes."

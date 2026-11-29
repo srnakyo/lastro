@@ -11,7 +11,7 @@ packages/
   database/      esquema Prisma, migrações versionadas, cliente do Postgres, trigger da auditoria
   shared/        contratos zod usados pela API, pela CLI, pelo MCP e pela exportação
   core/          serviços de domínio, uma pasta por domínio, toda operação com o projeto:
-                 estados, gate, travas, citações, ações humanas, exportação e importação
+                 estados, gate, travas, citações, quem fez o quê, exportação e importação
   cli/           o comando `lastro`, no npm; fala com a API por token, nunca com o banco
   runner/        execução dos comandos por condição, leitura de JUnit e SARIF, montagem e envio da evidência
   intake/        extratores de fonte: DOCX com imagens na ordem, PDF, conversas exportadas,
@@ -75,7 +75,7 @@ Só o `core` fala com o `database`, e só o `web` chama o `core`. O painel, a CL
 4. **Sem LLM dentro.** Custo zero, sem chave de API e sem mandar dado de cliente para outro lugar. A inteligência vem do agente do desenvolvedor.
 5. **IDs aleatórios curtos.** Sem colisão entre branches. A numeração do cliente fica na âncora. No banco, a chave primária é um `uuid(7)`.
 6. **Evidência só de execução própria.** O gate nunca aceita resultado relatado pelo agente.
-7. **Comandos humanos fora do MCP e recusados no núcleo.** O que exige pessoa não tem ferramenta para o agente, e o serviço do núcleo recusa a ação quando o ator é um agente, sem depender dos hooks.
+7. **Nada no fluxo de trabalho espera uma pessoa.** O agente aprova, destrava, responde e confirma sozinho, e a auditoria registra quem fez cada ação. Só a segurança da conta (tokens, membros, autorizar um login) pede uma pessoa logada. O único ponto que espera o desenvolvedor é uma pergunta que trava, sobre o que fugiu do escopo ou é ambíguo.
 8. **Auditoria só de inclusão.** Toda mudança gera um `AuditEvent`, e um trigger no Postgres impede alterar ou apagar esse registro.
 9. **Integrações como adaptadores.** O núcleo não conhece Claude, GitHub nem Playwright.
 10. **TypeScript 6 no repositório inteiro.** O typescript-eslint ainda não suporta o TypeScript 7.
@@ -87,10 +87,11 @@ Só o `core` fala com o `database`, e só o `web` chama o `core`. O painel, a CL
   - cada workspace só vê os próprios projetos, e todo serviço do núcleo recebe o projeto;
   - os tokens de API e MCP têm escopo de projeto e ficam guardados como hash SHA-256, com um prefixo visível para reconhecer; o valor aparece uma vez só, na criação;
   - a URL do banco e o token ficam em variáveis de ambiente, nunca no `lastro.yml`;
-  - toda mudança gera um evento de auditoria que não se altera nem se apaga.
+  - toda mudança gera um evento de auditoria que não se altera nem se apaga;
+  - criar e revogar tokens, gerenciar membros e autorizar um `lastro login` pedem uma pessoa logada no navegador.
 - **CLI:**
   - fala só com o servidor configurado, nunca com o banco;
-  - o token da pessoa fica na máquina, fora do repositório.
+  - o token da máquina fica nela, fora do repositório.
 - **Fontes e segredos:**
   - os binários das fontes ficam no servidor e fora do git por padrão, e o que vai para a exportação é configurável;
   - o Lastro nunca lê nem grava segredo do projeto. Os comandos recebem o ambiente do projeto como ele já é.

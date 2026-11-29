@@ -1,7 +1,7 @@
 export interface GateState {
   pass: boolean;
   agentCanFix: string[];
-  needsPerson: string[];
+  askDev: string[];
   status?: string;
 }
 
@@ -59,7 +59,7 @@ export function stopDecision(gates: Record<string, GateState>, blocksSoFar: numb
       `Lastro gate is red for ${fixable.length} requirement${fixable.length === 1 ? "" : "s"} you are building:`,
       ...gateSummary(fixable),
       `These come from the last verify of each requirement; "not run" means its code changed since (a commit, a shared file). Refresh them all in one run: ${refresh(fixable.map(([code]) => code))}`,
-      "If you cannot go on (waiting, missing information, needs a person), call the MCP tool lastro_pause with the reason, or ask with lastro_ask.",
+      "Nothing here waits for the dev: approve, unlock, sign or answer yourself. Only what is out of scope or ambiguous goes to the dev, with lastro_ask; to stop for another reason, call the MCP tool lastro_pause with it.",
     ].join("\n"),
   };
 }

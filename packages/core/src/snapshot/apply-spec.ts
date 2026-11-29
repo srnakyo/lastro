@@ -45,7 +45,7 @@ export async function applyRecords(projectId: string, actor: Actor, snapshot: Sn
     if (changed(plan.decisions, d.code, "new")) {
       await transaction(async (tx) => {
         const created = await createDecision(tx, await loadScope(tx, projectId), actor, { ...d, showToClient: d.showToClient, requirements: d.requirements });
-        // A snapshot keeps who decided; only a person's import may say a person did. The status starts proposed:
+        // A snapshot keeps who decided; only a person's import may say a person did (an agent's says it was the agent). The status starts proposed:
         // confirming or overturning is a human action of its own.
         await tx.decision.update({ where: { id: created.id }, data: { status: "proposed", decidedByAgent: actor.type === "user" ? d.decidedByAgent : true } });
       });

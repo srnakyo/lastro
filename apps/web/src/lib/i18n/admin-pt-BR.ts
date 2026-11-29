@@ -95,7 +95,6 @@ export const adminPtBR: Record<keyof typeof adminEn, string> = {
   "gate.blockStop": "Segurar a parada do agente enquanto ele pode corrigir o gate vermelho",
   "gate.stale": "A evidência vence quando os arquivos tocados mudam",
   "gate.maxBlocks": "Paradas seguradas em seguida, no máximo",
-  "gate.requireFinal": "Aprovar exige fonte final",
   "timeline.title": "Atividade, últimos 30 dias",
   "timeline.runsPassed": "Execuções aprovadas",
   "timeline.runsFailed": "Execuções reprovadas",
