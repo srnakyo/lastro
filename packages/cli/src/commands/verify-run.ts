@@ -23,12 +23,18 @@ export interface VerifyOutcome {
 
 const query = (code?: string) => (code ? `?code=${encodeURIComponent(code)}` : "");
 
-/** Runs the stages of the requirements on this machine and records the run on the server. */
-export async function runVerify(client: LastroClient, root: string, project: string, code: string | undefined, trigger: RunReport["trigger"]): Promise<VerifyOutcome> {
-  const plan = await client.get<Plan>(`/projects/${project}/verify-plan${query(code)}`);
+/**
+ * Runs the stages of the requirements on this machine and records the run on the server: one requirement, a
+ * batch of them (each stage runs once for all), or everything in building.
+ */
+export async function runVerify(client: LastroClient, root: string, project: string, codes: string | string[] | undefined, trigger: RunReport["trigger"]): Promise<VerifyOutcome> {
+  const wanted = (Array.isArray(codes) ? codes : codes ? [codes] : []).map((c) => c.toUpperCase());
+  const plan = await client.get<Plan>(`/projects/${project}/verify-plan${wanted.length === 1 ? query(wanted[0]) : ""}`);
   const config = projectConfigSchema.parse(plan.config);
-  const targets = plan.requirements.filter((r) => code || r.status !== "verified");
-  if (targets.length === 0) throw new Error(code ? `${code} not found` : "nothing in building: start a requirement first");
+  const targets = wanted.length ? plan.requirements.filter((r) => wanted.includes(r.code)) : plan.requirements.filter((r) => r.status !== "verified");
+  const missing = wanted.filter((c) => !targets.some((r) => r.code === c));
+  if (missing.length) throw new Error(`${missing.join(", ")} not found, or not building nor verified: start it first`);
+  if (targets.length === 0) throw new Error("nothing in building: start a requirement first");
   const report = await verify(root, config, targets, trigger);
   const saved = await client.post<{ runId: string; status: string; gates: Record<string, GateState> }>(`/projects/${project}/runs`, report);
   return { ...saved, report };

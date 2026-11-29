@@ -20,11 +20,12 @@ function gateMarkdown(result: { pass: boolean; requirements: Record<string, Gate
 export function verifyCommands(program: Command) {
   program
     .command("verify")
-    .description("run the QA flow of a requirement (or of everything in building) and record the evidence")
-    .argument("[code]")
-    .action(async (code?: string) => {
+    .description("run the QA flow of requirements (one, a batch, or everything in building) and record the evidence")
+    .argument("[codes...]", "requirements to verify together: each stage runs once for all of them")
+    .action(async (codes: string[]) => {
+      const code = codes.length ? codes : undefined;
       const root = findRoot();
-      signature(code ? `verify ${code}` : "verify");
+      signature(code ? `verify ${codes.join(" ")}` : "verify");
       // The Stop hook lets the agent wait for it instead of repeating a gate that is about to change.
       const state = new HookState(root);
       state.markVerifyRunning(true);

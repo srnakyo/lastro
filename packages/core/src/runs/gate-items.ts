@@ -48,6 +48,6 @@ export function gateText(item: GateItem): string {
     case "blocker":
       return `${item.blocker}${item.detail ? ` ${item.detail}` : ""}`;
     case "never_red":
-      return `${item.test} never failed on a Lastro run: write the test before the code, see it fail, then make it pass`;
+      return `${item.test} never failed on a Lastro run: write the test before the code and see it fail; for code written before the test, \`lastro req prove <requirement>\` runs it without that code`;
   }
 }
