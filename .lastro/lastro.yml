@@ -24,6 +24,7 @@ tests:
     - packages/cli/src/confirm.ts
     - packages/database/prisma.config.ts
   strict: true
+  slow_seconds: 30
 approval:
   spec:
     - dev

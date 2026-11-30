@@ -5,13 +5,20 @@ import { HookState } from "../hooks/state";
 import { signature } from "../output";
 import { offlineGate } from "./gate-ci";
 import { failedTests, retryAlone } from "./verify-report";
-import { runGate, runVerify, triggerFromEnv, type GateState } from "./verify-run";
+import { runGate, runVerify, triggerFromEnv, type GateState, type VerifyOutcome } from "./verify-run";
 
 function printGate(code: string, gate: GateState) {
   console.log(`${gate.pass ? "✓" : "✗"} ${code}${gate.status ? ` (${gate.status})` : ""}`);
   for (const item of gate.agentCanFix) console.log(`    fix: ${item}`);
   for (const item of gate.askDev ?? []) console.log(`    ask the dev: ${item}`);
   for (const item of gate.advice ?? []) console.log(`    suggestion (holds nothing): ${item}`);
+}
+
+/** What the run left out to stay fast, and the test commands that still run more than they should. */
+function printSpeedNotes(outcome: VerifyOutcome) {
+  if (outcome.unchanged.length) console.log(`= not run again, unchanged since they last passed: ${outcome.unchanged.join(", ")} (--force runs them)`);
+  if (outcome.leftOut.length) console.log(`= ${outcome.leftOut.length} slow test${outcome.leftOut.length === 1 ? "" : "s"} left out, their last pass stands (--slow runs them): ${outcome.leftOut.slice(0, 5).map((t) => `${t.ref} ${t.seconds} s`).join("; ")}${outcome.leftOut.length > 5 ? "; …" : ""}`);
+  for (const w of outcome.warnings) console.log(`! ${w}`);
 }
 
 function gateMarkdown(result: { pass: boolean; requirements: Record<string, GateState> }): string {
@@ -25,7 +32,10 @@ export function verifyCommands(program: Command) {
     .description("run the QA flow of requirements (one, a batch, or everything in building) and record the evidence")
     .argument("[codes...]", "requirements to verify together: each stage runs once for all of them")
     .option("--no-retry", "do not verify again, one at a time, what failed in a batch")
-    .action(async (codes: string[], o: { retry: boolean }) => {
+    .option("--slow", "run the slow tests too (tests.slow_seconds); CI always does")
+    .option("--force", "run requirements again even when nothing they are bound to changed since they last passed")
+    .option("--coverage", "measure coverage (tests.strict and CI always do)")
+    .action(async (codes: string[], o: { retry: boolean; slow?: boolean; force?: boolean; coverage?: boolean }) => {
       const code = codes.length ? codes : undefined;
       const root = findRoot();
       signature(code ? `verify ${codes.join(" ")}` : "verify");
@@ -34,12 +44,13 @@ export function verifyCommands(program: Command) {
       state.markVerifyRunning(true);
       const client = new LastroClient();
       const project = linkedProject(root);
-      const outcome = await runVerify(client, root, project, code, triggerFromEnv()).finally(() => state.markVerifyRunning(false));
+      const outcome = await runVerify(client, root, project, code, triggerFromEnv(), { slow: o.slow, force: o.force, coverage: o.coverage }).finally(() => state.markVerifyRunning(false));
       for (const s of outcome.report.stages) console.log(`  ${s.status === "passed" ? "✓" : "✗"} ${s.requirement} ${s.stage}${s.condition ? ` · ${s.condition}` : ""} (${s.durationMs} ms)`);
       for (const line of failedTests(outcome.report)) console.log(line);
       for (const [c, gate] of Object.entries(outcome.gates)) printGate(c, gate);
+      printSpeedNotes(outcome);
       if (outcome.reopened?.length) console.log(`! a test of ${outcome.reopened.join(", ")} failed in this run: back to building, verify them again (lastro verify ${outcome.reopened.join(" ")})`);
-      console.log(`run ${outcome.runId}: ${outcome.status}`);
+      console.log(outcome.runId ? `run ${outcome.runId}: ${outcome.status}` : "nothing ran: every requirement asked is unchanged since it last passed");
       if (o.retry) {
         state.markVerifyRunning(true);
         await retryAlone(client, root, project, outcome, triggerFromEnv()).finally(() => state.markVerifyRunning(false));

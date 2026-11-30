@@ -83,6 +83,14 @@ The work is the application: what holds a requirement is a passing test per crit
 
 A batch verify that leaves requirements red verifies those again, one at a time: tests that share data (a dev database) can fail together and pass alone, and the agent does not chase that failure. The verify shows each failing test with its message, and `lastro run <id>` (or `lastro run latest`) shows the failures of any stored run.
 
+A verify has to be fast, or the process loses its point, so it runs as little as proves the requirements asked:
+
+- **Only their tests.** Each test command gets the requirements' tests (`{files}`, `{names}`, `{dirs}`); a test command that names none runs the whole suite, and the verify says so. A command that names only folders runs every test in them, and the verify says that too.
+- **Not the slow ones.** A test whose last pass took `tests.slow_seconds` or more (30 by default: load and soak tests) is left out and reported skipped, so its last pass stands. `lastro verify --slow`, `slow: true` on lastro_verify, and CI run them.
+- **Not again what did not change.** A verified requirement whose code, test files, tests and flow are the same as when it last passed on this machine is not run again (`--force` runs it). Passing again on changed code renews its evidence, so the next gate does not call it stale.
+- **Coverage only when it counts.** Commands get `LASTRO_COVERAGE=1` with `tests.strict`, in CI or with `--coverage`, and `0` otherwise; with `0` they skip instrumenting the code, and the quality stage leaves coverage out.
+- **One run at a time.** Calls of lastro_verify from an agent and its subagents that arrive together, or while one runs, go in one run: each stage once for all their requirements.
+
 A verify runs only the tests of its requirements. The coverage of the touched files counts what earlier runs on the same machine measured on each file whose content did not change since: a file shared with other requirements keeps what their tests ran on it, so nobody runs the whole suite to keep it covered. A file that changed is measured again. The memory is local (`.lastro/.out/coverage-memory.json`); CI, from a fresh checkout, measures everything again.
 
 ### `verified` → `previewed`

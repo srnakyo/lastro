@@ -22,6 +22,9 @@ async function settle(tx: Tx, scope: ProjectScope, requirement: { id: string; co
     await tx.evidence.create({ data: { requirementId: requirement.id, runId, treeHash: tree ?? "" } });
     await recordTransition(tx, scope, target, "verified", systemActor, `run ${runId}`);
   }
+  // Verified again on changed code: the evidence follows the code, or the next gate would call it stale and
+  // send it back to building for one more verify.
+  if (result.pass && requirement.status === "verified" && tree) await tx.evidence.create({ data: { requirementId: requirement.id, runId, treeHash: tree } });
   if (!result.pass && requirement.status === "verified") await recordTransition(tx, scope, target, "building", systemActor, "verification failed");
   return result;
 }

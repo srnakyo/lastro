@@ -1,0 +1,60 @@
+id: REQ-F4STV
+title: A verify runs as little as proves the requirements asked
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#testes-no-ambiente-de-dev"
+    quote: Um verify precisa ser rápido, senão o processo perde o sentido
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#testes-no-ambiente-de-dev"
+    quote: fica de fora e é registrado como pulado, então a última passagem dele continua valendo
+statement: |
+  A verify runs only the requirements' own tests and says which test command runs more (a whole suite, or whole folders). A test whose last pass took tests.slow_seconds or more is left out and reported skipped, so its last pass stands; --slow, slow: true and CI run it. A verified requirement whose code, test files, tests and flow did not change since it last passed on the machine is not run again (--force runs it), and passing again on changed code renews its evidence. Commands see LASTRO_COVERAGE=1 only with tests.strict, in CI or with --coverage. lastro_verify takes several requirements, and the calls of an agent and its subagents share one run.
+where: lastro verify, lastro_verify
+examples:
+  - given: a requirement whose load test took 45 s on its last pass, verified again after a code change
+    expect: only its fast test runs, the load test is reported skipped and the requirement stays verified
+acceptance:
+  - id: AC-1
+    text: Given a test command that names no test, when a verify runs it, then the verify says it runs every test of the project; a command that names the tests is not named.
+    tests:
+      - tests/integration/fast-verify.test.ts::says which test command runs every test of the project on each verify
+      - tests/unit/fast-runner.test.ts::names the test commands that run more than the requirement's tests
+    locked: sha256:4e66afb4e005c2d4967db980043a88398ab34088f73c574226ab5417a99443a2
+    locked_at: 2026-11-30T15:03:35.497Z
+  - id: AC-2
+    text: Given a test whose last pass took 45 s, when the requirement is verified again after a code change, then only its other tests run, the slow one is reported skipped, and the requirement stays verified.
+    tests:
+      - tests/integration/fast-verify.test.ts::runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change
+      - tests/unit/fast-runner.test.ts::does not run the command when every test it would run is slow, and still reports them
+      - tests/unit/fast-runner.test.ts::leaves the slow tests out of the command and reports them skipped, so their last pass stands
+    locked: sha256:c90c1da42179b46505a36492f61aa1af7a6e0de935011b36fef63fb55d9b7c50
+    locked_at: 2026-11-30T15:03:35.498Z
+  - id: AC-3
+    text: Given a verified requirement nothing changed under, when it is verified again, then nothing runs and the verify says it is unchanged since it last passed.
+    tests:
+      - tests/integration/fast-verify.test.ts::runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change
+    locked: sha256:561b11138d132b4bcac8fcb8adc222210426264723edf0fc527fb24d9fe0fbad
+    locked_at: 2026-11-30T15:03:35.498Z
+  - id: AC-4
+    text: Given tests.strict off and no --coverage, when a verify runs, then commands see LASTRO_COVERAGE=0 and the quality stage leaves coverage out.
+    tests:
+      - tests/unit/fast-runner.test.ts::checks no coverage when the run did not measure it
+    locked: sha256:61c410dbe58ccaf6a72fbad00fed6ad05bb7c1a5f871e8e7007b4380b8f96198
+    locked_at: 2026-11-30T15:03:35.499Z
+  - id: AC-5
+    text: Given three lastro_verify calls in the same burst and two while it runs, then they make two runs, and each call gets its own requirements back.
+    tests:
+      - tests/unit/verify-queue.test.ts::answers each call with its own requirements and names the others that ran with them
+      - tests/unit/verify-queue.test.ts::run once for every requirement asked in the same burst, then once more for those asked while it ran
+      - tests/unit/verify-queue.test.ts::runs everything in building when one call names nothing, and each call alone when the batch fails as a whole
+    locked: sha256:ab3b9332441984d9842e8d2125b0b76aa786dbd37613ac0f75e5270c50039665
+    locked_at: 2026-11-30T15:03:35.500Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/cli/src/mcp/verify-queue.ts
+  - packages/runner/src/selection.ts

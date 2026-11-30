@@ -42,7 +42,8 @@
         "red_first": false,
         "examples_in_tests": false,
         "coverage_exclude": [],
-        "strict": false
+        "strict": false,
+        "slow_seconds": 30
       },
       "type": "object",
       "properties": {
@@ -100,6 +101,11 @@
         "strict": {
           "default": false,
           "type": "boolean"
+        },
+        "slow_seconds": {
+          "default": 30,
+          "type": "number",
+          "minimum": 0
         }
       }
     },

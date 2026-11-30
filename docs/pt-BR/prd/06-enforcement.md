@@ -37,6 +37,8 @@ O texto fica curto de propósito. O contexto de verdade vem pelo MCP e pelo hook
 | **Fim de resposta** | Roda `lastro gate --session`. Se há requisito em `building` com mudanças sem verificação, ou se o agente pediu `lastro_submit` e o gate está vermelho, bloqueia o fim e devolve o que falta. Não bloqueia enquanto um verify roda, quando o agente abriu uma pergunta para o desenvolvedor ou quando registrou uma pausa com motivo. Tem limite de bloqueios seguidos, para não prender o agente em laço |
 | **Depois de ferramenta** | Registra no histórico quais arquivos o agente mexeu, para preencher `touches` e detectar mudança fora do alcance declarado |
 
+Os arquivos mexidos vão para o requisito que aquele agente declarou (`lastro req work`, `lastro req start` ou `lastro_start`). Cada subagente tem o seu, então a edição de um subagente no front não cai no requisito de backend que outro agente começou. Um comando de shell conta só os arquivos que ele mudou e cita, não o que outro agente mudou na mesma pasta enquanto ele rodava. Quando nada diz de qual requisito é a mudança, ela não vai para nenhum.
+
 ### Por que o agente não consegue "dizer que passou"
 
 - O gate só aceita evidência que o próprio Lastro gerou, rodando o comando e lendo o JUnit ou o SARIF.

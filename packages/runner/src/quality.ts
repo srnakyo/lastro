@@ -9,9 +9,10 @@ export { exampleNumbers, examplesFindings, hasNumber } from "./quality/examples"
 export type { QualityTarget } from "./quality/target";
 
 /** The test-quality stage of one requirement: the examples in its tests and the coverage of what it touches. */
-export function qualityStage(cwd: string, config: ProjectConfig, target: QualityTarget, report: FileCoverage[] | null) {
+export function qualityStage(cwd: string, config: ProjectConfig, target: QualityTarget, report: FileCoverage[] | null, measured = true) {
   const started = Date.now();
-  const found = [...(config.tests.examples_in_tests ? examplesFindings(cwd, target) : []), ...coverageFindings(config, target, report)];
+  // Coverage not measured in this run (tests.strict off, outside CI): nothing to say about it.
+  const found = [...(config.tests.examples_in_tests ? examplesFindings(cwd, target) : []), ...(measured ? coverageFindings(config, target, report) : [])];
   // Not strict: what is missing is a suggestion (a warning), and the stage passes.
   const findings = config.tests.strict ? found : found.map((f) => ({ ...f, level: "warning" as const }));
   const failed = config.tests.strict && findings.length > 0;
@@ -22,7 +23,7 @@ export function qualityStage(cwd: string, config: ProjectConfig, target: Quality
     exitCode: null,
     status: failed ? ("failed" as const) : ("passed" as const),
     durationMs: Date.now() - started,
-    output: findings.length ? findings.map((f) => `${config.tests.strict ? "" : "suggestion: "}${f.file ? `${f.file}: ` : ""}${f.message}`).join("\n") : "examples and coverage as the type asks",
+    output: findings.length ? findings.map((f) => `${config.tests.strict ? "" : "suggestion: "}${f.file ? `${f.file}: ` : ""}${f.message}`).join("\n") : measured ? "examples and coverage as the type asks" : "examples as the type asks; coverage is measured in CI or with --coverage",
     env: {},
     results: [],
     findings,

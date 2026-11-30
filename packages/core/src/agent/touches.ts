@@ -12,16 +12,17 @@ type Building = { id: string; code: string; touches: string[]; branch: string | 
 const BRANCH_CODE = /REQ-?([0-9A-Z]{5})(?![0-9A-Za-z])/i;
 
 /**
- * Which requirements the changed files are for: the one the agent named (`lastro req work`), else those started
- * on this branch, else the one the branch is named after, else the only one in building. When several are in
+ * Which requirement the changed files are for: the one the agent named (`lastro req work`), else the only one
+ * started on this branch, else the one the branch is named after, else the only one in building. When several are in
  * building and nothing tells, none: guessing put other requirements' files in their coverage. The gate then
  * asks for the files with `lastro req touches --set`.
  */
 function targetsOf(building: Building[], branch: string | null, requirement: string | null): Building[] {
   const named = requirement ? building.filter((r) => r.code === requirement) : [];
   if (named.length) return named;
+  // Several started on the same branch (parallel agents) tell nothing about which one a file is for.
   const started = branch ? building.filter((r) => r.branch === branch) : [];
-  if (started.length) return started;
+  if (started.length === 1) return started;
   const code = branch ? BRANCH_CODE.exec(branch)?.[1]?.toUpperCase() : undefined;
   const byName = code ? building.filter((r) => r.code === `REQ-${code}`) : [];
   if (byName.length) return byName;

@@ -37,6 +37,8 @@ The text is short on purpose. The real context comes through the MCP and the ses
 | **End of response** | Runs `lastro gate --session`. If a requirement in `building` has unverified changes, or if the agent called `lastro_submit` and the gate is red, it blocks the stop and returns what is missing. It doesn't block while a verify is running, when the agent opened a question for the developer, or when it recorded a pause with a reason. It has a limit on consecutive blocks, so the agent doesn't get stuck in a loop |
 | **After tool** | Records in the history which files the agent touched, to fill in `touches` and to detect changes outside the declared reach |
 
+The touched files go to the requirement that agent declared (`lastro req work`, `lastro req start` or `lastro_start`). Each subagent has its own, so a subagent's edit in the front does not land in the backend requirement another agent started. A shell command counts only the files it changed and names, not what another agent changed in the same folder while it ran. When nothing tells which requirement a change is for, it goes to none.
+
 ### Why the agent can't "say it passed"
 
 - The gate only accepts evidence that Lastro itself generated, by running the command and reading the JUnit or SARIF output.

@@ -20,36 +20,39 @@ export class HookState {
     writeFileSync(this.file(`stop-blocks-${session.replace(/[^\w-]/g, "")}.json`), JSON.stringify({ count }));
   }
 
-  /** The commit the session started at: the touched files are counted from it. */
-  base(session: string): string | null {
-    const f = this.file(`base-${session.replace(/[^\w-]/g, "")}.json`);
-    return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as { commit: string | null }).commit : null;
+  /**
+   * The requirement an agent works on: the one it declared (`lastro req start|work`, lastro_start), seen by the
+   * hooks. A subagent has its own, so its edits do not go to what another agent started; the main agent falls
+   * back to the one `lastro req start|work` last recorded for the repository.
+   */
+  current(agent: string | null = null): string | null {
+    const own = this.file(`current-agent-${(agent ?? "main").replace(/[^\w-]/g, "")}.json`);
+    if (existsSync(own)) return (JSON.parse(readFileSync(own, "utf8")) as { code: string }).code;
+    const shared = this.file("current.json");
+    return !agent && existsSync(shared) ? (JSON.parse(readFileSync(shared, "utf8")) as { code: string }).code : null;
   }
 
-  /** Keeps the first commit of a session: resuming or compacting does not move it. */
-  keepBase(session: string, commit: string | null) {
-    const f = this.file(`base-${session.replace(/[^\w-]/g, "")}.json`);
-    if (!existsSync(f)) writeFileSync(f, JSON.stringify({ commit }));
-  }
-
-  /** The requirement being worked on (`lastro req start` or `lastro req work`): changed files count for it. */
-  current(): string | null {
-    const f = this.file("current.json");
-    return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as { code: string }).code : null;
-  }
-
+  /** Recorded by `lastro req start|work` for the repository. */
   setCurrent(code: string) {
     writeFileSync(this.file("current.json"), JSON.stringify({ code, at: new Date().toISOString() }));
   }
 
-  /** The content fingerprint of each file the session already counted, so each turn counts only what it changed. */
-  seen(session: string): Record<string, string> {
-    const f = this.file(`seen-${session.replace(/[^\w-]/g, "")}.json`);
-    return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as Record<string, string>) : {};
+  /** Recorded by the hooks when an agent (null: the main one) declares what it works on. */
+  setCurrentFor(agent: string | null, code: string) {
+    writeFileSync(this.file(`current-agent-${(agent ?? "main").replace(/[^\w-]/g, "")}.json`), JSON.stringify({ code, at: new Date().toISOString() }));
   }
 
-  setSeen(session: string, seen: Record<string, string>) {
-    writeFileSync(this.file(`seen-${session.replace(/[^\w-]/g, "")}.json`), JSON.stringify(seen));
+  /** The changed files' content before a shell command, to tell afterwards what it changed. */
+  keepSnapshot(call: string, files: Record<string, string>) {
+    writeFileSync(this.file(`bash-${call.replace(/[^\w-]/g, "")}.json`), JSON.stringify(files));
+  }
+
+  takeSnapshot(call: string): Record<string, string> | null {
+    const f = this.file(`bash-${call.replace(/[^\w-]/g, "")}.json`);
+    if (!existsSync(f)) return null;
+    const files = JSON.parse(readFileSync(f, "utf8")) as Record<string, string>;
+    rmSync(f, { force: true });
+    return files;
   }
 
   /** A pause recorded in the last 30 minutes: it holds for that whole window, not for one turn. */

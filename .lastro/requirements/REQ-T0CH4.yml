@@ -1,0 +1,45 @@
+id: REQ-T0CH4
+title: Touched files go to the requirement the agent that changed them declared
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@06-enforcement.md#nível-2-controle-no-claude-code"
+    quote: Cada subagente tem o seu, então a edição de um subagente no front não cai no requisito de backend que outro agente começou
+  - ref: SRC-P4RD7
+    anchor: "@06-enforcement.md#nível-2-controle-no-claude-code"
+    quote: Um comando de shell conta só os arquivos que ele mudou e cita
+statement: |
+  The hooks keep the requirement each agent declared (lastro req work, lastro req start, lastro_start), the main agent and each subagent apart, and send its edits there. A shell command counts the files it changed while it ran and names, not what another agent changed meanwhile. When several requirements started on the same branch and nothing names one, a change goes to none.
+where: Claude Code hooks, POST /projects/:key/touches
+examples:
+  - given: a subagent editing front/src/main.tsx while another agent works on a backend requirement
+    expect: main.tsx is not added to the backend requirement
+acceptance:
+  - id: AC-1
+    text: Given a shell command that rewrites one file and deletes another while another agent edits a third, then only the two files it named count.
+    tests:
+      - tests/unit/changed-files.test.ts::are those it names whose content changed while it ran, not what another agent changed meanwhile
+      - tests/unit/changed-files.test.ts::finds a file by its path from the repository, from the command's folder, absolute, or a tail of it
+    locked: sha256:804c4241afe901d1a0ce6e0b86d4e0abf423eb503f12c4498cb98c06428885dc
+    locked_at: 2026-11-30T15:03:35.933Z
+  - id: AC-2
+    text: Given a subagent that declared one requirement and the main agent another, then each keeps its own and a declaration by one does not move the other's.
+    tests:
+      - "tests/unit/changed-files.test.ts::is kept per agent: a subagent's does not move another's, and the main agent falls back to the repository's"
+      - tests/unit/changed-files.test.ts::is the one it declared, by the CLI or lastro_start, and nothing else
+    locked: sha256:ba7169ad048fd66f2381858951e05b695c7df01e8bf411f1b10d5dc4aa1e2a4f
+    locked_at: 2026-11-30T15:03:35.934Z
+  - id: AC-3
+    text: Given two requirements started on the same branch and no requirement named, when a file is touched, then it goes to neither.
+    tests:
+      - tests/integration/agent-unblocked.test.ts::go only to the requirement the agent names, and to none when several are in building and nothing tells
+    locked: sha256:7e397340e22c6704eccf797d63ccd0c7ef90a98c3056c78f1807786ddb5ee98a
+    locked_at: 2026-11-30T15:03:35.934Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/cli/src/hooks/changed-files.ts
+  - packages/cli/src/hooks/declared.ts
