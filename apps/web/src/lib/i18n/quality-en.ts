@@ -80,6 +80,8 @@ export const qualityEn = {
   "diagrams.system.empty": "The agent has not drawn the system yet",
   "diagrams.system.empty.body": "It draws the architecture, the main flows and the data model in Mermaid and keeps them current as the system changes. Ask it, or it does it on its own: the command is in its context.",
   "diagrams.system.updated": "updated {when}",
+  "diagrams.system.fit": "Fit to width",
+  "diagrams.system.real": "Real size",
   "diagrams.quality": "Tests and quality",
   "diagrams.quality.lead": "How each requirement is proven: the checks it goes through, the path from the request to the tests, and where every requirement stands.",
   "diagrams.flow": "QA flow per type",

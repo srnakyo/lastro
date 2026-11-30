@@ -82,6 +82,8 @@ export const qualityPtBR: Record<keyof typeof qualityEn, string> = {
   "diagrams.system.empty": "O agente ainda não desenhou o sistema",
   "diagrams.system.empty.body": "Ele desenha em Mermaid a arquitetura, os fluxos principais e o modelo de dados, e mantém atualizado conforme o sistema muda. Peça a ele, ou ele faz sozinho: o comando está no contexto dele.",
   "diagrams.system.updated": "atualizado em {when}",
+  "diagrams.system.fit": "Ajustar à largura",
+  "diagrams.system.real": "Tamanho real",
   "diagrams.quality": "Testes e qualidade",
   "diagrams.quality.lead": "Como cada requisito é provado: as conferências por que passa, o caminho do pedido até o teste, e onde cada requisito está.",
   "diagrams.flow": "Fluxo de QA por tipo",
