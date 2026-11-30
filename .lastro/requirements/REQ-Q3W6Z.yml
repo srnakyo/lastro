@@ -26,9 +26,10 @@ acceptance:
     text: Given a test referenced by no criterion, then the Tests page flags it as orphan.
     tests:
       - tests/e2e/quality.spec.ts::the test catalog shows flaky and orphan tests and the criteria without a test
+      - tests/integration/linked-tests.test.ts::leaves out a test no criterion links, and one taken out of its requirement, red or not
       - tests/integration/runs.test.ts::builds the test catalog with flaky and orphan tests and compares a run with the previous one
-    locked: sha256:671331f03ca7b7f39fb030808236d1bcb5b5320f606d944886cbe5003b6956fe
-    locked_at: 2026-11-27T04:23:38.348Z
+    locked: sha256:ba43baebf3ba6afbbf53552d0449792a9caa3afbb7e00ef0b653a1f423903824
+    locked_at: 2026-11-30T14:17:19.185Z
 decisions:
   - DEC-ADZDA
 questions: []

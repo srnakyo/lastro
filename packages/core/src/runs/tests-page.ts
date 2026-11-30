@@ -1,59 +1,14 @@
 import { db } from "../db";
+import { HISTORY, testSummaries, type TestSummary as Summary } from "./test-summaries";
 
 export const TEST_FILTERS = ["all", "passing", "failing", "flaky", "orphan"] as const;
 export type TestFilter = (typeof TEST_FILTERS)[number];
 
-/** How many results of each test the history and the flaky check look at. */
-const HISTORY = 20;
-
-interface Summary {
-  id: string;
-  ref: string;
-  last: string | null;
-  flaky: boolean;
-  covered: boolean;
-}
-
-/**
- * One line per test of the project, computed in the database over all its results: the latest result, whether
- * it is flaky (both outcomes on the same fingerprint of the covered files, or the same commit, within its last
- * results) and whether a criterion covers it. Cheap enough for thousands of tests and hundreds of thousands
- * of results, where loading every result would freeze the page.
- */
-async function summaries(projectId: string): Promise<Summary[]> {
-  return db().$queryRaw<Summary[]>`
-    with ranked as (
-      select tr."testId", tr.status::text as status, coalesce(rs."treeHash", 'commit:' || coalesce(r.commit, '')) as fingerprint,
-             row_number() over (partition by tr."testId" order by r."startedAt" desc, rs."startedAt" desc) as n
-      from "TestResult" tr
-      join "RunStage" rs on rs.id = tr."runStageId"
-      join "Run" r on r.id = rs."runId"
-      where r."projectId" = ${projectId}::uuid and not r.proof
-    ),
-    latest as (select "testId", status from ranked where n = 1),
-    flaky as (
-      select distinct "testId" from ranked where n <= ${HISTORY} group by "testId", fingerprint
-      having bool_or(status = 'passed') and bool_or(status in ('failed', 'error'))
-    ),
-    covered as (
-      select distinct ct."testRef" from "CriterionTest" ct
-      join "Criterion" c on c.id = ct."criterionId"
-      join "Requirement" q on q.id = c."requirementId"
-      where q."projectId" = ${projectId}::uuid
-    )
-    select t.id, t.ref, latest.status as last, flaky."testId" is not null as flaky, covered."testRef" is not null as covered
-    from "Test" t
-    left join latest on latest."testId" = t.id
-    left join flaky on flaky."testId" = t.id
-    left join covered on covered."testRef" = t.ref
-    where t."projectId" = ${projectId}::uuid
-    order by t.ref`;
-}
-
 const MATCHES: Record<TestFilter, (s: Summary) => boolean> = {
   all: () => true,
-  passing: (s) => s.last === "passed",
-  failing: (s) => s.last === "failed" || s.last === "error",
+  // Passing and failing are the tests a criterion links today; a test unlinked keeps its last result under orphan.
+  passing: (s) => s.covered && s.last === "passed",
+  failing: (s) => s.covered && (s.last === "failed" || s.last === "error"),
   flaky: (s) => s.flaky,
   orphan: (s) => !s.covered,
 };
@@ -84,7 +39,7 @@ async function details(projectId: string, page: Summary[]) {
 export async function testsPage(projectId: string, options: { filter?: TestFilter; q?: string; page?: number; size?: number } = {}) {
   const filter = options.filter ?? "all";
   const size = Math.min(Math.max(options.size ?? 50, 1), 200);
-  const all = await summaries(projectId);
+  const all = await testSummaries(projectId);
   const counts = Object.fromEntries(TEST_FILTERS.map((f) => [f, all.filter(MATCHES[f]).length])) as Record<TestFilter, number>;
   const q = options.q?.trim().toLowerCase() ?? "";
   const shown = all.filter(MATCHES[filter]).filter((s) => !q || s.ref.toLowerCase().includes(q));

@@ -97,7 +97,7 @@ export const LINKS: Record<string, Record<string, string[]>> = {
   "REQ-P0V3Y": { "AC-1": [i("docs", "starts every document with the commit and the date, and groups requirements by package (REQ-P0V3Y)")] },
   "REQ-Q3W6Z": {
     "AC-1": [i("runs", "flags a test that failed and passed on two commits when its files did not change, and not when they did")],
-    "AC-2": [i("runs", "builds the test catalog with flaky and orphan tests and compares a run with the previous one"), e("quality", "the test catalog shows flaky and orphan tests and the criteria without a test")],
+    "AC-2": [i("runs", "builds the test catalog with flaky and orphan tests and compares a run with the previous one"), i("linked-tests", "leaves out a test no criterion links, and one taken out of its requirement, red or not"), e("quality", "the test catalog shows flaky and orphan tests and the criteria without a test")],
   },
   "REQ-R6Y9A": { "AC-1": [u("diagrams", "colors each stage and condition by its latest result (REQ-R6Y9A)"), e("diagrams", "the QA flow of a requirement colors each stage by its latest result (REQ-R6Y9A)")] },
   "REQ-S9A2B": { "AC-1": [i("runs", "lists the tests that started failing and those passing again in separate lists (REQ-S9A2B)"), e("runs", "a run says which tests passed again since the previous run, and links to it (REQ-S9A2B)")] },

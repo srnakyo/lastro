@@ -1,4 +1,5 @@
 import { db } from "../db";
+import { testSummaries } from "../runs/test-summaries";
 
 export interface TestTotals {
   tests: number;
@@ -7,25 +8,20 @@ export interface TestTotals {
   skipped: number;
 }
 
-/** The latest result of every test of a project. */
-export async function latestTestResults(projectId: string) {
-  const results = await db().testResult.findMany({
-    where: { test: { projectId }, runStage: { run: { proof: false } } },
-    orderBy: [{ runStage: { run: { startedAt: "desc" } } }, { runStage: { startedAt: "desc" } }],
-    select: { testId: true, status: true, test: { select: { ref: true } } },
-  });
-  const latest = new Map<string, { ref: string; status: string }>();
-  for (const r of results) if (!latest.has(r.testId)) latest.set(r.testId, { ref: r.test.ref, status: r.status });
-  return latest;
+/**
+ * The latest result of each test a criterion links today. A test taken out of its requirement (unlinked, or the
+ * requirement dropped) is no longer run by Lastro: its last result, red or green, does not count in the numbers.
+ */
+export async function linkedTestResults(projectId: string) {
+  return (await testSummaries(projectId)).filter((s) => s.covered && s.last !== null);
 }
 
-export function totals(latest: Map<string, { status: string }>): TestTotals {
-  const values = [...latest.values()];
+export function totals(latest: { last: string | null }[]): TestTotals {
   return {
-    tests: values.length,
-    passed: values.filter((v) => v.status === "passed").length,
-    failed: values.filter((v) => v.status === "failed" || v.status === "error").length,
-    skipped: values.filter((v) => v.status === "skipped").length,
+    tests: latest.length,
+    passed: latest.filter((v) => v.last === "passed").length,
+    failed: latest.filter((v) => v.last === "failed" || v.last === "error").length,
+    skipped: latest.filter((v) => v.last === "skipped").length,
   };
 }
 
