@@ -39,7 +39,7 @@ describe("diagrams of the system the agent draws (REQ-D1AGR)", () => {
     expect((await agentContext(project.id)).diagrams.map((d) => d.slug)).toEqual(["architecture"]);
   });
 
-  it("are drawn from the CLI, from a file, and written to .lastro/diagrams by lastro export", async () => {
+  it("are drawn from the CLI, from a file, written to .lastro/diagrams by lastro export, and removed", async () => {
     const { project, workspace, actor } = await createProject();
     const token = (await tokensService.create(workspace.id, actor, { name: "agent", kind: "agent" })).token;
     const repo = tempRepo();
@@ -52,5 +52,8 @@ describe("diagrams of the system the agent draws (REQ-D1AGR)", () => {
     await run(["export"]);
     expect(readFileSync(join(repo, ".lastro", "diagrams", "architecture.yml"), "utf8")).toContain("api[API] --> ledger[(Ledger)]");
     expect((await systemDiagramsService.list(project.id)).length).toBe(1);
+    expect((await run(["diagram", "rm", "architecture"])).stdout).toContain("diagram architecture removed");
+    expect(await systemDiagramsService.list(project.id)).toEqual([]);
+    expect((await run(["diagram", "rm", "architecture"])).code).not.toBe(0);
   });
 });
