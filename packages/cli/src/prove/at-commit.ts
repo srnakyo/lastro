@@ -78,6 +78,14 @@ function takeOut(root: string, dir: string, files: string[], at: string | undefi
  * out (`without`), when the code and its tests came in together. Failing there is the red those tests could not
  * show first, recorded as a proof run; passing there means they do not check that code.
  */
+type ProofStage = Awaited<ReturnType<typeof verify>>["stages"][number];
+
+/** The proved tests that did not run, as failures of the first failed stage: they did not build without the code. */
+function withUnbuilt(stages: ProofStage[], notRun: string[], broken: boolean, commit: string): ProofStage[] {
+  const first = broken ? stages.findIndex((s) => s.status !== "passed") : -1;
+  return stages.map((s, i) => (i === first ? { ...s, results: [...s.results, ...notRun.map((ref) => ({ ref, file: testFile(ref), name: ref.split("::").slice(1).join("::"), status: "failed" as const, durationMs: 0, message: `did not build at ${commit} without the code` }))] } : s));
+}
+
 export async function proveAtCommit(client: LastroClient, root: string, project: string, code: string, criterion: string | null, given: ProofTarget): Promise<Proof & { target: Required<ProofTarget> }> {
   const plan = await client.get<Plan>(`/projects/${project}/verify-plan?code=${encodeURIComponent(code)}`);
   const view = await client.get<View>(`/projects/${project}/requirements/${code}`);
@@ -100,8 +108,10 @@ export async function proveAtCommit(client: LastroClient, root: string, project:
     const config = testStagesOnly(projectConfig, view.type);
     const report = await verify(dir, config, [{ code, type: view.type, touches: [], testFiles: files, tests }], "agent");
     const ran = report.stages.filter((s) => s.results.length > 0 || s.status !== "passed");
-    // A suite that could not even build fails every test it holds: that is the code missing, which is the point.
-    const broken = ran.some((s) => s.status !== "passed" && s.results.length === 0);
+    // A stage that failed without a result for a proved test could not build it (a Go package, a TypeScript file
+    // that imports what is not there yet): that is the code missing, which is the point, even when the stage ran
+    // other packages that did build.
+    const broken = ran.some((s) => s.status !== "passed");
     // Only the criterion's tests: the suite may run others (a script that adds packages), which are nobody's red.
     const stages = ran.map((s) => ({ ...s, results: s.results.filter((r) => tests.includes(r.ref)) }));
     const results = new Map(mergeResults(stages.flatMap((s) => s.results)).map((r) => [r.ref, r.status] as const));
@@ -111,7 +121,7 @@ export async function proveAtCommit(client: LastroClient, root: string, project:
     let runId: string | null = null;
     if (red.length) {
       const saved = await client.post<{ runId: string }>(`/projects/${project}/runs`, {
-        ...report, commit, branch: null, dirty: true, trees: {}, stages: stages.map((s) => ({ ...s, results: broken && s.results.length === 0 && s.status !== "passed" ? notRun.map((ref) => ({ ref, file: testFile(ref), name: ref.split("::").slice(1).join("::"), status: "failed" as const, durationMs: 0, message: `did not build at ${commit}` })) : s.results })),
+        ...report, commit, branch: null, dirty: true, trees: {}, stages: withUnbuilt(stages, notRun, broken, commit),
         proof: { requirement: code, criterion, at: commit, without },
       });
       runId = saved.runId;
