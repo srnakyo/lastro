@@ -1,4 +1,4 @@
-import { agentContext, criteriaService, decisionsService, glossaryService, incidentsService, LastroError, lifecycleService, questionsService, requirementsService, sourceReads } from "@lastro/core";
+import { agentContext, systemDiagramsService, criteriaService, decisionsService, glossaryService, incidentsService, LastroError, lifecycleService, questionsService, requirementsService, sourceReads } from "@lastro/core";
 import type { VerifiedToken } from "@lastro/core";
 import type { z } from "zod";
 import { TOOLS, type ToolName } from "./catalog";
@@ -77,6 +77,7 @@ const HANDLERS: Handlers = {
   },
   lastro_pause: async (a) => ({ paused: true, reason: a.reason }),
   lastro_report_incident: async (a, s) => incidentsService.report(s.projectId, s.token.actor, a),
+  lastro_put_diagram: async (a, s) => systemDiagramsService.put(s.projectId, s.token.actor, a),
   lastro_glossary: async (a, s) => {
     const g = await glossaryService.get(s.projectId);
     const term = a.term?.toLowerCase();

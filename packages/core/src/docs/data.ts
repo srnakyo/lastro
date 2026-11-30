@@ -1,13 +1,10 @@
 import { db } from "../db";
+import { modulesOf } from "../overview/service";
 import { listRuns } from "../runs/list";
 import { testCatalog } from "../runs/tests";
 import { requirementsService } from "../requirements/service";
 import { loadScope } from "../scope/project-scope";
 
-const moduleOf = (reach: unknown, type: string) => {
-  const modules = (reach as { modules?: unknown } | null)?.modules;
-  return Array.isArray(modules) && typeof modules[0] === "string" ? modules[0] : type;
-};
 
 /** Position of every passage of each source's latest version, by "SRC-X @anchor": the requester's order. */
 async function passagePositions(projectId: string) {
@@ -36,6 +33,7 @@ export async function docsData(projectId: string, lang?: "en" | "pt-BR", commit?
   ]);
   // The repository's HEAD when the CLI asks; from the dashboard, the commit of the latest run.
   const lastCommit = commit ?? runs[0]?.commit ?? null;
+  const assigned = modulesOf(views);
   return {
     generatedAt: new Date(),
     commit: lastCommit,
@@ -44,7 +42,7 @@ export async function docsData(projectId: string, lang?: "en" | "pt-BR", commit?
     config: scope.config,
     requirements: views.map((v) => ({
       code: v.code, title: v.title, type: v.type, status: v.status, statement: v.statement, where: v.where, dataSource: v.dataSource, period: v.period, whenMissing: v.whenMissing,
-      module: moduleOf(v.reach, v.type), package: v.package?.code ?? null,
+      module: assigned.get(v.code) ?? v.type, package: v.package?.code ?? null,
       examples: (v.examples as { given: string; expect: string }[] | null) ?? [],
       citations: v.citations.map((c) => ({ source: c.source.code, anchor: c.anchor, quote: c.quote, found: c.found, label: c.label, order: positions.get(`${c.source.code} ${c.passageAnchor ?? c.anchor}`) ?? null })),
       criteria: v.criteria.map((c) => ({ code: c.code, text: c.text, tests: c.tests.map((x) => x.testRef), locked: c.lockedHash !== null })),

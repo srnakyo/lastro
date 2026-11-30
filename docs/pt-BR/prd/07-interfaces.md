@@ -33,6 +33,7 @@ O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo
 | `lastro req new\|edit\|show\|list` | Cria, edita, mostra e lista requisitos, com filtros por estado, tipo e pacote |
 | `lastro req work <REQ>` | Diz em qual requisito você trabalha (os arquivos que você muda contam para ele) e sugere os testes, uma linha por critério sem teste: o nível, a pasta e o nome com a marca `REQ-XXXXX AC-n` que liga o teste |
 | `lastro req elsewhere <REQ> <AC> "<conferência>"` | Anota no critério, em uma linha, o que o desenvolvedor confere fora do dev (homologação, produção). Não trava nada |
+| `lastro diagram put <nome> --title "…" --file <arquivo.mmd>` | Desenha ou atualiza um diagrama do sistema em Mermaid (arquitetura, fluxo, modelo de dados); `lastro diagram list` e `lastro diagram rm <nome>` |
 | `lastro pending [PKG]` | Só o que não chegou em `verified`, agrupado por motivo: falta campo, pergunta aberta, aguardando aprovação, em implementação, gate vermelho |
 | `lastro ask <REQ> "<pergunta>" [--blocks]` | Abre pergunta |
 | `lastro answer <Q> "<resposta>" --source <SRC@âncora>` | Registra a resposta que o desenvolvedor ou quem pediu deu e cria a decisão `client_answer` |

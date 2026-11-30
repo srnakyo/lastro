@@ -32,13 +32,14 @@ async function load(projectId: string) {
     db().question.findMany({ where: { projectId }, orderBy: { code: "asc" }, include: { decision: { select: { code: true } }, requirements: { include: { requirement: { select: { code: true } } } } } }),
     db().incident.findMany({ where: { projectId }, orderBy: { code: "asc" }, include: { requirement: { select: { code: true } } } }),
     db().designContract.findUnique({ where: { projectId } }),
+    db().systemDiagram.findMany({ where: { projectId }, orderBy: { slug: "asc" } }),
     requirementsService.list(projectId),
   ]);
 }
 
 /** Builds the snapshot of a project as it is in the database: the content of a .lastro/ export, in a fixed order. */
 export async function exportSnapshot(projectId: string): Promise<Snapshot> {
-  const [project, terms, invariants, sources, packages, decisions, questions, incidents, design, requirements] = await load(projectId);
+  const [project, terms, invariants, sources, packages, decisions, questions, incidents, design, diagrams, requirements] = await load(projectId);
   return {
     config: projectConfigSchema.parse(project.config),
     glossary: {
@@ -49,6 +50,7 @@ export async function exportSnapshot(projectId: string): Promise<Snapshot> {
       components: (design?.components ?? {}) as Record<string, string>, forbidden: design?.forbidden ?? [],
       palette: (design?.palette ?? {}) as Record<string, string>, referenceScreens: design?.referenceScreens ?? [],
     },
+    diagrams: diagrams.map((d) => ({ slug: d.slug, title: d.title, about: d.about, source: d.source })),
     sources: sources.flatMap((s) => {
       const v = s.versions[0];
       if (!v) return [];

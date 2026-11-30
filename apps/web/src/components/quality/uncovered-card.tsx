@@ -8,13 +8,14 @@ interface Uncovered {
   requirement: { code: string; title: string };
 }
 
-export function UncoveredCard({ projectKey, criteria }: { projectKey: string; criteria: Uncovered[] }) {
+/** The criteria still without a test: how many, and the first few, each opening its requirement. */
+export function UncoveredCard({ projectKey, total, criteria }: { projectKey: string; total: number; criteria: Uncovered[] }) {
   const { t } = useI18n();
   return (
     <Card>
       <CardHeader>
         <CardTitle>{t("tests.uncovered")}</CardTitle>
-        <span className="tabular text-[13px] font-semibold text-muted-foreground">{criteria.length}</span>
+        <span className="tabular text-[13px] font-semibold text-muted-foreground">{total}</span>
       </CardHeader>
       {criteria.length === 0 ? (
         <p className="px-5 py-4 text-[13px] text-muted-foreground">{t("tests.uncovered.none")}</p>
@@ -28,6 +29,7 @@ export function UncoveredCard({ projectKey, criteria }: { projectKey: string; cr
               <p className="mt-0.5 text-[13px]">{c.text}</p>
             </li>
           ))}
+          {total > criteria.length && <li className="px-5 py-3 text-[12.5px] text-muted-foreground">{t("tests.uncovered.more", { n: total - criteria.length })}</li>}
         </ul>
       )}
     </Card>

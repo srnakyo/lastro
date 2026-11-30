@@ -1,0 +1,31 @@
+id: architecture
+title: Lastro architecture
+about: Where each part runs and what it talks to. The CLI never touches the database; everything goes through the server's API or MCP.
+source: |-
+  flowchart LR
+    subgraph machine["Developer machine"]
+      agent["AI agent"]
+      hooks["Claude Code hooks: session start, tool guard, stop"]
+      cli["lastro CLI"]
+      runner["runner: stages, JUnit, SARIF, LCOV, coverage memory"]
+      export[(".lastro/ export in git")]
+    end
+    subgraph server["Lastro server"]
+      api["REST API /api/v1"]
+      mcp["MCP /api/mcp"]
+      ui["Dashboard"]
+      core["core: lifecycle, gate, evidence, audit"]
+    end
+    db[("Postgres")]
+    ci["CI: lastro gate --ci"]
+    agent --> cli
+    agent --> mcp
+    hooks --> cli
+    cli --> runner
+    cli --> api
+    cli <--> export
+    api --> core
+    mcp --> core
+    ui --> core
+    core --> db
+    ci --> export

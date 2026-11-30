@@ -74,7 +74,7 @@ export const helpEn = {
   "overview.blockers.help": "Each requirement counts once per reason. It only reaches verified when nothing is missing.",
   "overview.backing.help": "Origin: the requester's literal words. Spec: required fields filled. Acceptance: every criterion has a locked test. Evidence: the tests passed on the current code.",
   "overview.funnel.help": "Where each requirement is on its path, from captured to accepted. The guide explains each step.",
-  "overview.modules.help": "Share of each module's requirements that Lastro verified on the current code.",
+  "overview.modules.help": "Each module is the part of the system its requirements touch (the folder below src, internal, packages…). Green is verified, blue being built, yellow waiting for tests, grey spec incomplete.",
   "overview.kpi.coverage.help": "Requirements whose acceptance criteria all have a test.",
   "req.col.backing.help": "The four proofs, in order: origin, spec, acceptance and evidence. Green has it, amber partly, grey misses it.",
   "tests.flaky.help": "Passed and failed on the same commit: the result does not depend only on the code.",

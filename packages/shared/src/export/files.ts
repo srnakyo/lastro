@@ -104,6 +104,14 @@ export const designFileSchema = z.object({
   reference_screens: z.array(z.string()).default([]),
 });
 
+/** A diagram of the system, one file each: diagrams/<slug>.yml. */
+export const diagramFileSchema = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/),
+  title: z.string().min(1),
+  about: z.string().optional(),
+  source: z.string().min(1),
+});
+
 /** Each export file kind, its place in .lastro/ and its contract. */
 export const EXPORT_FILES = {
   config: { pattern: "lastro.yml", schema: projectConfigSchema },
@@ -115,6 +123,7 @@ export const EXPORT_FILES = {
   decision: { pattern: "decisions/DEC-*.yml", schema: decisionFileSchema },
   question: { pattern: "questions/Q-*.yml", schema: questionFileSchema },
   incident: { pattern: "incidents/INC-*.yml", schema: incidentFileSchema },
+  diagram: { pattern: "diagrams/*.yml", schema: diagramFileSchema },
 } as const;
 
 export type ExportFileKind = keyof typeof EXPORT_FILES;

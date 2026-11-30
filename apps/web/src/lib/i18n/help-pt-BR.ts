@@ -75,7 +75,7 @@ export const helpPtBR: Record<keyof typeof helpEn, string> = {
   "overview.blockers.help": "Cada requisito conta uma vez por motivo. Ele só chega a verificado quando nada falta.",
   "overview.backing.help": "Origem: as palavras literais de quem pediu. Spec: campos obrigatórios preenchidos. Aceite: todo critério tem um teste travado. Evidência: os testes passaram no código atual.",
   "overview.funnel.help": "Em que passo do caminho está cada requisito, de capturado a aceito. O guia explica cada passo.",
-  "overview.modules.help": "Parte dos requisitos de cada módulo que o Lastro verificou no código atual.",
+  "overview.modules.help": "Cada módulo é a parte do sistema que os requisitos tocam (a pasta abaixo de src, internal, packages…). Verde é verificado, azul em implementação, amarelo esperando testes, cinza com especificação incompleta.",
   "overview.kpi.coverage.help": "Requisitos em que todos os critérios de aceite têm um teste.",
   "req.col.backing.help": "As quatro provas, na ordem: origem, spec, aceite e evidência. Verde tem, amarelo tem em parte, cinza falta.",
   "tests.flaky.help": "Passou e falhou no mesmo commit: o resultado não depende só do código.",

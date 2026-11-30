@@ -1,0 +1,45 @@
+import { useQuery } from "@tanstack/react-query";
+import { Network } from "lucide-react";
+import { MermaidView } from "@/components/diagrams/mermaid-view";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { systemDiagramsQuery } from "@/hooks/run-queries";
+import { formatDateTime } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+
+/** The diagrams of the system the agent drew (architecture, main flows, data model), each in its own card. */
+export function SystemDiagrams({ projectKey }: { projectKey: string }) {
+  const { t, lang } = useI18n();
+  const { data } = useQuery(systemDiagramsQuery(projectKey));
+  if (!data) return <Skeleton className="h-40 w-full" />;
+  if (data.length === 0) {
+    return (
+      <Card className="flex items-start gap-4 p-5">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&>svg]:size-5"><Network /></span>
+        <div className="min-w-0">
+          <p className="text-[14px] font-semibold">{t("diagrams.system.empty")}</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">{t("diagrams.system.empty.body")}</p>
+          <code className="mt-2 block overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-[12px]">lastro diagram put architecture --title "…" --file architecture.mmd</code>
+        </div>
+      </Card>
+    );
+  }
+  return (
+    <div className="grid gap-5">
+      {data.map((d) => (
+        <Card key={d.slug} className="min-w-0" role="region" aria-label={d.title}>
+          <CardHeader>
+            <div className="min-w-0">
+              <CardTitle>{d.title}</CardTitle>
+              {d.about && <p className="mt-0.5 text-[12.5px] text-muted-foreground">{d.about}</p>}
+            </div>
+            <span className="shrink-0 text-[12px] text-muted-foreground">{t("diagrams.system.updated", { when: formatDateTime(d.updatedAt, lang) })}</span>
+          </CardHeader>
+          <div className="px-5 py-4">
+            <MermaidView source={d.source} minHeight={200} />
+          </div>
+        </Card>
+      ))}
+    </div>
+  );
+}

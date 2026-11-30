@@ -11,7 +11,7 @@ interface Change {
 }
 
 interface ImportReport {
-  plan: { sources: Change[]; packages: string[]; terms: string[]; requirements: Change[]; decisions: Change[]; questions: Change[]; incidents: string[]; human: { kind: string; target: string; detail: string }[] };
+  plan: { sources: Change[]; packages: string[]; terms: string[]; requirements: Change[]; decisions: Change[]; questions: Change[]; incidents: string[]; diagrams?: string[]; human: { kind: string; target: string; detail: string }[] };
   applied: { kind: string; target: string }[];
   refused: { kind: string; target: string; reason: string }[];
 }
@@ -25,6 +25,7 @@ function printPlan(plan: ImportReport["plan"]): number {
     ...plan.decisions.map((d) => `  ${d.code}: ${d.change}`),
     ...plan.questions.map((q) => `  ${q.code}: ${q.change}`),
     ...plan.incidents.map((i) => `  ${i}: new`),
+    ...(plan.diagrams ?? []).map((d) => `  diagram ${d}`),
     ...plan.human.map((h) => `  ${h.target}: ${h.kind.replace("_", " ")} (${h.detail})`),
   ];
   console.log(lines.length ? `changes:\n${lines.join("\n")}` : "nothing to import: the server already has this .lastro/");

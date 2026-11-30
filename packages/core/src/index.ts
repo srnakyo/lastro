@@ -36,6 +36,8 @@ export { intakeService, type IntakeTarget } from "./sources/intake";
 export { agentEventsService } from "./agent/events";
 export { runsService } from "./runs/service";
 export { testCatalog, uncoveredCriteria, verifyPlan } from "./runs/tests";
+export { TEST_FILTERS, testsPage, type TestFilter } from "./runs/tests-page";
+export { systemDiagramsService } from "./diagrams/service";
 export type { GateResult } from "./runs/gate";
 export { gateText, type GateItem } from "./runs/gate-items";
 export { diagramsData, requirementQa } from "./runs/qa";

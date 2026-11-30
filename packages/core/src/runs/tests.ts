@@ -13,6 +13,8 @@ export async function testCatalog(projectId: string) {
     }),
     db().criterionTest.findMany({ where: { criterion: { requirement: { projectId } } }, select: { testRef: true, criterion: { select: { code: true, requirement: { select: { code: true } } } } } }),
   ]);
+  const coversOf = new Map<string, string[]>();
+  for (const l of links) coversOf.set(l.testRef, [...(coversOf.get(l.testRef) ?? []), `${l.criterion.requirement.code} ${l.criterion.code}`]);
   return tests.map((t) => {
     // Same fingerprint of the covered files (or, for a test no requirement covers, the same commit) and both
     // outcomes: nothing changed, yet the result did.
@@ -22,7 +24,7 @@ export async function testCatalog(projectId: string) {
       byTree.set(key, (byTree.get(key) ?? new Set()).add(r.status));
     }
     const flaky = [...byTree.values()].some((s) => s.has("passed") && (s.has("failed") || s.has("error")));
-    const covers = links.filter((l) => l.testRef === t.ref).map((l) => `${l.criterion.requirement.code} ${l.criterion.code}`);
+    const covers = coversOf.get(t.ref) ?? [];
     return { id: t.id, ref: t.ref, file: t.file, name: t.name, last: t.results[0]?.status ?? null, history: t.results, flaky, orphan: covers.length === 0, covers };
   });
 }

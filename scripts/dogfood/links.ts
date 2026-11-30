@@ -51,6 +51,10 @@ export const LINKS: Record<string, Record<string, string[]>> = {
     "AC-1": [i("coverage-memory", "keeps a shared file covered by what an earlier run measured, and measures it again once it changes"), u("coverage-memory", "counts a function an earlier run ran, while the file's content stays the same"), u("coverage-memory", "keeps a file the run did not report, while it is unchanged, and drops it once it changes"), u("coverage-memory", "joins totals only when a report lists no function names or lines")],
     "AC-2": [u("coverage-memory", "forgets a file's coverage once its content changes"), u("coverage-memory", "keeps a file the run did not report, while it is unchanged, and drops it once it changes"), i("coverage-memory", "keeps a shared file covered by what an earlier run measured, and measures it again once it changes")],
   },
+  "REQ-D1AGR": {
+    "AC-1": [i("system-diagrams", "are created and replaced by slug, listed in order, removed, and each change is in the audit"), u("system-diagram-schema", "takes a slug of lowercase letters, digits and hyphens, a title and a Mermaid source, and refuses the rest")],
+    "AC-2": [i("system-diagrams", "go through export and import, and are in the agent's context"), i("system-diagrams", "are drawn from the CLI, from a file, and written to .lastro/diagrams by lastro export")],
+  },
   "REQ-T3D5V": {
     "AC-1": [i("elsewhere", "is the dev's: it blocks nothing, keeps the lock and the status, and is in the audit"), i("elsewhere", "goes through export and import, and a changed note reopens nothing")],
     "AC-2": [i("elsewhere", "is noted from the CLI, and `lastro req work` suggests the tests still missing"), u("test-suggestions", "suggests one line per criterion without a test, at a level its type still asks, with a name that links it"), u("test-suggestions", "names the level a type asks that no test covers yet, and nothing once every criterion and level is covered"), u("test-suggestions", "falls back to a unit test for a type that asks no level")],

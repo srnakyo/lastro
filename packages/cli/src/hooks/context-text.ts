@@ -17,6 +17,7 @@ interface AgentContext {
   design: { components: unknown; forbidden: string[]; palette: unknown } | null;
   decisions: { code: string; text: string; status: string; kind: string }[];
   openQuestions: { code: string; text: string; blocks: boolean }[];
+  diagrams?: { slug: string; title: string; updatedAt: string }[];
 }
 
 const MAX = 12_000;
@@ -79,6 +80,7 @@ export function contextText(ctx: AgentContext): string {
     ctx.glossary.length ? `## Glossary\n${ctx.glossary.map((g) => `- **${g.term}**: ${g.means}`).join("\n")}` : "",
     ctx.invariants.length ? `## Invariants (never break)\n${ctx.invariants.map((i) => `- ${i.code}: ${i.text}`).join("\n")}` : "",
     ctx.design?.forbidden.length ? `## Layout contract: forbidden\n${ctx.design.forbidden.map((f) => `- ${f}`).join("\n")}` : "",
+    `## System diagrams\n${ctx.diagrams?.length ? ctx.diagrams.map((d) => `- ${d.slug}: ${d.title} (updated ${d.updatedAt.slice(0, 10)})`).join("\n") : "None yet: draw the architecture, the main flows and the data model with `lastro diagram put <slug> --title … --file <file.mmd>`."}`,
     ctx.openQuestions.length ? `## Open questions\n${ctx.openQuestions.map((q) => `- ${q.code}${q.blocks ? " (blocks)" : ""}: ${q.text}`).join("\n")}` : "",
     ctx.decisions.length ? `## Recent decisions\n${ctx.decisions.map((d) => `- ${d.code} [${d.status}] ${d.text}`).join("\n")}` : "",
     ctx.pending.length ? `## Pending (${ctx.pending.length})\n${ctx.pending.slice(0, 30).map((p) => `- ${p.code} ${p.status}: ${p.title}`).join("\n")}` : "",

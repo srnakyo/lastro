@@ -74,6 +74,12 @@ Cada execução mostra:
 - os prints, vídeos e relatórios anexados;
 - a comparação com a execução anterior do mesmo requisito: o que passou a falhar e o que voltou a passar.
 
+## Diagramas do sistema
+
+O Lastro não adivinha a arquitetura a partir dos dados: quem conhece o sistema é o agente que o constrói. O agente desenha em Mermaid a arquitetura, os fluxos principais e o modelo de dados com `lastro diagram put <nome> --title "…" --file <arquivo.mmd>` (no MCP, `lastro_put_diagram`) e os mantém atualizados conforme o sistema muda. O painel mostra esses diagramas no topo da página Diagramas, e a exportação os guarda em `.lastro/diagrams/<nome>.yml`, para o diff aparecer no PR.
+
+Logo abaixo vem o mapa de módulos: uma caixa por parte do sistema (a pasta que os requisitos tocam, ou o documento de onde vieram enquanto não têm código), com a barra de progresso e um quadradinho por requisito, colorido por quanto já andou.
+
 ## Diagramas vivos
 
 Os diagramas são gerados a partir dos dados, nunca desenhados à mão, então nunca ficam desatualizados.
