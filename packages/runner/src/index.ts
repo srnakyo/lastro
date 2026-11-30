@@ -7,3 +7,4 @@ export { blockOf, declaredName, lineHash, testBlocks } from "./test-blocks";
 export { boundFiles, verify, type RequirementToVerify, type RunReport, type StageRun } from "./verify";
 export { coverageOf, lineRanges, parseLcov, type FileCoverage } from "./lcov";
 export { coverageFindings, exampleNumbers, examplesFindings, hasNumber, qualityStage } from "./quality";
+export { COVERAGE_MEMORY, CoverageMemory, unionCoverage } from "./quality/coverage-memory";

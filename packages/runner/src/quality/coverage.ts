@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { globToRegExp, testLevel, type ProjectConfig } from "@lastro/shared";
 import { coverageOf, lineRanges, parseLcov, type FileCoverage } from "../lcov";
+import { CoverageMemory } from "./coverage-memory";
 import type { Finding } from "../sarif";
 import { finding, type QualityTarget } from "./target";
 
@@ -40,9 +41,12 @@ export function coverageFindings(config: ProjectConfig, target: QualityTarget, r
   });
 }
 
-/** The LCOV report the configuration points to, once the commands have run. */
+/**
+ * The LCOV report the configuration points to, once the commands have run, joined with what earlier runs on
+ * this machine measured on files that did not change since (CoverageMemory).
+ */
 export function readCoverage(cwd: string, config: ProjectConfig): FileCoverage[] | null {
   const path = config.tests.coverage_report;
   if (!path || !existsSync(join(cwd, path))) return null;
-  return parseLcov(readFileSync(join(cwd, path), "utf8"));
+  return new CoverageMemory(cwd).merge(parseLcov(readFileSync(join(cwd, path), "utf8")));
 }

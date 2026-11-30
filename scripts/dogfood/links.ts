@@ -47,6 +47,10 @@ export const LINKS: Record<string, Record<string, string[]>> = {
   },
   "REQ-C8E1K": { "AC-1": [i("runs", "fails naming a locked test whose file changed after it was sealed, until it is unlocked"), i("cli", "runs offline from the export with --ci and checks the locked criteria and the test levels (REQ-A2C7H AC-3)")] },
   "REQ-D1F4M": { "AC-1": [i("docs", "lists a package's items in the requester's order, and an item with an open question only under 'Awaiting answer' (REQ-D1F4M)")] },
+  "REQ-C0V3R": {
+    "AC-1": [i("coverage-memory", "keeps a shared file covered by what an earlier run measured, and measures it again once it changes"), u("coverage-memory", "counts a function an earlier run ran, while the file's content stays the same"), u("coverage-memory", "keeps a file the run did not report, while it is unchanged, and drops it once it changes"), u("coverage-memory", "joins totals only when a report lists no function names or lines")],
+    "AC-2": [u("coverage-memory", "forgets a file's coverage once its content changes"), u("coverage-memory", "keeps a file the run did not report, while it is unchanged, and drops it once it changes"), i("coverage-memory", "keeps a shared file covered by what an earlier run measured, and measures it again once it changes")],
+  },
   "REQ-T3D5V": {
     "AC-1": [i("elsewhere", "is the dev's: it blocks nothing, keeps the lock and the status, and is in the audit"), i("elsewhere", "goes through export and import, and a changed note reopens nothing")],
     "AC-2": [i("elsewhere", "is noted from the CLI, and `lastro req work` suggests the tests still missing"), u("test-suggestions", "suggests one line per criterion without a test, at a level its type still asks, with a name that links it"), u("test-suggestions", "names the level a type asks that no test covers yet, and nothing once every criterion and level is covered"), u("test-suggestions", "falls back to a unit test for a type that asks no level")],

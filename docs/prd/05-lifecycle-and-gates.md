@@ -79,6 +79,8 @@ It goes into the criterion's `elsewhere:` key in the YAML and shows in the dashb
 
 Lastro suggests the tests, briefly: `lastro req work REQ-K7Q2M` lists, one line per criterion without a test, the level, the folder and the name with the `REQ-K7Q2M AC-1` tag, which links the test by itself on its first run.
 
+A verify runs only the tests of its requirements. The coverage of the touched files counts what earlier runs on the same machine measured on each file whose content did not change since: a file shared with other requirements keeps what their tests ran on it, so nobody runs the whole suite to keep it covered. A file that changed is measured again. The memory is local (`.lastro/.out/coverage-memory.json`); CI, from a fresh checkout, measures everything again.
+
 ### `verified` → `previewed`
 
 - Only for types whose flow has the `preview` stage (by default, `visual`).
