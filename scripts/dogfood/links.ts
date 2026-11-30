@@ -53,7 +53,7 @@ export const LINKS: Record<string, Record<string, string[]>> = {
   },
   "REQ-D1AGR": {
     "AC-1": [i("system-diagrams", "are created and replaced by slug, listed in order, removed, and each change is in the audit"), u("system-diagram-schema", "takes a slug of lowercase letters, digits and hyphens, a title and a Mermaid source, and refuses the rest")],
-    "AC-2": [i("system-diagrams", "go through export and import, and are in the agent's context"), i("system-diagrams", "are drawn from the CLI, from a file, and written to .lastro/diagrams by lastro export")],
+    "AC-2": [i("system-diagrams", "go through export and import, and are in the agent's context"), i("system-diagrams", "are drawn from the CLI, from a file, written to .lastro/diagrams by lastro export, and removed")],
   },
   "REQ-T3D5V": {
     "AC-1": [i("elsewhere", "is the dev's: it blocks nothing, keeps the lock and the status, and is in the audit"), i("elsewhere", "goes through export and import, and a changed note reopens nothing")],
