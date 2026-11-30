@@ -10,6 +10,9 @@ sources:
   - ref: SRC-P4RD7
     anchor: "@05-lifecycle-and-gates.md#testes-no-ambiente-de-dev"
     quote: fica de fora e é registrado como pulado, então a última passagem dele continua valendo
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#testes-no-ambiente-de-dev"
+    quote: um `lastro verify` sem código prova o bloco do que mudou
 statement: |
   A verify runs only the requirements' own tests and says which test command runs more (a whole suite, or whole folders). A test whose last pass took tests.slow_seconds or more is left out and reported skipped, so its last pass stands; --slow, slow: true and CI run it. A verified requirement whose code, test files, tests and flow did not change since it last passed on the machine is not run again (--force runs it), and passing again on changed code renews its evidence. Commands see LASTRO_COVERAGE=1 only with tests.strict, in CI or with --coverage. lastro_verify takes several requirements, and the calls of an agent and its subagents share one run.
 where: lastro verify, lastro_verify
@@ -47,11 +50,17 @@ acceptance:
   - id: AC-5
     text: Given three lastro_verify calls in the same burst and two while it runs, then they make two runs, and each call gets its own requirements back.
     tests:
+      - tests/unit/verify-queue.test.ts::adds what changed to the requirements named when one call names nothing, and runs each call alone when the batch fails as a whole
       - tests/unit/verify-queue.test.ts::answers each call with its own requirements and names the others that ran with them
       - tests/unit/verify-queue.test.ts::run once for every requirement asked in the same burst, then once more for those asked while it ran
-      - tests/unit/verify-queue.test.ts::runs everything in building when one call names nothing, and each call alone when the batch fails as a whole
-    locked: sha256:ab3b9332441984d9842e8d2125b0b76aa786dbd37613ac0f75e5270c50039665
-    locked_at: 2026-11-30T15:03:35.500Z
+    locked: sha256:bc86dfc3b01373ab5f9a09342b05b9df5c535a6bc6fb7575a523e8694e216b7d
+    locked_at: 2026-11-30T15:23:44.371Z
+  - id: AC-6
+    text: Given two requirements that passed, when one's code changes and lastro verify runs with no code, then only that one runs; with nothing changed, nothing runs.
+    tests:
+      - tests/integration/fast-verify.test.ts::with no code, verifies what changed since it last ran, and nothing when nothing changed
+    locked: sha256:eed467442d5782178be917fced77f71820078ad288ee89e0e397c5f65db11cf7
+    locked_at: 2026-11-30T15:23:44.371Z
 decisions: []
 questions: []
 depends_on: []

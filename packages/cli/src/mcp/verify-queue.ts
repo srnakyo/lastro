@@ -25,7 +25,7 @@ export class VerifyQueue {
     private readonly gatherMs = GATHER_MS,
   ) {}
 
-  /** Verifies these requirements (every one in building when none is named) in the next run. */
+  /** Verifies these requirements (what changed when none is named) in the next run. */
   request(codes: string[], options: VerifyOptions = {}): Promise<VerifyOutcome> {
     return new Promise((resolve, reject) => {
       this.waiting.push({ codes: codes.map((c) => c.toUpperCase()), options, resolve, reject });
@@ -54,12 +54,12 @@ export class VerifyQueue {
   }
 
   /**
-   * A call for everything in building covers the others, and what one call asks for (the slow tests, a forced run)
-   * the run does for all. A batch that fails as a whole (an unknown code) runs each call alone.
+   * The run takes every requirement named and, when a call named none, what changed; what one call asks for (the
+   * slow tests, a forced run) the run does for all. A batch that fails as a whole (an unknown code) runs each call alone.
    */
   private async runBatch(batch: Waiter[]) {
-    const codes = batch.some((w) => w.codes.length === 0) ? [] : [...new Set(batch.flatMap((w) => w.codes))];
-    const options: VerifyOptions = { slow: batch.some((w) => w.options.slow), force: batch.some((w) => w.options.force) };
+    const codes = [...new Set(batch.flatMap((w) => w.codes))];
+    const options: VerifyOptions = { slow: batch.some((w) => w.options.slow), force: batch.some((w) => w.options.force), changed: batch.some((w) => w.codes.length === 0) };
     try {
       const outcome = await this.run(codes, options);
       for (const w of batch) w.resolve(outcome);

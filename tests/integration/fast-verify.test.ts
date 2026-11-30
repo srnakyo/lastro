@@ -40,7 +40,7 @@ async function setup(lint = false) {
   const run = (args: string[]) => lastro(args, { cwd: repo, url: api.url, token });
   await run(["init", "billing"]);
   const calls = () => readFileSync(join(repo, "calls.txt"), "utf8").trim().split("\n");
-  return { ...ctx, code: req.code, repo, run, calls };
+  return { ...ctx, source, code: req.code, repo, run, calls };
 }
 
 describe("a fast verify", () => {
@@ -64,6 +64,30 @@ describe("a fast verify", () => {
 
     await run(["verify", code, "--slow", "--force", "--coverage"]);
     expect(calls()[2]).toBe("files=load.check rate.check coverage=1");
+  });
+
+  it("with no code, verifies what changed since it last ran, and nothing when nothing changed", async () => {
+    const { project, actor, source, code, repo, run, calls } = await setup();
+    const other = await requirementsService.create(project.id, actor, { ...discountRequirement(source.code), title: "Other rule", criteria: [{ code: "AC-1", text: "the other rule", tests: ["other.check::other works"] }] });
+    await lifecycleService.start(project.id, agent, other.code, null);
+    await database().requirement.update({ where: { projectId_code: { projectId: project.id, code: other.code } }, data: { touches: ["other.ts"] } });
+    writeFileSync(join(repo, "other.ts"), "export const other = 1;\n");
+    writeFileSync(join(repo, "other.check"), "other\n");
+
+    const first = await run(["verify"]);
+    expect(first.stdout).toContain("= what changed since it last ran: 2 requirements");
+    expect(calls()).toEqual(["files=load.check other.check rate.check coverage=0"]);
+
+    const quiet = await run(["verify"]);
+    expect(quiet.stdout).toContain("nothing changed since the last verify");
+    expect(calls()).toHaveLength(1);
+
+    writeFileSync(join(repo, "other.ts"), "export const other = 2;\n");
+    const changed = await run(["verify"]);
+    expect(changed.stdout).toContain(`= what changed since it last ran: 1 requirement (${other.code})`);
+    expect(calls()[1]).toBe("files=other.check coverage=0");
+    expect((await requirementsService.get(project.id, code)).status).toBe("verified");
+    expect((await requirementsService.get(project.id, other.code)).status).toBe("verified");
   });
 
   it("says which test command runs every test of the project on each verify", async () => {

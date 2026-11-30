@@ -25,6 +25,7 @@ export function verifyAnswer(outcome: VerifyOutcome, codes: string[]) {
     runId: outcome.runId,
     status: outcome.status,
     ...(together.length ? { verifiedTogetherWith: together } : {}),
+    ...(outcome.block && codes.length === 0 ? { whatChanged: outcome.block.codes.length ? outcome.block.codes : "nothing changed since the last verify", ...(outcome.block.shared.length ? { throughSharedFiles: outcome.block.shared } : {}) } : {}),
     ...(outcome.unchanged.some(mine) ? { unchangedSinceLastPass: outcome.unchanged.filter(mine) } : {}),
     ...(outcome.leftOut.length ? { slowTestsLeftOut: outcome.leftOut.map((t) => `${t.ref} (${t.seconds} s): last pass stands, slow: true runs it`) } : {}),
     ...(outcome.warnings.length ? { warnings: outcome.warnings } : {}),

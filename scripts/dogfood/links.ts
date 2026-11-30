@@ -61,7 +61,8 @@ export const LINKS: Record<string, Record<string, string[]>> = {
     "AC-2": [i("fast-verify", "runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change"), u("fast-runner", "leaves the slow tests out of the command and reports them skipped, so their last pass stands"), u("fast-runner", "does not run the command when every test it would run is slow, and still reports them")],
     "AC-3": [i("fast-verify", "runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change")],
     "AC-4": [u("fast-runner", "checks no coverage when the run did not measure it")],
-    "AC-5": [u("verify-queue", "run once for every requirement asked in the same burst, then once more for those asked while it ran"), u("verify-queue", "runs everything in building when one call names nothing, and each call alone when the batch fails as a whole"), u("verify-queue", "answers each call with its own requirements and names the others that ran with them")],
+    "AC-5": [u("verify-queue", "run once for every requirement asked in the same burst, then once more for those asked while it ran"), u("verify-queue", "adds what changed to the requirements named when one call names nothing, and runs each call alone when the batch fails as a whole"), u("verify-queue", "answers each call with its own requirements and names the others that ran with them")],
+    "AC-6": [i("fast-verify", "with no code, verifies what changed since it last ran, and nothing when nothing changed")],
   },
   "REQ-T0CH4": {
     "AC-1": [u("changed-files", "are those it names whose content changed while it ran, not what another agent changed meanwhile"), u("changed-files", "finds a file by its path from the repository, from the command's folder, absolute, or a tail of it")],

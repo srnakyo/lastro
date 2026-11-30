@@ -32,7 +32,7 @@ export async function agentContext(projectId: string) {
       "Tests run in the dev environment. A check that needs staging or production is the dev's: test it in dev at a scale dev holds and note the full check on the criterion (lastro req elsewhere).",
       "What holds a requirement is a passing test per criterion; coverage, red first and the requester's numbers are suggestions unless tests.strict.",
       "Never assume silently: record a decision (lastro_record_decision) or ask (lastro_ask).",
-      "Lastro verifies: one lastro_verify with every requirement to check (codes), when a piece of work is done; never one call per requirement, nor several in parallel. Do not say a requirement is done while its gate is red.",
+      "While coding, run the tests directly. When a piece of work is done, one lastro_verify without codes proves what changed (every requirement whose code or tests changed since it last ran), in one run; never one call per requirement, nor several in parallel. Do not say a requirement is done while its gate is red.",
       "Locked criteria and their tests are not edited in place: lastro unlock first (it is recorded).",
     ],
     tests: {

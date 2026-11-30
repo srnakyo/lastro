@@ -32,15 +32,18 @@ describe("verifies asked by several agents at once", () => {
     expect(new Set(answers.map((a) => a.runId)).size).toBe(2);
   });
 
-  it("runs everything in building when one call names nothing, and each call alone when the batch fails as a whole", async () => {
+  it("adds what changed to the requirements named when one call names nothing, and runs each call alone when the batch fails as a whole", async () => {
     const runs: string[][] = [];
-    const queue = new VerifyQueue(async (codes) => {
+    const changed: boolean[] = [];
+    const queue = new VerifyQueue(async (codes, options) => {
       runs.push(codes);
+      changed.push(!!options.changed);
       if (codes.includes("REQ-TYP00")) throw new Error("REQ-TYP00 not found");
       return outcome(codes);
     }, 5);
     await Promise.all([queue.request([]), queue.request(["REQ-AAAA1"])]);
-    expect(runs).toEqual([[]]);
+    expect(runs).toEqual([["REQ-AAAA1"]]);
+    expect(changed).toEqual([true]);
     const [good, bad] = await Promise.allSettled([queue.request(["REQ-AAAA1"]), queue.request(["REQ-TYP00"])]);
     expect(good.status).toBe("fulfilled");
     expect(bad).toMatchObject({ status: "rejected", reason: new Error("REQ-TYP00 not found") });

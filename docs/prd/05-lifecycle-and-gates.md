@@ -85,6 +85,7 @@ A batch verify that leaves requirements red verifies those again, one at a time:
 
 A verify has to be fast, or the process loses its point, so it runs as little as proves the requirements asked:
 
+- **What changed, as a block.** While coding, the agent runs the tests directly. When a piece of work is done, one `lastro verify` with no code proves the block of what changed: every requirement in progress or verified whose code, tests or flow changed since it last ran, the verified ones a shared file pulls in included. Nothing changed, nothing runs. Past 30 requirements, the verify says which shared files pulled most of them in. `--all` runs them all, before a delivery.
 - **Only their tests.** Each test command gets the requirements' tests (`{files}`, `{names}`, `{dirs}`); a test command that names none runs the whole suite, and the verify says so. A command that names only folders runs every test in them, and the verify says that too.
 - **Not the slow ones.** A test whose last pass took `tests.slow_seconds` or more (30 by default: load and soak tests) is left out and reported skipped, so its last pass stands. `lastro verify --slow`, `slow: true` on lastro_verify, and CI run them.
 - **Not again what did not change.** A verified requirement whose code, test files, tests and flow are the same as when it last passed on this machine is not run again (`--force` runs it). Passing again on changed code renews its evidence, so the next gate does not call it stale.
