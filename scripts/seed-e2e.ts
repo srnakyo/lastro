@@ -43,7 +43,7 @@ await seedShop(workspace.id, actor);
 console.log(`e2e projects ready: ${source.code}, shop-demo`);
 process.exit(0);
 
-/** A project whose only requirement has a unit test but still needs the end-to-end one its type asks for. */
+/** A strict project whose only requirement has a unit test but still needs the end-to-end one its type asks for. */
 async function seedAuto() {
   if (!workspace) return;
   await database().requirement.deleteMany({ where: { project: { workspaceId: workspace.id, key: "e2e-auto" } } });
@@ -51,7 +51,7 @@ async function seedAuto() {
   const auto = await projectsService.create(workspace.id, actor, {
     key: "e2e-auto",
     name: "E2E automatic",
-    config: projectConfigSchema.parse({ project: "e2e-auto", types: { calculation: { required: ["data_source"], tests: { levels: ["unit", "e2e"] } } } }),
+    config: projectConfigSchema.parse({ project: "e2e-auto", tests: { strict: true }, types: { calculation: { required: ["data_source"], tests: { levels: ["unit", "e2e"] } } } }),
   });
   const brief = await sourcesService.create(auto.id, actor, {
     kind: "text", title: "brief.md", from: "client", hash: "sha256:e2e-auto-brief", final: false, machineTranscript: false,
