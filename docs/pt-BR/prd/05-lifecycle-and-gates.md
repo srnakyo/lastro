@@ -79,6 +79,8 @@ Ela vai na chave `elsewhere:` do critério no YAML e aparece no painel. Não tra
 
 O Lastro sugere os testes de forma enxuta: `lastro req work REQ-K7Q2M` lista, uma linha por critério sem teste, o nível, a pasta e o nome com a marca `REQ-K7Q2M AC-1`, que liga o teste sozinho na primeira execução.
 
+Um verify roda só os testes dos seus requisitos. A cobertura dos arquivos tocados conta o que as execuções anteriores na mesma máquina mediram em cada arquivo cujo conteúdo não mudou desde então: um arquivo dividido com outros requisitos mantém o que os testes deles rodaram nele, e ninguém precisa rodar a suíte inteira para mantê-lo coberto. Um arquivo que mudou é medido de novo. A memória é local (`.lastro/.out/coverage-memory.json`); o CI, num checkout limpo, mede tudo de novo.
+
 ### `verified` → `previewed`
 
 - Só para os tipos cujo fluxo tem a etapa `preview` (por padrão, `visual`).

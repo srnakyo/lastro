@@ -1,0 +1,44 @@
+id: REQ-C0V3R
+title: Coverage of the touched files counts what earlier runs measured on unchanged files
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#testes-no-ambiente-de-dev"
+    quote: Um verify roda só os testes dos seus requisitos.
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#testes-no-ambiente-de-dev"
+    quote: Um arquivo que mudou é medido de novo.
+statement: |
+  The coverage of the touched files, checked by the test-quality stage, joins this run's LCOV report with what earlier verifies on the same machine measured on each file whose content hash did not change since: a function or line run in either measurement was run by a test. A file whose content changed is measured again from this run alone, and one that is gone is forgotten. The memory lives in .lastro/.out/coverage-memory.json, so a verify runs only its requirements' tests and a file shared with other requirements stays covered; CI, from a fresh checkout, measures everything.
+where: the test-quality stage of lastro verify, .lastro/.out/coverage-memory.json
+examples:
+  - given: an earlier run ran function a of src/shared.ts, this run only b, and the file did not change
+    expect: both functions count as run
+  - given: src/shared.ts changed since the earlier run
+    expect: only what this run ran counts
+acceptance:
+  - id: AC-1
+    text: Given a file whose content did not change since an earlier run, when a verify reads coverage, then a function or line run in either measurement counts as run, also for a file this run did not report.
+    tests:
+      - tests/integration/coverage-memory.test.ts::keeps a shared file covered by what an earlier run measured, and measures it again once it changes
+      - tests/unit/coverage-memory.test.ts::counts a function an earlier run ran, while the file's content stays the same
+      - tests/unit/coverage-memory.test.ts::keeps a file the run did not report, while it is unchanged, and drops it once it changes
+      - tests/unit/coverage-memory.test.ts::joins totals only when a report lists no function names or lines
+    locked: sha256:2e54304cec43f825182bcd12167ad9fef6e8c3e2dd34f3ab2741bafb530346fe
+    locked_at: 2026-11-30T02:04:09.668Z
+  - id: AC-2
+    text: Given a file whose content changed since the earlier run, when a verify reads coverage, then only what this run measured counts, and a file that is gone is forgotten.
+    tests:
+      - tests/unit/coverage-memory.test.ts::forgets a file's coverage once its content changes
+      - tests/unit/coverage-memory.test.ts::keeps a file the run did not report, while it is unchanged, and drops it once it changes
+      - tests/integration/coverage-memory.test.ts::keeps a shared file covered by what an earlier run measured, and measures it again once it changes
+    locked: sha256:d20d845b511bf29a164c7bdd0ca8196cafea924c5af615aa1a14488f817a83f0
+    locked_at: 2026-11-30T02:04:09.669Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/runner/src/quality/coverage-memory.ts
+  - packages/runner/src/quality/coverage.ts
