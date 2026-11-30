@@ -30,6 +30,11 @@ export class ApiRouter<C = ApiContext> {
     return this;
   }
 
+  /** Every HTTP method a route answers: the web route that forwards /api/v1 must accept each of them. */
+  methods(): string[] {
+    return [...new Set(this.routes.map((r) => r.method))].sort();
+  }
+
   match(method: string, path: string): { handler: Handler<C>; params: Record<string, string> } | null {
     for (const route of this.routes) {
       const m = route.method === method ? route.pattern.exec(path) : null;

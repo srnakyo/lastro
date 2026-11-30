@@ -6,6 +6,7 @@ export const Route = createFileRoute("/api/v1/$")({
     handlers: {
       GET: ({ request }) => handleApi(request),
       POST: ({ request }) => handleApi(request),
+      PUT: ({ request }) => handleApi(request),
       PATCH: ({ request }) => handleApi(request),
       DELETE: ({ request }) => handleApi(request),
     },
