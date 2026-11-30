@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "bun:test";
+import { beforeEach, describe, expect, it, setDefaultTimeout } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { criteriaService, exportSnapshot, lifecycleService, overviewService, projectsService, requirementsService, snapshotService } from "@lastro/core";
 import { database } from "@lastro/database";
@@ -7,6 +7,10 @@ import { resetDatabase } from "../helpers/db";
 import { agent, createBriefSource, createProject, discountRequirement } from "../helpers/fixtures";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
+
+// These import the whole .lastro/ of this repository, which grows with every requirement: on a busy machine
+// one import passes the default 5 s, and the next test's reset then pulls the project from under it.
+setDefaultTimeout(30_000);
 
 beforeEach(resetDatabase);
 

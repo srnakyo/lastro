@@ -3,7 +3,7 @@ import { db } from "../db";
 import { isPending } from "../lifecycle/transitions";
 import { requirementsService } from "../requirements/service";
 import type { RequirementView } from "../requirements/view";
-import { latestRuns, latestTestResults, totals } from "./tests";
+import { latestRuns, linkedTestResults, totals } from "./tests";
 
 const LINKS = ["origin", "spec", "acceptance", "evidence"] as const;
 
@@ -59,8 +59,7 @@ export const overviewService = {
   /** Everything the project overview shows: KPIs, distribution, latest runs, quality per module, what holds items back. */
   async project(projectId: string) {
     const views = (await requirementsService.list(projectId)).filter((v) => v.status !== "dropped");
-    const latest = await latestTestResults(projectId);
-    const testTotals = totals(latest);
+    const testTotals = totals(await linkedTestResults(projectId));
     const pendingCriteria = views.flatMap((v) => v.criteria.filter((c) => c.tests.length === 0)).length;
     const [runs, openQuestions, decisionsByAgent, decisionsByPerson, openIncidents] = await Promise.all([
       latestRuns(projectId),
