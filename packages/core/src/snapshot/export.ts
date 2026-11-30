@@ -17,7 +17,8 @@ function requirement(r: RequirementView): Snapshot["requirements"][number] {
     decisions: sorted(r.decisions.map((d) => d.decision.code)),
     questions: sorted(r.questions.map((q) => q.question.code)),
     citations: r.citations.map((c) => ({ source: c.source.code, anchor: c.anchor, ...(c.label ? { label: c.label } : {}), quote: c.quote })),
-    criteria: r.criteria.map((c) => ({ code: c.code, text: c.text, tests: c.tests.map((t) => t.testRef), locked: c.lockedHash, lockedAt: c.lockedAt?.toISOString() ?? null, elsewhere: c.elsewhere })),
+    // Tests in a fixed order: the database returns them in no particular one, and the export must not change by itself.
+    criteria: r.criteria.map((c) => ({ code: c.code, text: c.text, tests: c.tests.map((t) => t.testRef).sort(), locked: c.lockedHash, lockedAt: c.lockedAt?.toISOString() ?? null, elsewhere: c.elsewhere })),
   };
 }
 
