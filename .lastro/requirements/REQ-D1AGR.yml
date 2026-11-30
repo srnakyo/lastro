@@ -25,14 +25,15 @@ acceptance:
       - tests/integration/system-diagrams.test.ts::are created and replaced by slug, listed in order, removed, and each change is in the audit
       - tests/unit/system-diagram-schema.test.ts::takes a slug of lowercase letters, digits and hyphens, a title and a Mermaid source, and refuses the rest
     locked: sha256:cc9d3cb2f97d7ae2c0d3b72f91b9e3b0e19532a9b9f4a22f125b86328e5383ae
-    locked_at: 2026-11-30T03:54:46.726Z
+    locked_at: 2026-11-30T11:02:03.745Z
   - id: AC-2
     text: Given a diagram, when the project is exported and imported, then it goes to .lastro/diagrams/<slug>.yml and back, the import plans only new or changed diagrams, and the agent's context lists it.
     tests:
+      - tests/integration/api-methods.test.ts::accepts every HTTP method the API answers, so no call falls through to a page
       - tests/integration/system-diagrams.test.ts::are drawn from the CLI, from a file, written to .lastro/diagrams by lastro export, and removed
       - tests/integration/system-diagrams.test.ts::go through export and import, and are in the agent's context
-    locked: sha256:8143b401de16ddefbdeb76a48e82f021732c103c94cd5c814e42b2ca80f4f503
-    locked_at: 2026-11-30T03:54:46.726Z
+    locked: sha256:b277d597dcb85a66e151ea5f4bc3f32eeb215fa1f253fd00ee94a3cb872d2b80
+    locked_at: 2026-11-30T11:02:03.746Z
 decisions: []
 questions: []
 depends_on: []

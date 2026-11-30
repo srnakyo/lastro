@@ -25,6 +25,10 @@ export class LastroClient {
       headers: { authorization: `Bearer ${this.credentials.token}`, ...(body !== undefined ? { "content-type": "application/json" } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
+    // Anything but JSON is not the Lastro API answering (a page, a proxy): saying it worked would hide it.
+    if (!(res.headers.get("content-type") ?? "").includes("application/json")) {
+      throw new ApiError(res.status, "HTTP", `the server answered ${method} ${path} with ${res.headers.get("content-type") || "no content type"} (status ${res.status}), not the Lastro API: is the server up to date?`, null);
+    }
     const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string; details?: unknown };
     if (!res.ok) throw new ApiError(res.status, data.code ?? "HTTP", data.error ?? res.statusText, data.details);
     return data as T;
