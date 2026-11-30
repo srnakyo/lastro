@@ -1,13 +1,14 @@
 import { createInterface } from "node:readline";
 import type { LastroClient } from "../api/client";
-import { runVerify } from "../commands/verify-run";
+import { runVerify, type VerifyOutcome } from "../commands/verify-run";
 import { HookState } from "../hooks/state";
+import { VerifyQueue } from "./verify-queue";
 
 interface Message {
   jsonrpc: "2.0";
   id?: string | number | null;
   method?: string;
-  params?: { name?: string; arguments?: { code?: string; reason?: string } };
+  params?: { name?: string; arguments?: { code?: string; codes?: string[]; reason?: string } };
 }
 
 const write = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`);
@@ -16,14 +17,30 @@ const write = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}
  * Bridges an MCP client speaking stdio to the server's /api/mcp. lastro_verify runs here, on the
  * developer's machine, because it executes the project's commands.
  */
+/** What one call gets back from a run: its own requirements, and which others ran with them. */
+export function verifyAnswer(outcome: VerifyOutcome, codes: string[]) {
+  const mine = (code: string | null | undefined) => codes.length === 0 || (code !== null && code !== undefined && codes.includes(code));
+  const together = Object.keys(outcome.gates).filter((code) => !mine(code));
+  return {
+    runId: outcome.runId,
+    status: outcome.status,
+    ...(together.length ? { verifiedTogetherWith: together } : {}),
+    gates: Object.fromEntries(Object.entries(outcome.gates).filter(([code]) => mine(code))),
+    stages: outcome.report.stages.filter((s) => mine(s.requirement)).map((s) => ({ requirement: s.requirement, stage: s.stage, condition: s.condition, status: s.status, output: s.status === "passed" ? "" : s.output.slice(-4000) })),
+  };
+}
+
 export class McpBridge {
   private session: string | null = null;
+  private readonly queue: VerifyQueue;
 
   constructor(
     private readonly client: LastroClient,
     private readonly root: string,
     private readonly project: string,
-  ) {}
+  ) {
+    this.queue = new VerifyQueue((codes) => runVerify(this.client, this.root, this.project, codes, "agent"));
+  }
 
   start() {
     const rl = createInterface({ input: process.stdin });
@@ -51,9 +68,10 @@ export class McpBridge {
   }
 
   private async verify(message: Message) {
+    const args = message.params?.arguments ?? {};
+    const codes = [...(args.codes ?? []), ...(args.code ? [args.code] : [])].map((c) => c.toUpperCase());
     try {
-      const outcome = await runVerify(this.client, this.root, this.project, message.params?.arguments?.code, "agent");
-      const text = JSON.stringify({ runId: outcome.runId, status: outcome.status, gates: outcome.gates, stages: outcome.report.stages.map((s) => ({ requirement: s.requirement, stage: s.stage, condition: s.condition, status: s.status, output: s.status === "passed" ? "" : s.output.slice(-4000) })) }, null, 2);
+      const text = JSON.stringify(verifyAnswer(await this.queue.request(codes), codes), null, 2);
       return { jsonrpc: "2.0", id: message.id ?? null, result: { content: [{ type: "text", text }] } };
     } catch (error) {
       return { jsonrpc: "2.0", id: message.id ?? null, result: { content: [{ type: "text", text: (error as Error).message }], isError: true } };
