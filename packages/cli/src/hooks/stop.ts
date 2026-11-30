@@ -35,6 +35,15 @@ export function gateSummary(fixable: [string, GateState][]): string[] {
   return lines;
 }
 
+/**
+ * The gates that hold the agent's stop: only the requirement it is working on. A red gate elsewhere does not
+ * pull it away from the work it was asked to do; the dashboard and the next session's context show the rest.
+ */
+export function gatesForStop(all: Record<string, GateState>, current: string | null): Record<string, GateState> {
+  const gate = current ? all[current] : undefined;
+  return current && gate ? { [current]: gate } : {};
+}
+
 /** What holds the requirements the agent can fix, as one key: the same key means nothing new to say. */
 export function gateKey(gates: Record<string, GateState>): string {
   const fixable = Object.entries(gates).filter(([, g]) => g.status === "building" && g.agentCanFix.length > 0).map(([code, g]) => [code, [...g.agentCanFix].sort()]);

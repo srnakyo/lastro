@@ -46,7 +46,7 @@ export const helpEn = {
   "next.you.help": "Only a person can do this: Lastro refuses it for agent tokens.",
   "next.agent.help": "The AI agent does this, in Claude Code or any agent connected to Lastro.",
   "next.questions": "Answer the open questions that block requirements",
-  "next.approve": "Write the tests of the specified requirements: their first verify approves them",
+  "next.approve": "Build the specified requirements, one test per criterion: their first verify approves them",
   "next.triage": "Triage the reported bugs (cause and who pays)",
   "next.accept": "Get the requester's acceptance for what was delivered",
   "next.failing": "Fix the failing tests",

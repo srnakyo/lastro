@@ -12,7 +12,7 @@ export async function latestStages(tx: Tx, requirementId: string, commit?: strin
     where: { requirementId, run: { proof: false, ...(commit ? { commit } : {}) } },
     // By the run first: the latest run wins, whatever the order of its stages.
     orderBy: [{ run: { startedAt: "desc" } }, { startedAt: "desc" }],
-    select: { stage: true, condition: true, status: true, manual: true, findings: { where: { level: "error" }, take: 20, select: { file: true, line: true, ruleId: true, message: true } } },
+    select: { stage: true, condition: true, status: true, manual: true, findings: { where: { level: { in: ["error", "warning"] } }, take: 40, select: { file: true, line: true, ruleId: true, message: true, level: true } } },
   });
   const latest = new Map<string, (typeof stages)[number]>();
   for (const s of stages) if (!latest.has(`${s.stage}|${s.condition ?? ""}`)) latest.set(`${s.stage}|${s.condition ?? ""}`, s);

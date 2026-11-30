@@ -7,7 +7,7 @@ import { changedFiles, changedThisTurn, headCommit } from "./changed-files";
 import { contextText, type AgentContext } from "./context-text";
 import { guardToolCall, touchedFile, type LockedFile, type ToolCall } from "./guard";
 import { HookState } from "./state";
-import { gateKey, stopDecision } from "./stop";
+import { gateKey, gatesForStop, stopDecision } from "./stop";
 
 interface HookInput extends Partial<ToolCall> {
   session_id?: string;
@@ -90,7 +90,7 @@ async function stop(c: Ctx) {
   if (plan.config.gate?.block_agent_stop === false) return;
   // The agent is waiting for a verify it started: the gate it would read is about to change.
   if (state.verifyRunning()) return void (await event(c, "session.stop", { note: "lastro verify running" }));
-  const gate = await runGate(c.client, c.root, c.project);
+  const gate = { requirements: gatesForStop((await runGate(c.client, c.root, c.project)).requirements, state.current()) };
   const key = gateKey(gate.requirements);
   // Told already: the same gate is not repeated every turn. Blocked once with this list, the agent saw it.
   if (state.settled(c.session) === key) return;

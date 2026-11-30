@@ -29,6 +29,8 @@ export function TestRulesCard({ draft, dispatch }: { draft: Draft; dispatch: (a:
             <p className="-mt-1.5 pl-6 text-[12px] text-muted-foreground">{t("qrules.redFirst.since", { date: formatDateTime(draft.base.tests.red_first_since, lang) })}</p>
           )}
           {check(t("qrules.examples"), draft.tests.examples_in_tests, (v) => dispatch({ type: "tests.set", value: { examples_in_tests: v } }))}
+          {check(t("qrules.strict"), draft.tests.strict, (v) => dispatch({ type: "tests.set", value: { strict: v } }))}
+          <p className="-mt-1.5 pl-6 text-[12px] text-muted-foreground">{t("qrules.strict.help")}</p>
         </div>
         <label className="grid max-w-xl gap-1.5 text-[13px] font-medium">
           {t("qrules.coverageReport")}

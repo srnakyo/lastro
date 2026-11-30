@@ -10,6 +10,7 @@ function printGate(code: string, gate: GateState) {
   console.log(`${gate.pass ? "✓" : "✗"} ${code}${gate.status ? ` (${gate.status})` : ""}`);
   for (const item of gate.agentCanFix) console.log(`    fix: ${item}`);
   for (const item of gate.askDev ?? []) console.log(`    ask the dev: ${item}`);
+  for (const item of gate.advice ?? []) console.log(`    suggestion (holds nothing): ${item}`);
 }
 
 function gateMarkdown(result: { pass: boolean; requirements: Record<string, GateState> }): string {

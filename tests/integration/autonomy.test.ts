@@ -13,7 +13,7 @@ const E2E = "tests/e2e/invoice.spec.ts::shows the discount line";
 /** A project with the type's test levels and the project's test rules given. */
 async function auto(types: Record<string, unknown> = { calculation: { required: [], flow: ["unit"] } }, tests: Record<string, unknown> = {}) {
   const ctx = await createProject();
-  const config = projectConfigSchema.parse({ project: "billing", commands: { unit: { run: "bun test" } }, types, tests });
+  const config = projectConfigSchema.parse({ project: "billing", commands: { unit: { run: "bun test" } }, types, tests: { strict: true, ...tests } });
   await database().project.update({ where: { id: ctx.project.id }, data: { config } });
   const source = await createBriefSource(ctx.project.id, ctx.actor);
   return { ...ctx, source };
@@ -73,6 +73,17 @@ describe("Lastro approves by itself", () => {
     expect(view.status).toBe("approved");
     const event = await database().stateEvent.findFirst({ where: { requirementId: view.id, toStatus: "approved" }, orderBy: { createdAt: "desc" } });
     expect(event?.actorType).toBe("agent");
+  });
+});
+
+describe("test rules that are only suggested (tests.strict off)", () => {
+  it("lists a test that never failed first as a suggestion, and the gate passes", async () => {
+    const { project, actor, source } = await auto({ calculation: { required: [], flow: ["unit"] } }, { red_first: true, strict: false });
+    const req = await requirementsService.create(project.id, actor, withTests(source.code, [UNIT]));
+    await lifecycleService.start(project.id, agent, req.code, "feat/discount");
+    const green = await runsService.record(project.id, agent, run(req.code, "passed"));
+    expect(green.gates[req.code]?.pass).toBe(true);
+    expect(green.gates[req.code]?.adviceItems).toContainEqual({ kind: "never_red", test: UNIT });
   });
 });
 

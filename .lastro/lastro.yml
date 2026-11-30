@@ -23,6 +23,7 @@ tests:
     - packages/cli/src/config/**
     - packages/cli/src/confirm.ts
     - packages/database/prisma.config.ts
+  strict: true
 approval:
   spec:
     - dev

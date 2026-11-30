@@ -67,6 +67,7 @@ export const qualityEn = {
   "qa.gate.fail": "Gate red",
   "qa.fix": "An agent can fix",
   "qa.ask": "Ask the dev",
+  "qa.advice": "Suggestions (hold nothing)",
   "qa.sign": "Sign",
   "qa.sign.title": "Sign the manual stage {stage}",
   "qa.sign.body": "Record where it was approved: the message, e-mail or link. A person signs; agents cannot.",

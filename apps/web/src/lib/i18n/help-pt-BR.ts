@@ -47,7 +47,7 @@ export const helpPtBR: Record<keyof typeof helpEn, string> = {
   "next.you.help": "Só uma pessoa pode fazer isso: o Lastro recusa para token de agente.",
   "next.agent.help": "O agente de IA faz isso, no Claude Code ou em qualquer agente ligado ao Lastro.",
   "next.questions": "Responder as perguntas em aberto que travam requisitos",
-  "next.approve": "Escrever os testes dos requisitos especificados: o primeiro verify aprova cada um",
+  "next.approve": "Construir os requisitos especificados, um teste por critério: o primeiro verify aprova cada um",
   "next.triage": "Fazer a triagem dos bugs reportados (causa e quem paga)",
   "next.accept": "Colher o aceite de quem pediu sobre o que foi entregue",
   "next.failing": "Corrigir os testes falhando",

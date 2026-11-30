@@ -7,7 +7,7 @@ import { projectConfigSchema, TEST_QUALITY_STAGE } from "@lastro/shared";
 
 const config = projectConfigSchema.parse({
   project: "shop",
-  tests: { coverage_report: "coverage/lcov.info" },
+  tests: { coverage_report: "coverage/lcov.info", strict: true },
   commands: { unit: { run: "sh unit.sh", report: { junit: "junit.xml" } } },
   types: { behavior: { flow: ["unit"], tests: { levels: [], coverage: { functions: 100 } } } },
 });
@@ -36,5 +36,19 @@ describe("a verify that runs only its requirement's tests (REQ-C0V3R)", () => {
     const again = await quality(repo);
     expect(again?.status).toBe("failed");
     expect(again?.output).toContain("not run: b");
+  });
+});
+
+describe("test quality that is only suggested (tests.strict off)", () => {
+  it("passes the stage and lists what is missing as suggestions", async () => {
+    const repo = mkdtempSync(join(tmpdir(), "lastro-suggest-"));
+    mkdirSync(join(repo, "src"));
+    writeFileSync(join(repo, "src/shared.ts"), "export function a() {}\nexport function b() {}\n");
+    unitRunning(repo, "a");
+    const lax = projectConfigSchema.parse({ ...config, tests: { ...config.tests, strict: false } });
+    const stage = (await verify(repo, lax, [requirement], "agent")).stages.find((s) => s.stage === TEST_QUALITY_STAGE);
+    expect(stage?.status).toBe("passed");
+    expect(stage?.findings.map((f) => f.level)).toEqual(["warning"]);
+    expect(stage?.output).toContain("suggestion: src/shared.ts: 50% of the functions run in tests");
   });
 });

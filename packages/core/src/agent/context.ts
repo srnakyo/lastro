@@ -25,18 +25,19 @@ export async function agentContext(projectId: string) {
   return {
     project: scope.key,
     rules: [
-      "Write the code only for approved, building or reopened requirements; call lastro_start before changing code for one.",
-      "Write and link the tests of every criterion first; Lastro approves the requirement by itself once every criterion has its tests at the levels its type asks.",
+      "Build the application the dev asked for: features first. Lastro follows the work; tests prove each criterion, they are not the work.",
+      "Per requirement: write the code and one test per criterion; lastro_verify links the tests, approves and starts it. Call lastro_start (or lastro req work) to say which requirement you are on.",
       "Nothing waits for the dev: you approve, unlock, answer and confirm yourself, and the audit records it. Ask the dev (lastro_ask) only what is out of scope or ambiguous.",
       "Draw the system you build and keep it current: its architecture, the main flows, the data model, in Mermaid, with lastro diagram put (MCP: lastro_put_diagram). The dev reads them on the Diagrams page.",
       "Tests run in the dev environment. A check that needs staging or production is the dev's: test it in dev at a scale dev holds and note the full check on the criterion (lastro req elsewhere).",
-      "Tests first: run lastro_verify and see the new tests fail before writing the code.",
+      "What holds a requirement is a passing test per criterion; coverage, red first and the requester's numbers are suggestions unless tests.strict.",
       "Never assume silently: record a decision (lastro_record_decision) or ask (lastro_ask).",
       "Lastro verifies: run lastro_verify; do not say a requirement is done while its gate is red.",
       "Locked criteria and their tests are not edited in place: lastro unlock first (it is recorded).",
     ],
     tests: {
       redFirst: config.tests.red_first,
+      strict: config.tests.strict,
       examplesInTests: config.tests.examples_in_tests,
       coverageReport: config.tests.coverage_report ?? null,
       types: Object.fromEntries(Object.entries(config.types).map(([name, t]) => [name, { levels: t.tests.levels, coverage: t.tests.coverage ?? null }])),

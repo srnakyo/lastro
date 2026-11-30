@@ -11,15 +11,18 @@ export type { QualityTarget } from "./quality/target";
 /** The test-quality stage of one requirement: the examples in its tests and the coverage of what it touches. */
 export function qualityStage(cwd: string, config: ProjectConfig, target: QualityTarget, report: FileCoverage[] | null) {
   const started = Date.now();
-  const findings = [...(config.tests.examples_in_tests ? examplesFindings(cwd, target) : []), ...coverageFindings(config, target, report)];
+  const found = [...(config.tests.examples_in_tests ? examplesFindings(cwd, target) : []), ...coverageFindings(config, target, report)];
+  // Not strict: what is missing is a suggestion (a warning), and the stage passes.
+  const findings = config.tests.strict ? found : found.map((f) => ({ ...f, level: "warning" as const }));
+  const failed = config.tests.strict && findings.length > 0;
   return {
     stage: TEST_QUALITY_STAGE,
     condition: null,
     command: null,
     exitCode: null,
-    status: findings.length ? ("failed" as const) : ("passed" as const),
+    status: failed ? ("failed" as const) : ("passed" as const),
     durationMs: Date.now() - started,
-    output: findings.length ? findings.map((f) => `${f.file ? `${f.file}: ` : ""}${f.message}`).join("\n") : "examples and coverage as the type asks",
+    output: findings.length ? findings.map((f) => `${config.tests.strict ? "" : "suggestion: "}${f.file ? `${f.file}: ` : ""}${f.message}`).join("\n") : "examples and coverage as the type asks",
     env: {},
     results: [],
     findings,

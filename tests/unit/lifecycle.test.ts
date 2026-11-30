@@ -2,8 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { allowedActors, blocksStep, computeBlockers, computeHallmark, criterionHash, isPending, type BlockerInput } from "@lastro/core";
 import { projectConfigSchema } from "@lastro/shared";
 
-const config = (levels: string[] = []) =>
-  projectConfigSchema.parse({ project: "p", types: { calculation: { required: ["data_source", "examples"], tests: { levels } } } });
+const config = (levels: string[] = [], strict = true) =>
+  projectConfigSchema.parse({ project: "p", tests: { strict }, types: { calculation: { required: ["data_source", "examples"], tests: { levels } } } });
 
 const input = (patch: Partial<BlockerInput> = {}): BlockerInput => ({
   type: "calculation",
@@ -49,6 +49,11 @@ describe("computeBlockers", () => {
     expect(computeBlockers(unitOnly, config(["unit", "e2e"])).filter((b) => b.kind === "missing_test_level")).toEqual([{ kind: "missing_test_level", detail: "e2e", blocks: "approved" }]);
     const both = input({ criteria: [{ code: "AC-1", tests: 2, testRefs: ["tests/unit/total.test.ts::sums", "tests/e2e/checkout.spec.ts::shows the total"] }] });
     expect(computeBlockers(both, config(["unit", "e2e"])).some((b) => b.kind === "missing_test_level")).toBe(false);
+  });
+
+  it("only suggests the test levels when the project is not strict: a test per criterion is enough to approve", () => {
+    const unitOnly = input({ criteria: [{ code: "AC-1", tests: 1, testRefs: ["tests/unit/total.test.ts::sums"] }] });
+    expect(blocksStep(computeBlockers(unitOnly, config(["unit", "e2e"], false)), "approved")).toEqual([]);
   });
 
   it("asks to confirm quotes taken from machine transcripts", () => {

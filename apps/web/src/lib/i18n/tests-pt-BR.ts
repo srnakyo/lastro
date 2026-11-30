@@ -6,6 +6,8 @@ export const testsPtBR: Record<keyof typeof testsEn, string> = {
   "qrules.redFirst": "Vermelho antes do verde: o teste precisa falhar numa execução do Lastro antes de passar, ou seja, é escrito antes do código",
   "qrules.redFirst.since": "Ligado desde {date}: testes travados antes disso não precisam ter falhado primeiro.",
   "qrules.examples": "Os números de quem pediu nos testes: todo número de um exemplo precisa aparecer num teste do requisito",
+  "qrules.strict": "Estrito: estas regras e a cobertura de cada tipo travam o gate",
+  "qrules.strict.help": "Desligado, só um teste que passa por critério segura o requisito; vermelho primeiro, os números de quem pediu, a cobertura e os níveis de teste viram sugestões, e o tempo do agente vai para a aplicação.",
   "qrules.coverageReport": "Relatório de cobertura (LCOV)",
   "qrules.coverageReport.help": "Onde o comando de unidade ou de integração grava o LCOV, como coverage/lcov.info (bun test --coverage --coverage-reporter=lcov, vitest --coverage.reporter=lcov).",
   "qrules.exclude": "Arquivos que o relatório de cobertura não consegue medir",

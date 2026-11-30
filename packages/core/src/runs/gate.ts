@@ -14,9 +14,12 @@ export interface GateResult {
   agentCanFix: string[];
   /** What waits for the dev: only a blocking question, something out of scope or ambiguous. */
   askDev: string[];
+  /** Suggestions that hold nothing (tests.strict off): coverage of the touched files, red first, the requester's numbers. */
+  advice: string[];
   /** The same, as data for screens that write them in their own language. */
   fixItems: GateItem[];
   askItems: GateItem[];
+  adviceItems: GateItem[];
   /** @deprecated askDev, kept for a CLI from before 0.10. */
   needsPerson: string[];
 }
@@ -26,7 +29,7 @@ interface StageState {
   condition: string | null;
   status: string;
   manual: boolean;
-  findings?: { file: string | null; line: number | null; ruleId: string | null; message: string }[];
+  findings?: { file: string | null; line: number | null; ruleId: string | null; message: string; level?: string }[];
 }
 
 /** Where the gate looks: the commit under evaluation and the hashes of the test files on disk. */
@@ -201,6 +204,7 @@ export async function evaluateGate(tx: Tx, config: ProjectConfig, requirementId:
   const graph = await loadGraph(tx, requirementId);
   const fix: GateItem[] = [];
   const ask: GateItem[] = [];
+  const advice: GateItem[] = [];
   const extra = await extraTests(tx, graph.projectId, requirementId);
   const refs = [...graph.criteria.flatMap((c) => c.tests.map((t) => t.testRef)), ...extra.map((e) => e.ref)];
   const latest = await latestByRef(tx, graph.projectId, refs, ctx.commit);
@@ -213,11 +217,14 @@ export async function evaluateGate(tx: Tx, config: ProjectConfig, requirementId:
     }
     const found = latestStages.find((s) => s.stage === need.stage && s.condition === need.condition);
     const label = `${need.stage}${need.condition ? ` · ${need.condition}` : ""}`;
+    const text = (f: NonNullable<StageState["findings"]>[number]) => `${f.file ?? "?"}${f.line ? `:${f.line}` : ""} ${f.ruleId ?? ""} ${f.message}`.trim();
     if (need.manual && found?.status !== "passed") fix.push({ kind: "manual", stage: label });
     if (!need.manual && found?.status !== "passed") {
       fix.push({ kind: "stage", stage: label, status: found?.status ?? NOT_RUN });
-      for (const f of found?.findings ?? []) fix.push({ kind: "finding", stage: label, text: `${f.file ?? "?"}${f.line ? `:${f.line}` : ""} ${f.ruleId ?? ""} ${f.message}`.trim() });
+      for (const f of (found?.findings ?? []).filter((x) => (x.level ?? "error") === "error")) fix.push({ kind: "finding", stage: label, text: text(f) });
     }
+    // Test quality that is only suggested (tests.strict off): its warnings are advice, the stage passed.
+    if (need.stage === TEST_QUALITY_STAGE && found?.status === "passed") for (const f of (found.findings ?? []).filter((x) => x.level === "warning")) advice.push({ kind: "suggestion", text: text(f) });
   }
   for (const c of graph.criteria) {
     if (c.tests.length === 0) fix.push({ kind: "no_test", criterion: c.code });
@@ -234,12 +241,12 @@ export async function evaluateGate(tx: Tx, config: ProjectConfig, requirementId:
     const on = config.tests.red_first_since ? new Date(config.tests.red_first_since) : null;
     const asked = graph.criteria.filter((c) => !c.preexistingDecision && c.lockedAt && (!on || c.lockedAt >= on));
     const locked = asked.flatMap((c) => c.tests.map((t) => ({ ref: t.testRef, since: c.lockedAt as Date })));
-    for (const test of await neverRed(tx, graph.projectId, locked)) fix.push({ kind: "never_red", test });
+    for (const test of await neverRed(tx, graph.projectId, locked)) (config.tests.strict ? fix : advice).push({ kind: "never_red", test });
   }
   const holding = blocksStep(computeBlockers({ ...toBlockerInput(graph), hasEvidence: true }, config), "verified").filter((b) => b.kind !== "criterion_without_test");
   // Only a question waits for the dev; the rest of the spec (a field, a quote, a transcript) is the agent's to fix.
   for (const b of holding) (b.kind === "open_question" ? ask : fix).push({ kind: "blocker", blocker: b.kind, detail: b.detail ?? "" });
   const askDev = ask.map(gateText);
   // needsPerson: the same list under its old name, for a CLI from before 0.10 that still reads it.
-  return { pass: fix.length === 0 && ask.length === 0, agentCanFix: fix.map(gateText), askDev, needsPerson: askDev, fixItems: fix, askItems: ask };
+  return { pass: fix.length === 0 && ask.length === 0, agentCanFix: fix.map(gateText), askDev, needsPerson: askDev, advice: advice.map(gateText), fixItems: fix, askItems: ask, adviceItems: advice };
 }

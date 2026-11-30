@@ -36,6 +36,6 @@ export const reqlistEn = {
   "life.next.missingFields": "The agent still has to fill in: {fields}.",
   "life.next.invalidQuote": "The quote was not found in the source: the agent fixes it.",
   "life.next.ready": "Nothing holds it back: its next verify approves and starts it (or use Approve, at the top).",
-  "life.next.needsTests": "The agent writes and links a test for every criterion{levels}. Then Lastro approves it by itself.",
+  "life.next.needsTests": "The agent builds it with a test for every criterion{levels}. Then Lastro approves it by itself.",
   "life.next.levels": " (missing level: {levels})",
 } as const;

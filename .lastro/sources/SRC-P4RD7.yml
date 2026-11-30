@@ -3,7 +3,7 @@ kind: text
 title: Lastro PRD (pt-BR original)
 from: dev
 received_at: 2026-11-25T14:30:00.000Z
-hash: sha256:6b703afdcd4c8d1d91ff3a67252c7d8f5c859685b2f55ae24b576989eb4e2509
+hash: sha256:31944823c5b75f0610d2c9eafa4ba6130dec1eb230fc8b4686ae636762c18584
 final: false
 machine_transcript: false
 path: docs/pt-BR/prd/

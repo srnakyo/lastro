@@ -10,6 +10,7 @@ const CI_STRICTNESS = { off: 0, optional: 1, required: 2 } as const;
 
 function testRules(prev: ProjectConfig, next: ProjectConfig): string[] {
   const out: string[] = [];
+  if (prev.tests.strict && !next.tests.strict) out.push("tests.strict off");
   if (prev.tests.red_first && !next.tests.red_first) out.push("tests.red_first off");
   if (prev.tests.examples_in_tests && !next.tests.examples_in_tests) out.push("tests.examples_in_tests off");
   if (prev.tests.coverage_report && !next.tests.coverage_report) out.push("tests.coverage_report removed");

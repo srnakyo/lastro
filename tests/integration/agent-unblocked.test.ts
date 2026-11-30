@@ -16,7 +16,7 @@ async function building(code?: string) {
   const ctx = await createProject();
   const config = projectConfigSchema.parse({
     project: "billing",
-    tests: { red_first: true, red_first_since: "2020-01-01T00:00:00.000Z" },
+    tests: { red_first: true, red_first_since: "2020-01-01T00:00:00.000Z", strict: true },
     commands: { unit: { run: "bun test", report: { junit: "junit.xml" } } },
     types: { calculation: { required: [], flow: ["unit"] } },
   });
@@ -297,7 +297,7 @@ describe("a test that is no longer in its file", () => {
 
 describe("a specified requirement in automatic mode", () => {
   it("goes from tests named after it to approved, building and red in one verify, with no one asked", async () => {
-    const ctx = await createProject({ tests: { red_first: true, red_first_since: "2020-01-01T00:00:00.000Z" } });
+    const ctx = await createProject({ tests: { red_first: true, red_first_since: "2020-01-01T00:00:00.000Z", strict: true } });
     const config = projectConfigSchema.parse({ ...(ctx.project.config as object), commands: { unit: { run: "bun test", report: { junit: "junit.xml" } } }, types: { calculation: { required: [], flow: ["unit"] } } });
     await database().project.update({ where: { id: ctx.project.id }, data: { config } });
     const source = await createBriefSource(ctx.project.id, ctx.actor, true);

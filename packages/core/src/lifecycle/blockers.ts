@@ -39,6 +39,8 @@ function originBlockers(input: BlockerInput): Blocker[] {
 
 /** The test levels the type asks for (unit, integration, e2e…) that no linked test covers yet. */
 function levelBlockers(input: BlockerInput, config: ProjectConfig): Blocker[] {
+  // Not strict: the levels a type asks are suggestions (lastro req work lists them), not a hold on approval.
+  if (!config.tests.strict) return [];
   const wanted = config.types[input.type]?.tests.levels ?? [];
   if (wanted.length === 0) return [];
   const covered = levelsCovered(input.criteria.flatMap((c) => c.testRefs ?? []), config.tests.levels);
