@@ -4,6 +4,7 @@ import { findRoot, linkedProject } from "../config/project";
 import { HookState } from "../hooks/state";
 import { signature } from "../output";
 import { offlineGate } from "./gate-ci";
+import { failedTests, retryAlone } from "./verify-report";
 import { runGate, runVerify, triggerFromEnv, type GateState } from "./verify-run";
 
 function printGate(code: string, gate: GateState) {
@@ -23,19 +24,29 @@ export function verifyCommands(program: Command) {
     .command("verify")
     .description("run the QA flow of requirements (one, a batch, or everything in building) and record the evidence")
     .argument("[codes...]", "requirements to verify together: each stage runs once for all of them")
-    .action(async (codes: string[]) => {
+    .option("--no-retry", "do not verify again, one at a time, what failed in a batch")
+    .action(async (codes: string[], o: { retry: boolean }) => {
       const code = codes.length ? codes : undefined;
       const root = findRoot();
       signature(code ? `verify ${codes.join(" ")}` : "verify");
       // The Stop hook lets the agent wait for it instead of repeating a gate that is about to change.
       const state = new HookState(root);
       state.markVerifyRunning(true);
-      const outcome = await runVerify(new LastroClient(), root, linkedProject(root), code, triggerFromEnv()).finally(() => state.markVerifyRunning(false));
+      const client = new LastroClient();
+      const project = linkedProject(root);
+      const outcome = await runVerify(client, root, project, code, triggerFromEnv()).finally(() => state.markVerifyRunning(false));
       for (const s of outcome.report.stages) console.log(`  ${s.status === "passed" ? "✓" : "✗"} ${s.requirement} ${s.stage}${s.condition ? ` · ${s.condition}` : ""} (${s.durationMs} ms)`);
+      for (const line of failedTests(outcome.report)) console.log(line);
       for (const [c, gate] of Object.entries(outcome.gates)) printGate(c, gate);
       if (outcome.reopened?.length) console.log(`! a test of ${outcome.reopened.join(", ")} failed in this run: back to building, verify them again (lastro verify ${outcome.reopened.join(" ")})`);
       console.log(`run ${outcome.runId}: ${outcome.status}`);
-      if (Object.values(outcome.gates).some((g) => !g.pass)) process.exitCode = 1;
+      if (o.retry) {
+        state.markVerifyRunning(true);
+        await retryAlone(client, root, project, outcome, triggerFromEnv()).finally(() => state.markVerifyRunning(false));
+      }
+      const still = o.retry ? await runGate(client, root, project).catch(() => null) : null;
+      const red = Object.entries(outcome.gates).filter(([c, g]) => !g.pass && (still?.requirements[c]?.pass ?? false) === false);
+      if (red.length) process.exitCode = 1;
     });
 
   program

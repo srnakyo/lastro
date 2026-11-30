@@ -81,6 +81,8 @@ O Lastro sugere os testes de forma enxuta: `lastro req work REQ-K7Q2M` lista, um
 
 O trabalho é a aplicação: o que segura um requisito é um teste que passa por critério. Vermelho primeiro, a cobertura dos arquivos tocados, os números de quem pediu e os níveis de teste de cada tipo são sugestões, listadas para o agente e para o dev, a menos que o `lastro.yml` ligue `tests.strict`; aí eles travam o gate. O hook de parada só segura o agente pelo requisito em que ele está trabalhando.
 
+Um verify em lote que deixa requisitos vermelhos verifica de novo, um por vez, os que falharam: testes que dividem dados (um banco de dev) podem falhar juntos e passar sozinhos, e o agente não perde tempo caçando essa falha. O verify mostra cada teste que falhou com a mensagem, e `lastro run <id>` (ou `lastro run latest`) mostra as falhas de qualquer execução guardada.
+
 Um verify roda só os testes dos seus requisitos. A cobertura dos arquivos tocados conta o que as execuções anteriores na mesma máquina mediram em cada arquivo cujo conteúdo não mudou desde então: um arquivo dividido com outros requisitos mantém o que os testes deles rodaram nele, e ninguém precisa rodar a suíte inteira para mantê-lo coberto. Um arquivo que mudou é medido de novo. A memória é local (`.lastro/.out/coverage-memory.json`); o CI, num checkout limpo, mede tudo de novo.
 
 ### `verified` → `previewed`

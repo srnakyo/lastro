@@ -56,6 +56,10 @@ export const LINKS: Record<string, Record<string, string[]>> = {
     "AC-1": [i("system-diagrams", "are created and replaced by slug, listed in order, removed, and each change is in the audit"), u("system-diagram-schema", "takes a slug of lowercase letters, digits and hyphens, a title and a Mermaid source, and refuses the rest")],
     "AC-2": [i("system-diagrams", "go through export and import, and are in the agent's context"), i("system-diagrams", "are drawn from the CLI, from a file, written to .lastro/diagrams by lastro export, and removed"), i("api-methods", "accepts every HTTP method the API answers, so no call falls through to a page"), i("system-diagrams", "refuses a Mermaid source that does not parse, with the line, through the API")],
   },
+  "REQ-R3TRY": {
+    "AC-1": [i("cli-runs", "shows the failing test with its message, verifies the failed requirement again alone, and passes"), u("verify-report", "lists each failing test once, with the first line of its message, and caps the list")],
+    "AC-2": [i("cli-runs", "lists the runs and shows a run's failing tests with their message")],
+  },
   "REQ-T3D5V": {
     "AC-1": [i("elsewhere", "is the dev's: it blocks nothing, keeps the lock and the status, and is in the audit"), i("elsewhere", "goes through export and import, and a changed note reopens nothing")],
     "AC-2": [i("elsewhere", "is noted from the CLI, and `lastro req work` suggests the tests still missing"), u("test-suggestions", "suggests one line per criterion without a test, at a level its type still asks, with a name that links it"), u("test-suggestions", "names the level a type asks that no test covers yet, and nothing once every criterion and level is covered"), u("test-suggestions", "falls back to a unit test for a type that asks no level")],

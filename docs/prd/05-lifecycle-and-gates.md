@@ -81,6 +81,8 @@ Lastro suggests the tests, briefly: `lastro req work REQ-K7Q2M` lists, one line 
 
 The work is the application: what holds a requirement is a passing test per criterion. Red first, the coverage of the touched files, the requester's numbers and the test levels of each type are suggestions, listed for the agent and the dev, unless lastro.yml sets `tests.strict`; then they hold the gate. The stop hook holds the agent only for the requirement it is working on.
 
+A batch verify that leaves requirements red verifies those again, one at a time: tests that share data (a dev database) can fail together and pass alone, and the agent does not chase that failure. The verify shows each failing test with its message, and `lastro run <id>` (or `lastro run latest`) shows the failures of any stored run.
+
 A verify runs only the tests of its requirements. The coverage of the touched files counts what earlier runs on the same machine measured on each file whose content did not change since: a file shared with other requirements keeps what their tests ran on it, so nobody runs the whole suite to keep it covered. A file that changed is measured again. The memory is local (`.lastro/.out/coverage-memory.json`); CI, from a fresh checkout, measures everything again.
 
 ### `verified` → `previewed`
