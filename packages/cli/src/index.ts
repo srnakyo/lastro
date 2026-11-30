@@ -16,7 +16,7 @@ import { specCommands } from "./commands/spec";
 import { verifyCommands } from "./commands/verify";
 import { workflowCommands } from "./commands/workflow";
 
-const program = new Command("lastro").description("Requirements, evidence and quality gates for AI-driven development.").version("0.16.0")
+const program = new Command("lastro").description("Requirements, evidence and quality gates for AI-driven development.").version("0.16.1")
   // Before 0.10 a person's action needed confirming (--yes) or the person's words (--said). Nothing does now:
   // both are still accepted, and ignored, so older prompts and scripts keep working.
   .addOption(new Option("--yes").hideHelp())

@@ -1,4 +1,4 @@
-import type { Actor } from "@lastro/shared";
+import { plainTestRef, type Actor } from "@lastro/shared";
 import { auditService } from "../audit/service";
 import { transaction, type Tx } from "../db";
 import { LastroError, notFound } from "../errors";
@@ -21,7 +21,9 @@ async function findCriterion(tx: Tx, requirementId: string, code: string) {
  * Links a test inside a transaction; false when it was already linked. On a locked criterion the lock is sealed
  * again with it. `extra` goes into the audit (a link made from a test's name says so).
  */
-export async function linkTestTx(tx: Tx, scope: ProjectScope, actor: Actor, requirementCode: string, criterionCode: string, testRef: string, extra: Record<string, unknown> = {}) {
+export async function linkTestTx(tx: Tx, scope: ProjectScope, actor: Actor, requirementCode: string, criterionCode: string, asked: string, extra: Record<string, unknown> = {}) {
+  // The name as written in the test file, whatever escaping it came with: the one runs report.
+  const testRef = plainTestRef(asked);
   const requirement = await findRequirement(tx, scope.id, requirementCode);
   const criterion = await findCriterion(tx, requirement.id, criterionCode);
   // Linking a test that is already linked changes nothing, so a locked criterion lets it through.
@@ -42,10 +44,11 @@ export async function linkTestTx(tx: Tx, scope: ProjectScope, actor: Actor, requ
  * Takes a test off a criterion, as long as the criterion keeps a test (link the new one first). A locked
  * criterion is sealed again with the tests that stay; the audit records who took it off.
  */
-export async function unlinkTestTx(tx: Tx, scope: ProjectScope, actor: Actor, requirementCode: string, criterionCode: string, testRef: string) {
+export async function unlinkTestTx(tx: Tx, scope: ProjectScope, actor: Actor, requirementCode: string, criterionCode: string, asked: string) {
   const requirement = await findRequirement(tx, scope.id, requirementCode);
   const criterion = await findCriterion(tx, requirement.id, criterionCode);
   const links = await tx.criterionTest.findMany({ where: { criterionId: criterion.id }, select: { testRef: true } });
+  const testRef = links.some((l) => l.testRef === asked) ? asked : plainTestRef(asked);
   if (!links.some((l) => l.testRef === testRef)) throw notFound(`${testRef} on ${requirementCode} ${criterionCode}`);
   if (links.length === 1) throw new LastroError("CONFLICT", `${requirementCode} ${criterionCode} would have no test left: link the new one first`);
   await tx.criterionTest.delete({ where: { criterionId_testRef: { criterionId: criterion.id, testRef } } });

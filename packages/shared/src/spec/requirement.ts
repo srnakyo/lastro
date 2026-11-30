@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { codeSchema, criterionCodeSchema } from "../codes";
+import { plainTestRef } from "../test-levels";
 
 export const citationInputSchema = z.object({
   source: codeSchema("SRC"),
@@ -14,7 +15,7 @@ export const elsewhereSchema = z.string().trim().min(1).max(500);
 export const criterionInputSchema = z.object({
   code: criterionCodeSchema,
   text: z.string().min(1),
-  tests: z.array(z.string().min(1)).default([]),
+  tests: z.array(z.string().min(1).transform(plainTestRef)).default([]),
   elsewhere: elsewhereSchema.nullable().optional(),
 });
 
