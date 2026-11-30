@@ -85,6 +85,20 @@ describe("test rules that are only suggested (tests.strict off)", () => {
     expect(green.gates[req.code]?.pass).toBe(true);
     expect(green.gates[req.code]?.adviceItems).toContainEqual({ kind: "never_red", test: UNIT });
   });
+
+  it("shows a coverage short of the type's rule as a suggestion, and the gate passes", async () => {
+    const type = { calculation: { required: [], flow: ["unit"], tests: { levels: [], coverage: { functions: 100 } } } };
+    const { project, actor, source } = await auto(type, { strict: false });
+    const req = await requirementsService.create(project.id, actor, withTests(source.code, [UNIT]));
+    await lifecycleService.start(project.id, agent, req.code, "feat/discount");
+    const report = run(req.code, "passed", ["unit", "test-quality"]);
+    const short = { tool: "lastro", ruleId: "coverage-functions", level: "warning" as const, file: "src/discount.ts", line: null, message: "suggestion: 97% of the functions run in tests (wanted 100%)" };
+    const quality = report.stages.find((s) => s.stage === "test-quality");
+    if (quality) quality.findings = [short];
+    const gate = (await runsService.record(project.id, agent, report)).gates[req.code];
+    expect(gate?.pass).toBe(true);
+    expect(gate?.adviceItems).toContainEqual({ kind: "suggestion", text: `src/discount.ts coverage-functions ${short.message}` });
+  });
 });
 
 describe("test rules at the gate", () => {

@@ -172,6 +172,8 @@ describe("the Stop hook does not repeat itself", () => {
     const key = gateKey(red);
     expect(gateKey({ "REQ-A": { ...red["REQ-A"], agentCanFix: ["lint not run", "unit not run"] } })).toBe(key);
     expect(gateKey({ "REQ-A": { ...red["REQ-A"], agentCanFix: ["unit failed"] } })).not.toBe(key);
+    const b = { pass: false, status: "building", agentCanFix: ["lint failed"], askDev: [] };
+    expect(gateKey({ "REQ-B": b, ...red })).toBe(gateKey({ ...red, "REQ-B": b }));
     state.setSettled("s1", key);
     expect(state.settled("s1")).toBe(key);
     expect(state.settled("s2")).toBeNull();
