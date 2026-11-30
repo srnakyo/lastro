@@ -18,7 +18,7 @@ test("a requirement shows its tests by level and waits for the level its type st
   await expect(levels.getByText("This type asks for:")).toBeVisible();
   await expect(levels.getByText("tests/unit/invoice.test.ts::shows the 8% line for 60 seats")).toBeVisible();
   await expect(levels.getByText("missing", { exact: true })).toBeVisible();
-  await expect(page.getByText(/The agent writes and links a test for every criterion \(missing level: End to end \(Playwright\)\)\. Then Lastro approves it by itself\./)).toBeVisible();
+  await expect(page.getByText(/The agent builds it with a test for every criterion \(missing level: End to end \(Playwright\)\)\. Then Lastro approves it by itself\./)).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve" })).toBeDisabled();
   await page.screenshot({ path: ".lastro/.out/screens/requirement-test-levels.png", fullPage: true });
 });

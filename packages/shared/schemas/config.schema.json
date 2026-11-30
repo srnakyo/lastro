@@ -41,7 +41,8 @@
         },
         "red_first": false,
         "examples_in_tests": false,
-        "coverage_exclude": []
+        "coverage_exclude": [],
+        "strict": false
       },
       "type": "object",
       "properties": {
@@ -95,6 +96,10 @@
           "items": {
             "type": "string"
           }
+        },
+        "strict": {
+          "default": false,
+          "type": "boolean"
         }
       }
     },

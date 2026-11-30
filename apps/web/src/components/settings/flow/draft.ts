@@ -2,6 +2,7 @@ import type { ProjectConfig, Stage } from "@lastro/shared";
 
 /** The project's test rules as the form edits them: the excluded globs as one text, one per line. */
 export interface DraftTestRules {
+  strict: boolean;
   red_first: boolean;
   examples_in_tests: boolean;
   coverage_report?: string;
@@ -98,7 +99,7 @@ export function toDraft(config: ProjectConfig): Draft {
     conditions: Object.entries(config.conditions).map(([name, c]) => ({ name, env: envText(c.env), setup: c.setup ?? "", note: c.note ?? "" })),
     commands: Object.entries(config.commands).map(([name, c]) => ({ name, run: c.run, junit: c.report?.junit ?? "", sarif: c.report?.sarif ?? "" })),
     gate: config.gate,
-    tests: { red_first: config.tests.red_first, examples_in_tests: config.tests.examples_in_tests, coverage_report: config.tests.coverage_report, exclude: config.tests.coverage_exclude.join("\n") },
+    tests: { strict: config.tests.strict, red_first: config.tests.red_first, examples_in_tests: config.tests.examples_in_tests, coverage_report: config.tests.coverage_report, exclude: config.tests.coverage_exclude.join("\n") },
   };
 }
 
@@ -114,6 +115,7 @@ export function fromDraft(d: Draft): ProjectConfig {
     gate: d.gate,
     tests: {
       ...d.base.tests,
+      strict: d.tests.strict,
       red_first: d.tests.red_first,
       examples_in_tests: d.tests.examples_in_tests,
       coverage_report: d.tests.coverage_report?.trim() || undefined,

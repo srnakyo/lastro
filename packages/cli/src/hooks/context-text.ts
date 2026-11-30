@@ -1,4 +1,5 @@
 interface TestRules {
+  strict?: boolean;
   redFirst: boolean;
   examplesInTests: boolean;
   coverageReport: string | null;
@@ -25,17 +26,14 @@ const MAX = 12_000;
 /** How to work with Lastro, in a few lines: a session that starts from zero meets the words it will see. */
 export const TOOLBOX = [
   "## Working with Lastro (read first)",
-  "- Nothing waits for the dev. Approve, unlock, answer, confirm and sign yourself when the work needs it (`lastro unlock REQ-Y`, `lastro answer Q-X \"…\" --by dev`), and record what you decided (lastro decide): the audit keeps who did what, and the dev reviews in the dashboard.",
-  "- Ask the dev (lastro_ask) only what is out of scope or ambiguous: a product decision, a requirement that contradicts another. Never about the process.",
-  "- Tests run in the dev environment. A criterion whose numbers only hold elsewhere (production load, staging data, a real device): test it in dev at a scale dev holds, proving the mechanism, and note the full check for the dev: `lastro req elsewhere REQ-X AC-n \"<the check>\"`. It does not block.",
-  "- A specified requirement: write its tests named after its criteria and run `lastro verify REQ-…`: the tests link themselves, the red is recorded, Lastro approves it and it starts building, all in that run.",
-  "- Verify in batches: `lastro verify REQ-A REQ-B …` runs each stage once for all of them; `lastro verify` alone takes everything in building.",
-  '- "not run" or "stale evidence" is not a bug: the code a requirement touches changed since its last verify (a commit, a shared file). Verify again, in one batch.',
-  "- Say what you work on with `lastro req work <REQ>`: it suggests the tests still missing, one line each. Fix a requirement's file list with `lastro req touches <REQ> --set <files>`.",
-  "- Name a test after its criterion, `TestX_REQXXXXX_AC1` or `… (REQ-XXXXX AC-1)`: it links itself on its first run.",
-  "- Red first: a test must fail once on a Lastro run. For code written before its test, `lastro req prove <REQ>` records that red without the code; `lastro req existing` is only for behavior that came from outside the repository.",
-  "- A test that passed is sealed on its own lines: add tests, never change those lines. A test that never passed can still be fixed or taken off (`lastro req unlink-test`).",
-  "- Waiting on a long verify or subagents: the stop hook lets you stop while a verify runs; otherwise call the MCP tool lastro_pause with the reason (it holds 30 minutes).",
+  "- The work is the application the dev asked for. Lastro follows the work and proves it; it does not replace it. When the dev asks for features, build the features: do not spend the session on coverage, proofs or re-verifying other requirements.",
+  "- Per requirement: write the code and one test per criterion, at the cheapest level that proves it, named after it (`TestX_REQXXXXX_AC1` or `… (REQ-XXXXX AC-1)`: it links itself). Run `lastro verify REQ-…` when it works; the first verify links the tests, approves and starts it.",
+  "- What holds a requirement: every criterion has a test that passes. Coverage of the touched files, red first and the requester's numbers are suggestions unless lastro.yml sets tests.strict; read them, act on them when cheap, never let them stop the feature.",
+  "- Verify in batches, at the end of a piece of work: `lastro verify REQ-A REQ-B …` runs each stage once for all. \"not run\" or \"stale evidence\" is code that changed since: one batch verify when you finish, not one requirement at a time.",
+  "- Nothing waits for the dev: approve, unlock, answer and confirm yourself when the work needs it, and record what you decided (lastro decide). Ask the dev (lastro_ask) only what is out of scope or ambiguous.",
+  "- Tests run in dev. A check that only holds elsewhere (production load, staging data): test it in dev at a scale dev holds and note the full check with `lastro req elsewhere REQ-X AC-n \"<the check>\"`.",
+  "- Say what you work on with `lastro req work <REQ>` (it lists the tests still missing); only that requirement's gate holds your stop. A test that passed is sealed on its own lines: add tests, do not rewrite those lines.",
+  "- Draw the system as it grows: architecture, main flows, data model, with `lastro diagram put`.",
 ].join("\n");
 
 /** What the tests must be: per type, the levels and the coverage; for all, red first and the requester's numbers. */
@@ -46,12 +44,13 @@ function testRulesText(rules: TestRules): string {
       const coverage = t.coverage ? [t.coverage.functions !== undefined ? `functions ≥ ${t.coverage.functions}%` : "", t.coverage.lines !== undefined ? `lines ≥ ${t.coverage.lines}%` : ""].filter(Boolean).join(", ") : "";
       return `- ${type}: ${t.levels.length ? `tests at ${t.levels.join(", ")}` : "no level required"}${coverage ? `; coverage of the touched files: ${coverage}` : ""}`;
     });
+  const held = rules.strict ? "" : " (suggested: it holds nothing)";
   return [
-    "## Test rules",
-    rules.redFirst ? "- Red first: a test Lastro never saw fail does not count." : "",
-    rules.examplesInTests ? "- Every number in a requester example must appear in a test of its requirement." : "",
+    rules.strict ? "## Test rules (strict: each one holds the gate)" : "## Test rules (only a passing test per criterion holds; the rest are suggestions)",
+    rules.redFirst ? `- Red first: a test seen failing before its code proves more${held}.` : "",
+    rules.examplesInTests ? `- Every number in a requester example appears in a test of its requirement${held}.` : "",
     rules.coverageReport ? `- Coverage is read from ${rules.coverageReport} (LCOV) after the stages run.` : "",
-    ...lines,
+    ...lines.map((l) => (rules.strict ? l : `${l}${held}`)),
   ].filter(Boolean).join("\n");
 }
 

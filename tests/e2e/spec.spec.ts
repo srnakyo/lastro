@@ -16,7 +16,7 @@ test("the requirements list says what unlocks them, and the requirement says its
   await expect(unlock.getByText("1 open question(s) hold 1 requirement(s) back.")).toBeVisible();
   await expect(unlock.getByText(/2 requirement\(s\) wait for tests/)).toBeVisible();
   await open(page, "/projects/e2e-demo/requirements/REQ-E2E01");
-  await expect(page.getByText("The agent writes and links a test for every criterion. Then Lastro approves it by itself.")).toBeVisible();
+  await expect(page.getByText("The agent builds it with a test for every criterion. Then Lastro approves it by itself.")).toBeVisible();
 });
 
 test("a requirement shows its quote next to the source and what holds it back", async ({ page }) => {

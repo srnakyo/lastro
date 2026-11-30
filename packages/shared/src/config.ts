@@ -79,6 +79,12 @@ const testsSchema = z.object({
    * (a CLI tested end to end, a tool's config file). They still bind evidence; only their coverage is not asked.
    */
   coverage_exclude: z.array(z.string()).default([]),
+  /**
+   * Whether red first, the coverage of the touched files and the requester's numbers hold the gate. Off (the
+   * default): they are suggestions, listed for the agent and the dev, and only "every criterion has a passing
+   * test" holds it, so the work goes into the application. On: they hold the gate.
+   */
+  strict: z.boolean().default(false),
 });
 
 /** The project configuration, the content of lastro.yml. */
@@ -86,7 +92,7 @@ export const projectConfigSchema = z.object({
   version: z.literal(1).default(1),
   project: z.string().min(1),
   language: z.enum(LANGUAGES).default("en"),
-  tests: testsSchema.default({ levels: DEFAULT_TEST_LEVELS, red_first: false, examples_in_tests: false, coverage_exclude: [] }),
+  tests: testsSchema.default({ levels: DEFAULT_TEST_LEVELS, red_first: false, examples_in_tests: false, coverage_exclude: [], strict: false }),
   approval: z
     .object({ spec: z.array(z.string()).default(["dev"]) })
     .default({ spec: ["dev"] }),

@@ -12,6 +12,8 @@ export interface GateState {
   agentCanFix: string[];
   /** Only blocking questions: what waits for the dev. */
   askDev: string[];
+  /** Suggestions that hold nothing (tests.strict off). */
+  advice?: string[];
   status?: string;
 }
 

@@ -5,6 +5,8 @@ export const testsEn = {
   "qrules.redFirst": "Red before green: a test must fail on a Lastro run before it passes, so it is written before the code",
   "qrules.redFirst.since": "On since {date}: tests locked before that are not asked to have failed first.",
   "qrules.examples": "The requester's numbers in the tests: every number of an example must appear in a test of its requirement",
+  "qrules.strict": "Strict: these rules and the coverage of each type hold the gate",
+  "qrules.strict.help": "Off, only a passing test per criterion holds a requirement; red first, the requester's numbers, the coverage and the test levels are suggestions, so the agent's time goes into the application.",
   "qrules.coverageReport": "Coverage report (LCOV)",
   "qrules.coverageReport.help": "Where the unit or integration command writes LCOV, like coverage/lcov.info (bun test --coverage --coverage-reporter=lcov, vitest --coverage.reporter=lcov).",
   "qrules.exclude": "Files the coverage report cannot measure",

@@ -37,6 +37,6 @@ export const reqlistPtBR: Record<keyof typeof reqlistEn, string> = {
   "life.next.missingFields": "O agente ainda precisa preencher: {fields}.",
   "life.next.invalidQuote": "A citação não foi achada na fonte: o agente corrige.",
   "life.next.ready": "Nada trava: o próximo verify aprova e inicia (ou use Aprovar, no topo).",
-  "life.next.needsTests": "O agente escreve e liga um teste para cada critério{levels}. Depois disso o Lastro aprova sozinho.",
+  "life.next.needsTests": "O agente constrói com um teste para cada critério{levels}. Depois disso o Lastro aprova sozinho.",
   "life.next.levels": " (nível faltando: {levels})",
 };

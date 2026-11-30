@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { guardToolCall, touchedFile } from "../../packages/cli/src/hooks/guard";
 import { HookState } from "../../packages/cli/src/hooks/state";
 import { lineHash } from "../../packages/runner/src/test-blocks";
-import { gateKey, stopDecision } from "../../packages/cli/src/hooks/stop";
+import { gateKey, stopDecision, gatesForStop } from "../../packages/cli/src/hooks/stop";
 
 const ROOT = "/repo";
 const call = (tool_name: string, tool_input: Record<string, unknown>) => ({ tool_name, tool_input, cwd: "/repo/src" });
@@ -99,11 +99,22 @@ describe("stop decision", () => {
   });
 });
 
+describe("what holds the agent's stop", () => {
+  it("is only the requirement it is working on, not every red gate in the project", () => {
+    const red = { pass: false, status: "building", agentCanFix: ["unit failed"], askDev: [] };
+    const all = { "REQ-A": red, "REQ-B": red };
+    expect(gatesForStop(all, "REQ-A")).toEqual({ "REQ-A": red });
+    expect(gatesForStop(all, null)).toEqual({});
+    expect(gatesForStop(all, "REQ-Z")).toEqual({});
+  });
+});
+
 describe("session context", () => {
-  it("starts with how to work with Lastro, for a session that starts from zero", () => {
+  it("starts with how to work with Lastro, for a session that starts from zero: the application first", () => {
+    expect(TOOLBOX).toContain("The work is the application the dev asked for");
     expect(TOOLBOX).toContain("lastro verify REQ-A REQ-B");
-    expect(TOOLBOX).toContain("lastro req prove <REQ>");
-    expect(TOOLBOX).toContain('"not run" or "stale evidence" is not a bug');
+    expect(TOOLBOX).toContain("one test per criterion, at the cheapest level that proves it");
+    expect(TOOLBOX).toContain("only that requirement's gate holds your stop");
   });
 
   it("puts the active requirements, locks and invariants in front of the agent", () => {
@@ -125,8 +136,9 @@ describe("session context", () => {
       needTests: [{ code: "REQ-B", title: "Invoice line", type: "ui", missing: ["missing_test_level e2e"] }],
     };
     const text = contextText(ctx);
-    expect(text).toContain("- Red first: a test Lastro never saw fail does not count.");
-    expect(text).toContain("- ui: tests at unit, e2e; coverage of the touched files: functions ≥ 90%");
+    expect(text).toContain("- Red first: a test seen failing before its code proves more (suggested: it holds nothing).");
+    expect(text).toContain("- ui: tests at unit, e2e; coverage of the touched files: functions ≥ 90% (suggested: it holds nothing)");
+    expect(contextText({ ...ctx, tests: { ...ctx.tests, strict: true } as never })).toContain("- Red first: a test seen failing before its code proves more.");
     expect(text).not.toContain("- content:");
     expect(text).toContain("## Waiting for your tests\n- REQ-B (ui): Invoice line: missing_test_level e2e");
   });

@@ -25,7 +25,7 @@ acceptance:
       - tests/integration/elsewhere.test.ts::goes through export and import, and a changed note reopens nothing
       - "tests/integration/elsewhere.test.ts::is the dev's: it blocks nothing, keeps the lock and the status, and is in the audit"
     locked: sha256:2a68cf1ffc34a27b1e7f4d9317db6acd871c6f57e59e3c80590992de8af4b06d
-    locked_at: 2026-11-29T17:25:49.353Z
+    locked_at: 2026-11-30T11:55:55.700Z
   - id: AC-2
     text: Given a requirement with a criterion without a test, when `lastro req work` runs, then it prints one line for that criterion with the level, the folder and a name with the requirement and criterion codes.
     tests:
@@ -34,12 +34,28 @@ acceptance:
       - tests/unit/test-suggestions.test.ts::names the level a type asks that no test covers yet, and nothing once every criterion and level is covered
       - tests/unit/test-suggestions.test.ts::suggests one line per criterion without a test, at a level its type still asks, with a name that links it
     locked: sha256:b2eb459cf1424674a351dc54b32986d48938345733173a5f1334b3b1a819e781
-    locked_at: 2026-11-29T17:25:49.354Z
+    locked_at: 2026-11-30T11:55:55.701Z
+  - id: AC-3
+    text: Given a project without tests.strict, when a requirement's tests pass but a test never failed first, a type's level is missing or the coverage is short, then those are listed as suggestions and the gate passes; with tests.strict they hold it.
+    tests:
+      - tests/integration/autonomy.test.ts::lists a test that never failed first as a suggestion, and the gate passes
+      - tests/integration/coverage-memory.test.ts::passes the stage and lists what is missing as suggestions
+      - "tests/unit/lifecycle.test.ts::only suggests the test levels when the project is not strict: a test per criterion is enough to approve"
+    locked: sha256:d8cbc1e9917567e036ad650f91a528832f6bf8f26c2658e99c80e4ffac3c38bd
+    locked_at: 2026-11-30T11:55:55.702Z
+  - id: AC-4
+    text: Given several requirements with a red gate, when the agent stops, then only the requirement it is working on holds its stop.
+    tests:
+      - tests/unit/hooks.test.ts::is only the requirement it is working on, not every red gate in the project
+    locked: sha256:b19bb15f5f8e1b6347e4f6b3ef656002a82e07f212327e68ff66d25c992f653b
+    locked_at: 2026-11-30T11:55:55.702Z
 decisions: []
 questions: []
 depends_on: []
 touches:
   - packages/cli/src/commands/requirement-work.ts
+  - packages/cli/src/hooks/stop.ts
   - packages/core/src/criteria/elsewhere.ts
   - packages/core/src/snapshot/criterion-notes.ts
+  - packages/runner/src/quality.ts
   - packages/shared/src/test-suggestions.ts
