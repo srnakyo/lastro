@@ -8,7 +8,7 @@ sources:
     anchor: "@05-lifecycle-and-gates.md#building--verified-o-gate"
     quote: o requisito volta a `building` com o motivo
 statement: |
-  Evidence is bound to the tree hash of the files in touches. When any of them changes after verification, the requirement returns to building with the reason 'stale evidence' and its gate is red until re-verified.
+  Evidence is bound to the tree hash of the files in touches. When any of them changes after verification, the requirement returns to building with the reason 'stale evidence' and its gate is red until re-verified. A test of a verified requirement that fails in any later run, even one verifying other requirements, takes it back to building too, with the test and the run as the reason; a skipped test or a proof run takes nothing back.
 where: lastro gate, lastro verify
 examples:
   - given: verified requirement, then one line changes in a touched file
@@ -22,13 +22,20 @@ acceptance:
       - tests/integration/runs.test.ts::names the stale evidence with exactly that reason
       - tests/integration/verify-flow.test.ts::runs the project's command, records the evidence and makes it stale when a touched file changes
     locked: sha256:d17e892095ee1ff04f140a0e49955c4c5d1b38b4b945ff22c961edb53666295a
-    locked_at: 2026-11-27T04:23:24.917Z
+    locked_at: 2026-11-30T08:56:04.475Z
   - id: AC-2
     text: Given a change only in files outside touches, then the requirement stays verified.
     tests:
       - tests/unit/runner.test.ts::keeps the fingerprint when only files outside the touched ones change
     locked: sha256:c7360ce644a269e049bb00b683623187f694c81ae61f933bf3e5b07e316dc8d6
-    locked_at: 2026-11-27T04:23:24.918Z
+    locked_at: 2026-11-30T08:56:04.475Z
+  - id: AC-3
+    text: Given a verified requirement, when one of its tests fails in a later run of another requirement, then it returns to building with the reason naming the test and the run; a skipped result or a proof run leaves it verified.
+    tests:
+      - tests/integration/regressions.test.ts::takes that requirement back to building, even in another requirement's run, with the test and the run as the reason
+      - tests/integration/regressions.test.ts::takes nothing back for a skipped test, nor for a proof run
+    locked: sha256:df010b7026015fdc6d8dd9d4156b1bbd9c64b5aff9af317d8d8ce2e8bacafb32
+    locked_at: 2026-11-30T08:56:04.476Z
 decisions: []
 questions: []
 depends_on: []

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { needsTestQuality, type ProjectConfig } from "@lastro/shared";
+import { needsTestQuality, testFile, testLevel, type ProjectConfig } from "@lastro/shared";
 import { runCommand } from "./exec";
 import { commitInfo, fileHashes, fileLines, treeHash } from "./git";
 import { mergeResults, parseJunit, type TestCaseResult } from "./junit";
@@ -94,7 +94,9 @@ async function runStage(cwd: string, config: ProjectConfig, name: string, condit
 /**
  * A suite several requirements share, judged for one of them: by its own linked tests when the suite reports
  * test results, so a failing test of another requirement does not fail it; by the exit code otherwise (a lint,
- * a build, a suite that wrote no report). Error findings fail it either way.
+ * a build, a suite that wrote no report). Error findings fail it either way. A suite that exited with an error
+ * and has no result for one of the requirement's own tests at its level fails it too: that test did not build
+ * (a Go package, a file importing what is not there), even if the suite's other packages ran.
  */
 export function stageFor(stage: Omit<StageRun, "requirement">, req: RequirementToVerify, config?: ProjectConfig): Omit<StageRun, "requirement"> {
   const command = config?.commands[stage.stage];
@@ -102,7 +104,11 @@ export function stageFor(stage: Omit<StageRun, "requirement">, req: RequirementT
   if (config && command && selects(command) && selectionFor(command, config.tests.levels, req.tests ?? []).files.length === 0) return nothingToRun(stage.stage, stage.condition, stage.env);
   if (stage.results.length === 0 || !req.tests?.length) return stage;
   const own = new Set(req.tests);
-  const failed = stage.results.some((r) => own.has(r.ref) && (r.status === "failed" || r.status === "error")) || stage.findings.some((f) => f.level === "error");
+  const reported = new Set(stage.results.map((r) => r.ref));
+  // Its own tests this stage runs: the ones at its level and under its folder (as the command selects them).
+  const mine = config && command ? req.tests.filter((ref) => (!command.level || testLevel(ref, config.tests.levels) === command.level) && testFile(ref).startsWith(command.dir ? `${command.dir.replace(/\/+$/, "")}/` : "")) : [];
+  const unbuilt = stage.exitCode !== null && stage.exitCode !== 0 && mine.some((ref) => !reported.has(ref));
+  const failed = unbuilt || stage.results.some((r) => own.has(r.ref) && (r.status === "failed" || r.status === "error")) || stage.findings.some((f) => f.level === "error");
   return { ...stage, status: failed ? "failed" : "passed" };
 }
 

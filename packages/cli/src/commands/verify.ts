@@ -32,6 +32,7 @@ export function verifyCommands(program: Command) {
       const outcome = await runVerify(new LastroClient(), root, linkedProject(root), code, triggerFromEnv()).finally(() => state.markVerifyRunning(false));
       for (const s of outcome.report.stages) console.log(`  ${s.status === "passed" ? "✓" : "✗"} ${s.requirement} ${s.stage}${s.condition ? ` · ${s.condition}` : ""} (${s.durationMs} ms)`);
       for (const [c, gate] of Object.entries(outcome.gates)) printGate(c, gate);
+      if (outcome.reopened?.length) console.log(`! a test of ${outcome.reopened.join(", ")} failed in this run: back to building, verify them again (lastro verify ${outcome.reopened.join(" ")})`);
       console.log(`run ${outcome.runId}: ${outcome.status}`);
       if (Object.values(outcome.gates).some((g) => !g.pass)) process.exitCode = 1;
     });

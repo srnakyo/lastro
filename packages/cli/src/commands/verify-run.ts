@@ -19,6 +19,8 @@ export interface VerifyOutcome {
   runId: string;
   status: string;
   gates: Record<string, GateState>;
+  /** Requirements already done that a test failing in this run took back. */
+  reopened?: string[];
   report: RunReport;
 }
 
@@ -36,7 +38,7 @@ export async function runVerify(client: LastroClient, root: string, project: str
   if (missing.length) throw new Error(`${missing.join(", ")} not found`);
   if (targets.length === 0) throw new Error("nothing in building: start a requirement first");
   const report = await verify(root, config, targets, trigger);
-  const saved = await client.post<{ runId: string; status: string; gates: Record<string, GateState> }>(`/projects/${project}/runs`, report);
+  const saved = await client.post<{ runId: string; status: string; gates: Record<string, GateState>; reopened?: string[] }>(`/projects/${project}/runs`, report);
   return { ...saved, report };
 }
 

@@ -11,6 +11,7 @@ import { linkByName } from "./auto-link";
 import { compareWithPrevious } from "./compare";
 import { listRuns } from "./list";
 import { writeRun } from "./record";
+import { reopenRegressions } from "./regressions";
 
 /** Applies the gate to one requirement after a run: building becomes verified; a failure sends verified back to building. */
 async function settle(tx: Tx, scope: ProjectScope, requirement: { id: string; code: string; status: string }, runId: string, tree: string | undefined, ctx: GateContext): Promise<GateResult> {
@@ -67,8 +68,10 @@ export const runsService = {
         const requirement = await findRequirement(tx, projectId, code);
         gates[code] = await settle(tx, scope, requirement, run.id, report.trees[code], { commit: report.commit, testFiles: report.testFiles, testFileLines: report.testFileLines, testBlocks: report.testBlocks });
       }
-      await auditService.record(tx, { workspaceId: scope.workspaceId, projectId, actor, action: report.proof ? "run.proof" : "run.record", entity: "run", entityId: run.id, data: { status: run.status, ...(report.proof ?? {}) } });
-      return { runId: run.id, status: run.status, gates, linked };
+      // A requirement already done whose test failed here goes back, even if this run was not verifying it.
+      const reopened = await reopenRegressions(tx, scope, report, run.id, codes);
+      await auditService.record(tx, { workspaceId: scope.workspaceId, projectId, actor, action: report.proof ? "run.proof" : "run.record", entity: "run", entityId: run.id, data: { status: run.status, ...(report.proof ?? {}), ...(reopened.length ? { reopened } : {}) } });
+      return { runId: run.id, status: run.status, gates, linked, reopened };
     }, { timeout: 60_000 });
   },
 
