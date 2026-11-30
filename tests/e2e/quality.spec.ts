@@ -23,6 +23,15 @@ test("the test catalog shows flaky and orphan tests and the criteria without a t
   await expect(page.getByText("Orders are listed newest first.")).toBeVisible();
 });
 
+test("the tests page filters and searches on the server, a page at a time", async ({ page }) => {
+  await signIn(page);
+  await open(page, "/projects/shop-demo/tests");
+  await page.getByPlaceholder("Filter by name or file").fill("money");
+  await expect(page).toHaveURL(/q=money/);
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.getByText("formats money")).toBeVisible();
+});
+
 test("a run opens with its stages, the failing test and its message", async ({ page }) => {
   await signIn(page);
   await open(page, "/projects/shop-demo/runs");
@@ -37,8 +46,11 @@ test("a run opens with its stages, the failing test and its message", async ({ p
 test("the diagrams render from the project data", async ({ page }) => {
   await signIn(page);
   await open(page, "/projects/shop-demo/diagrams");
+  // The system diagram the agent drew, the QA flow, the traceability and the lifecycle; the module map is plain HTML.
   await expect(page.locator("svg[id^=m]")).toHaveCount(4, { timeout: 15_000 });
-  await expect(page.locator("svg[id^=m]").nth(1)).toContainText("REQ-PAY01");
+  await expect(page.getByRole("region", { name: "Shop architecture" })).toContainText("Orders API");
+  await expect(page.getByRole("region", { name: "Traceability" }).locator("svg[id^=m]")).toContainText("REQ-PAY01");
+  await expect(page.getByRole("region", { name: "Module map" }).getByRole("link", { name: /REQ-PAY01/ })).toBeVisible();
 });
 
 test("a person signs the manual preview and the requirement becomes verified", async ({ page, isMobile }) => {

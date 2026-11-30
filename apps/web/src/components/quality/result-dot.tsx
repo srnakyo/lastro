@@ -14,7 +14,7 @@ export function ResultDot({ status, title }: { status: string; title?: string })
 
 export function HistoryStrip({ statuses }: { statuses: { status: string; title: string }[] }) {
   return (
-    <span className="inline-flex items-center gap-[3px]" aria-label={statuses.map((s) => s.status).join(", ")}>
+    <span className="inline-flex flex-wrap items-center gap-[2px]" aria-label={statuses.map((s) => s.status).join(", ")}>
       {statuses.map((s, i) => (
         <ResultDot key={i} status={s.status} title={s.title} />
       ))}

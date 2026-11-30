@@ -1,0 +1,41 @@
+id: REQ-D1AGR
+title: The agent draws the system in Mermaid, and the dashboard shows it with the module map
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#diagramas-do-sistema"
+    quote: O agente desenha em Mermaid a arquitetura, os fluxos principais e o modelo de dados
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#diagramas-do-sistema"
+    quote: "Logo abaixo vem o mapa de módulos: uma caixa por parte do sistema"
+statement: |
+  The agent that builds the system draws its architecture, main flows and data model in Mermaid with `lastro diagram put <slug> --title … --file …` (MCP: lastro_put_diagram), and keeps them current: the same slug replaces the diagram. Each change is in the audit. The diagrams are listed in the agent's context, shown at the top of the Diagrams page with the module map (one box per part of the system, with its progress), and exported to .lastro/diagrams/<slug>.yml; an import brings back the new or changed ones. A slug is lowercase letters, digits and hyphens.
+where: lastro diagram put/list/rm, the MCP tool lastro_put_diagram, the Diagrams page, .lastro/diagrams/
+examples:
+  - given: lastro diagram put architecture --title Architecture --file architecture.mmd
+    expect: the diagram shows on the Diagrams page and lastro export writes .lastro/diagrams/architecture.yml
+  - given: the same slug put again with another title
+    expect: the diagram is replaced, not duplicated
+acceptance:
+  - id: AC-1
+    text: Given a project, when the agent puts, replaces and removes diagrams by slug, then they are listed in order, each change is in the audit, and a slug that is not lowercase letters, digits and hyphens is refused.
+    tests:
+      - tests/integration/system-diagrams.test.ts::are created and replaced by slug, listed in order, removed, and each change is in the audit
+      - tests/unit/system-diagram-schema.test.ts::takes a slug of lowercase letters, digits and hyphens, a title and a Mermaid source, and refuses the rest
+    locked: sha256:cc9d3cb2f97d7ae2c0d3b72f91b9e3b0e19532a9b9f4a22f125b86328e5383ae
+    locked_at: 2026-11-30T03:39:38.107Z
+  - id: AC-2
+    text: Given a diagram, when the project is exported and imported, then it goes to .lastro/diagrams/<slug>.yml and back, the import plans only new or changed diagrams, and the agent's context lists it.
+    tests:
+      - tests/integration/system-diagrams.test.ts::are drawn from the CLI, from a file, and written to .lastro/diagrams by lastro export
+      - tests/integration/system-diagrams.test.ts::go through export and import, and are in the agent's context
+    locked: sha256:b2496c3f0f8672e1e6f1469cc4e571e5de1187787a911f5a673f3ffe0312553f
+    locked_at: 2026-11-30T03:39:38.113Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - apps/web/src/api-lib/handlers/diagrams.ts
+  - packages/core/src/diagrams/service.ts

@@ -101,5 +101,6 @@ export const adminPtBR: Record<keyof typeof adminEn, string> = {
   "timeline.verified": "Verificados",
   "timeline.reopened": "Voltaram para construção",
   "diagrams.modules": "Mapa de módulos",
-  "diagrams.modules.lead": "Requisitos agrupados por módulo, coloridos pelo estado.",
+  "diagrams.modules.lead": "As partes do sistema e quanto cada uma já andou.",
+  "diagrams.modules.read": "Cada caixa é uma parte do sistema: a pasta que os requisitos dela tocam, ou o documento de onde vieram enquanto ainda não têm código. Cada quadradinho é um requisito (passe o mouse para ver o nome, clique para abrir): verde verificado, azul em implementação, amarelo esperando testes, cinza com especificação incompleta.",
 };

@@ -1,6 +1,7 @@
 import { authenticate, errorResponse, json } from "./http";
 import { projectRoutes } from "./handlers/projects";
 import { agentRoutes } from "./handlers/agent";
+import { diagramRoutes } from "./handlers/diagrams";
 import { docsRoutes } from "./handlers/docs";
 import { workflowRoutes } from "./handlers/workflow";
 import { cliLoginRoutes } from "./handlers/cli-login";
@@ -14,6 +15,7 @@ specRoutes(apiRouter);
 intakeRoutes(apiRouter);
 runRoutes(apiRouter);
 docsRoutes(apiRouter);
+diagramRoutes(apiRouter);
 agentRoutes(apiRouter);
 workflowRoutes(apiRouter);
 

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { codeSchema } from "../codes";
 import { projectConfigSchema } from "../config";
 import { BILLINGS, DECISION_KINDS, DECISION_STATUSES, INCIDENT_CAUSES, REQUIREMENT_STATUSES, ROLES, SOURCE_KINDS, TRIAGES } from "../enums";
+import { systemDiagramInputSchema } from "../spec/diagram";
 import { designContractInputSchema } from "../spec/project";
 import { criterionInputSchema, requirementInputSchema } from "../spec/requirement";
 
@@ -39,6 +40,8 @@ export const snapshotSchema = z.object({
     }),
   ),
   design: designContractInputSchema.default({ components: {}, forbidden: [], palette: {}, referenceScreens: [] }),
+  /** The system diagrams the agent drew. */
+  diagrams: z.array(systemDiagramInputSchema).default([]),
   incidents: z
     .array(
       z.object({

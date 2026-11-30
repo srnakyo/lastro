@@ -1,14 +1,11 @@
 import { db } from "../db";
+import { modulesOf } from "../overview/service";
 import { findRequirement, requirementsService } from "../requirements/service";
 import { loadScope } from "../scope/project-scope";
 import { LIFECYCLE_EDGES, allowedActors } from "../lifecycle/transitions";
 import { evaluateGate } from "./gate";
 import { latestCommit, latestStages } from "./latest";
 
-const moduleOf = (reach: unknown, type: string) => {
-  const modules = (reach as { modules?: unknown } | null)?.modules;
-  return Array.isArray(modules) && typeof modules[0] === "string" ? modules[0] : type;
-};
 
 /** What the QA card of a requirement shows: its flow with the latest result per stage, the gate and the evidence. */
 export async function requirementQa(projectId: string, code: string) {
@@ -53,12 +50,13 @@ export async function diagramsData(projectId: string) {
     latestTests(projectId),
   ]);
   const live = views.filter((v) => v.status !== "dropped");
+  const assigned = modulesOf(live);
   return {
     config: scope.config,
     types: Object.keys(scope.config.types),
     packages,
     requirements: live.map((r) => ({
-      code: r.code, title: r.title, status: r.status, module: moduleOf(r.reach, r.type), package: r.package?.code ?? null,
+      code: r.code, title: r.title, status: r.status, module: assigned.get(r.code) ?? r.type, package: r.package?.code ?? null,
       citations: r.citations.map((c) => ({ source: c.source.code, anchor: c.anchor, found: c.found })),
       criteria: r.criteria.map((c) => ({ code: c.code, tests: c.tests.map((t) => t.testRef) })),
       // What holds it on its next step, for the blocked edges of the lifecycle diagram.

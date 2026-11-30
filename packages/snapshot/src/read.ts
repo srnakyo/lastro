@@ -65,6 +65,10 @@ export async function readSnapshot(root: string): Promise<Snapshot> {
       const sourceRef = typeof source === "object" && source ? `${String(source.ref)}${source.anchor ? ` ${String(source.anchor)}` : ""}` : source;
       return { code: i.id, reported: i.reported, sourceRef, requirement: i.requirement ?? i.about, triage: i.triage, cause: i.cause, billing: i.billing, regressionTest: i.regression_test };
     }),
+    diagrams: yamlFiles(join(dir, "diagrams")).map((f) => {
+      const d = readYaml(f) as Raw;
+      return { slug: d.id, title: d.title, about: d.about ?? null, source: d.source };
+    }),
     sources: await Promise.all(yamlFiles(join(dir, "sources")).map((f) => readSource(root, readYaml(f) as Raw))),
     packages: yamlFiles(join(dir, "packages")).map((f) => {
       const p = readYaml(f) as Raw;

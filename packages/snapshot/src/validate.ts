@@ -10,7 +10,7 @@ export interface ExportProblem {
   message: string;
 }
 
-const FOLDERS: Partial<Record<ExportFileKind, string>> = { source: "sources", package: "packages", requirement: "requirements", decision: "decisions", question: "questions", incident: "incidents" };
+const FOLDERS: Partial<Record<ExportFileKind, string>> = { source: "sources", package: "packages", requirement: "requirements", decision: "decisions", question: "questions", incident: "incidents", diagram: "diagrams" };
 
 /** lastro.yml names environment variables; a value with credentials written in it is a leak waiting in git. */
 function secretsIn(config: unknown): ExportProblem[] {

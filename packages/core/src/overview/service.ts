@@ -1,4 +1,4 @@
-import { type BlockerKind, type Hallmark, type LinkState, type RequirementStatus } from "@lastro/shared";
+import { assignModules, type BlockerKind, type Hallmark, type LinkState, type RequirementStatus } from "@lastro/shared";
 import { db } from "../db";
 import { isPending } from "../lifecycle/transitions";
 import { requirementsService } from "../requirements/service";
@@ -7,27 +7,40 @@ import { latestRuns, latestTestResults, totals } from "./tests";
 
 const LINKS = ["origin", "spec", "acceptance", "evidence"] as const;
 
-function moduleOf(view: RequirementView): string {
-  const reach = view.reach as { modules?: unknown } | null;
-  const first = Array.isArray(reach?.modules) ? reach.modules[0] : undefined;
-  return typeof first === "string" ? first : view.type;
+const named = (view: RequirementView) => (view.reach as { modules?: unknown } | null)?.modules;
+
+/** The module of each requirement, by code (see assignModules). */
+export function modulesOf(views: RequirementView[]) {
+  return assignModules(views.map((v) => ({ key: v.code, named: named(v), touches: v.touches, origin: v.citations[0]?.anchor ?? null, fallback: v.type })));
 }
+
+const DONE: RequirementStatus[] = ["verified", "previewed", "delivered", "accepted"];
+const DOING: RequirementStatus[] = ["approved", "building", "reopened"];
 
 const covered = (v: RequirementView) => v.criteria.length > 0 && v.criteria.every((c) => c.tests.length > 0);
 const backed = (h: Hallmark) => LINKS.every((l) => h[l] === "ok");
 
+/** Per module: how far its requirements went (done, in progress, waiting for tests, still captured) and their quality. */
 function modules(views: RequirementView[]) {
+  const assigned = modulesOf(views);
   const groups = new Map<string, RequirementView[]>();
-  for (const v of views) groups.set(moduleOf(v), [...(groups.get(moduleOf(v)) ?? []), v]);
+  for (const v of views) {
+    const m = assigned.get(v.code) ?? v.type;
+    groups.set(m, [...(groups.get(m) ?? []), v]);
+  }
   return [...groups.entries()]
     .map(([name, items]) => ({
       name,
       requirements: items.length,
+      done: items.filter((v) => DONE.includes(v.status)).length,
+      doing: items.filter((v) => DOING.includes(v.status)).length,
+      specified: items.filter((v) => v.status === "specified").length,
+      captured: items.filter((v) => v.status === "captured").length,
       covered: items.filter(covered).length,
       backed: items.filter((v) => backed(v.hallmark)).length,
       quality: Math.round((items.filter((v) => v.hallmark.evidence === "ok").length / items.length) * 100),
     }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => b.requirements - a.requirements || a.name.localeCompare(b.name));
 }
 
 function summarize(views: RequirementView[]) {

@@ -173,6 +173,7 @@ model Project {
   glossaryTerms  GlossaryTerm[]
   invariants     Invariant[]
   designContract DesignContract?
+  systemDiagrams SystemDiagram[]
   tests          Test[]
   runs           Run[]
   artifacts      Artifact[]
@@ -556,6 +557,22 @@ model DesignContract {
   palette          Json     @default("{}")
   referenceScreens String[]
   updatedAt        DateTime @updatedAt
+}
+
+/// A diagram of the system being built, in Mermaid: its architecture, a main flow, the data model. The agent
+/// that builds the system draws and keeps it; the dashboard shows it, and the export keeps it in git.
+model SystemDiagram {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  projectId String   @db.Uuid
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  slug      String
+  title     String
+  about     String?
+  source    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, slug])
 }
 
 // ─── Execution ──────────────────────────────────────────────────────────────

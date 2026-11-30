@@ -3,7 +3,7 @@ import { db } from "../db";
 import { loadGraph } from "../requirements/graph";
 import { changedFields } from "../requirements/diff";
 
-/** Something in a snapshot that only a person may do: applied with a person's token, refused and named with an agent's. */
+/** A lifecycle or record action a snapshot brings (approve, drop, answers, decision status, configuration…). */
 export interface HumanAction {
   kind: "config" | "design" | "invariant" | "source_final" | "answer" | "decision_confirm" | "decision_overturn" | "approve" | "drop" | "triage";
   target: string;
@@ -18,6 +18,8 @@ export interface ImportPlan {
   decisions: { code: string; change: "new" | "updated" }[];
   questions: { code: string; change: "new" | "updated" }[];
   incidents: string[];
+  /** System diagrams new or changed. */
+  diagrams: string[];
   human: HumanAction[];
 }
 
@@ -98,9 +100,19 @@ async function planDecisionsAndQuestions(projectId: string, snapshot: Snapshot, 
   }
 }
 
-/** What an import would change, and which of those changes are a person's to make. Reads only. */
+/** The system diagrams that are new, or whose title, text or source changed. */
+async function planDiagrams(projectId: string, snapshot: Snapshot, plan: ImportPlan) {
+  const rows = new Map((await db().systemDiagram.findMany({ where: { projectId } })).map((d) => [d.slug, d]));
+  for (const d of snapshot.diagrams) {
+    const row = rows.get(d.slug);
+    if (!row || row.title !== d.title || (row.about ?? null) !== (d.about ?? null) || row.source !== d.source) plan.diagrams.push(d.slug);
+  }
+}
+
+/** What an import would change, and the lifecycle and record actions it brings. Reads only. */
 export async function planImport(projectId: string, snapshot: Snapshot): Promise<ImportPlan> {
-  const plan: ImportPlan = { sources: [], packages: [], terms: [], requirements: [], decisions: [], questions: [], incidents: [], human: [] };
+  const plan: ImportPlan = { sources: [], packages: [], terms: [], requirements: [], decisions: [], questions: [], incidents: [], diagrams: [], human: [] };
+  await planDiagrams(projectId, snapshot, plan);
   await planKnowledge(projectId, snapshot, plan);
   await planSources(projectId, snapshot, plan);
   await planRequirements(projectId, snapshot, plan);

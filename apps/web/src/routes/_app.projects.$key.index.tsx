@@ -4,6 +4,7 @@ import { CircleCheck, CircleX, FlaskConical, ShieldCheck } from "lucide-react";
 import { KpiCard } from "@/components/kpi-card";
 import { BackingCard } from "@/components/overview/backing-card";
 import { BlockersCard } from "@/components/overview/blockers-card";
+import { ImplementationProgress } from "@/components/overview/implementation-progress";
 import { LatestRuns } from "@/components/overview/latest-runs";
 import { ModuleQuality } from "@/components/overview/module-quality";
 import { NextSteps } from "@/components/overview/next-steps";
@@ -29,6 +30,7 @@ function Overview() {
   return (
     <>
       <PageHeader title={project.name} description={project.description ?? undefined} actions={<ContentLanguage language={project.language} />} />
+      <ImplementationProgress byStatus={o.byStatus} total={o.requirements} />
       <NextSteps projectKey={key} data={o} />
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label={t("overview.kpi.coverage")} value={`${o.coverage}%`} icon={<ShieldCheck />} tone="primary" hint={t("overview.kpi.ofTotal", { n: covered, total: o.requirements })} />

@@ -18,13 +18,15 @@ test("a wrong password says so under the field and stays on sign-in", async ({ p
   await expect(page).toHaveURL(/sign-in/);
 });
 
-test("the overview shows the KPI cards, distribution, runs and quality per module", async ({ page }) => {
+test("the overview shows the implementation progress, the KPI cards, distribution, runs and progress per module", async ({ page }) => {
   await signIn(page);
   await page.goto("/projects/lastro");
   for (const name of ["Covered by tests", "Tests run", "Passed", "Failed"]) await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Test results" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Latest runs" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Quality per module" })).toBeVisible();
+  await expect(page.getByText("Implementation progress")).toBeVisible();
+  await expect(page.getByRole("img", { name: /of \d+ requirements verified/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Progress per module" })).toBeVisible();
 });
 
 test("the project switcher moves between projects and keeps the page", async ({ page, isMobile }) => {

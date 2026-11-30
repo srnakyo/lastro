@@ -33,6 +33,7 @@ Lastro doesn't call an LLM. Breaking the source into atomic requirements is done
 | `lastro req new\|edit\|show\|list` | Creates, edits, shows and lists requirements, with filters by state, type and package |
 | `lastro req work <REQ>` | Says which requirement you work on (the files you change count for it) and suggests the tests, one line per criterion without one: the level, the folder and the name with the `REQ-XXXXX AC-n` tag that links it |
 | `lastro req elsewhere <REQ> <AC> "<check>"` | Writes on the criterion, in one line, what the developer checks outside dev (staging, production). Holds nothing |
+| `lastro diagram put <name> --title "…" --file <file.mmd>` | Draws or updates a diagram of the system in Mermaid (architecture, a flow, the data model); `lastro diagram list` and `lastro diagram rm <name>` |
 | `lastro pending [PKG]` | Only what hasn't reached `verified`, grouped by reason: missing field, open question, awaiting approval, in implementation, gate red |
 | `lastro ask <REQ> "<question>" [--blocks]` | Opens a question |
 | `lastro answer <Q> "<answer>" --source <SRC@anchor>` | Records the answer the developer or the requester gave and creates the `client_answer` decision |

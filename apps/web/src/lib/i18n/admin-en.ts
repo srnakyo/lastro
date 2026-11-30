@@ -99,5 +99,6 @@ export const adminEn = {
   "timeline.verified": "Verified",
   "timeline.reopened": "Back to building",
   "diagrams.modules": "Module map",
-  "diagrams.modules.lead": "Requirements grouped by module, colored by state.",
+  "diagrams.modules.lead": "The parts of the system and how far each one went.",
+  "diagrams.modules.read": "Each box is a part of the system: the folder its requirements touch, or the document they came from while they have no code yet. Each square is a requirement (point to it for its name, click to open it): green verified, blue being built, yellow waiting for tests, grey spec incomplete.",
 } as const;

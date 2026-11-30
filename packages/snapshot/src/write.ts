@@ -57,6 +57,7 @@ export function writeSnapshot(root: string, snapshot: Snapshot) {
   writeFolder(join(dir, "incidents"), Object.fromEntries(snapshot.incidents.map((i) => [`${i.code}.yml`, yaml(clean({
     id: i.code, reported: i.reported, source: i.sourceRef, triage: i.triage, cause: i.cause, requirement: i.requirement, regression_test: i.regressionTest, billing: i.billing,
   }))])));
+  writeFolder(join(dir, "diagrams"), Object.fromEntries(snapshot.diagrams.map((d) => [`${d.slug}.yml`, yaml(clean({ id: d.slug, title: d.title, about: d.about, source: d.source }))])));
   writeFolder(join(dir, "questions"), Object.fromEntries(snapshot.questions.map((q) => [`${q.code}.yml`, yaml({
     id: q.code, about: q.requirements, text: q.text, blocks: q.blocks, asked_to: q.askedTo, ...(q.askedVia ? { asked_via: q.askedVia } : {}),
     ...(q.askedAt ? { asked_at: q.askedAt.toISOString() } : {}),

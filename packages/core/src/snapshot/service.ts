@@ -1,5 +1,6 @@
 import { snapshotSchema, type Actor, type SnapshotInput } from "@lastro/shared";
 import { auditService } from "../audit/service";
+import { systemDiagramsService } from "../diagrams/service";
 import { transaction } from "../db";
 import { reevaluate } from "../requirements/evaluate";
 import { loadScope } from "../scope/project-scope";
@@ -29,6 +30,7 @@ export const snapshotService = {
     await applySources(projectId, snapshot);
     await applyRequirements(projectId, actor, snapshot, plan);
     await applyRecords(projectId, actor, snapshot, plan);
+    for (const d of snapshot.diagrams.filter((x) => plan.diagrams.includes(x.slug))) await systemDiagramsService.put(projectId, actor, d);
     const human = await applyHumanActions(projectId, actor, snapshot, plan.human);
     await transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);

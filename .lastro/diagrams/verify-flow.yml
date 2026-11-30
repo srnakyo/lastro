@@ -1,0 +1,17 @@
+id: verify-flow
+title: A verify, from the agent to the gate
+about: What happens on lastro verify REQ-X; the first verify of a specified requirement also links its tests, records their red, approves and starts it.
+source: |-
+  sequenceDiagram
+    participant A as Agent
+    participant C as lastro CLI
+    participant R as runner
+    participant S as Lastro server
+    A->>C: lastro verify REQ-X
+    C->>S: verify plan (flows, tests, touched files)
+    C->>R: run the stages of the requirement's type
+    R-->>C: test results, findings, coverage joined with what earlier runs measured
+    C->>S: the run, with the fingerprint of the touched files
+    S->>S: link tests by name, record the red, approve and start
+    S-->>C: the gate of each requirement
+    C-->>A: verified, or what to fix

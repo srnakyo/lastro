@@ -1,4 +1,4 @@
-import { REQUIREMENT_STATUSES, ROLES, decisionInputSchema, questionInputSchema, requirementInputSchema, requirementUpdateSchema, incidentInputSchema } from "@lastro/shared";
+import { REQUIREMENT_STATUSES, ROLES, systemDiagramInputSchema, decisionInputSchema, questionInputSchema, requirementInputSchema, requirementUpdateSchema, incidentInputSchema } from "@lastro/shared";
 import { z } from "zod";
 
 const code = z.string().describe("Requirement code, like REQ-K7Q2M");
@@ -27,6 +27,7 @@ export const TOOLS = {
   lastro_submit: { description: "Declare a requirement done. The answer says what is missing if its gate is red.", input: z.object({ code }) },
   lastro_pause: { description: "Record why you stop without finishing, so the stop hook lets you stop.", input: z.object({ reason: z.string().min(1) }) },
   lastro_report_incident: { description: "Record a complaint after delivery; triage it with lastro_triage once its cause is known.", input: incidentInputSchema },
+  lastro_put_diagram: { description: "Draw or update a diagram of the system you build, in Mermaid: its architecture, a main flow, the data model. Keep them current when the system changes; the dev reads them in the dashboard. Same slug replaces it.", input: systemDiagramInputSchema },
   lastro_glossary: { description: "Look up domain terms and invariants.", input: z.object({ term: z.string().optional() }) },
 } as const;
 

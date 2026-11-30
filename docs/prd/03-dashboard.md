@@ -74,6 +74,12 @@ Each run shows:
 - the attached screenshots, videos and reports;
 - the comparison with the previous run of the same requirement: what started failing and what started passing again.
 
+## Diagrams of the system
+
+Lastro does not guess the architecture from the data: the one who knows the system is the agent that builds it. The agent draws in Mermaid the architecture, the main flows and the data model with `lastro diagram put <name> --title "…" --file <file.mmd>` (on MCP, `lastro_put_diagram`) and keeps them current as the system changes. The dashboard shows them at the top of the Diagrams page, and the export keeps them in `.lastro/diagrams/<name>.yml`, so the diff shows in the PR.
+
+Right below comes the module map: one box per part of the system (the folder its requirements touch, or the document they came from while they have no code yet), with its progress bar and one square per requirement, colored by how far it went.
+
 ## Live diagrams
 
 The diagrams are generated from the data, never drawn by hand, so they never go out of date.

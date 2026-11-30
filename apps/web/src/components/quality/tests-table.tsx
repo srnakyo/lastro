@@ -29,7 +29,15 @@ export function TestsTable({ projectKey, tests }: { projectKey: string; tests: T
   const { t, lang } = useI18n();
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] text-[13px]">
+      {/* Fixed columns: a long test name wraps inside its own column instead of running over the next ones. */}
+      <table className="w-full min-w-[700px] table-fixed text-[13px]">
+        <colgroup>
+          <col />
+          <col className="w-[128px]" />
+          <col className="w-[146px]" />
+          <col className="w-[78px]" />
+          <col className="w-[100px]" />
+        </colgroup>
         <thead>
           <tr className="border-b text-left text-[11.5px] uppercase tracking-wide text-muted-foreground">
             <th className="px-5 py-2.5 font-medium">{t("tests.col.test")}</th>
@@ -42,16 +50,16 @@ export function TestsTable({ projectKey, tests }: { projectKey: string; tests: T
         <tbody className="divide-y">
           {tests.map((test) => (
             <tr key={test.id} className="align-top hover:bg-accent/40">
-              <td className="max-w-[420px] px-5 py-3">
-                <p className="font-medium">{test.name}</p>
-                <p className="truncate font-mono text-[11.5px] text-muted-foreground">{test.file}</p>
+              <td className="min-w-0 px-5 py-3">
+                <p className="font-medium [overflow-wrap:anywhere]">{test.name}</p>
+                <p className="truncate font-mono text-[11.5px] text-muted-foreground" title={test.file}>{test.file}</p>
                 {test.flaky && <Badge tone="warning" className="mt-1.5">{t("tests.flaky.one")}</Badge>}
               </td>
               <td className="px-3 py-3"><Covers projectKey={projectKey} covers={test.covers} /></td>
               <td className="px-3 py-3">
-                <HistoryStrip statuses={[...test.history].reverse().map((h) => ({ status: h.status, title: `${t(`result.${h.status}` as never)} · ${h.runStage.run.commit ?? "—"}${h.runStage.condition ? ` · ${h.runStage.condition}` : ""} · ${formatDateTime(h.runStage.startedAt, lang)}` }))} />
+                <HistoryStrip statuses={test.history.slice(0, 10).reverse().map((h) => ({ status: h.status, title: `${t(`result.${h.status}` as never)} · ${h.runStage.run.commit ?? "—"}${h.runStage.condition ? ` · ${h.runStage.condition}` : ""} · ${formatDateTime(h.runStage.startedAt, lang)}` }))} />
               </td>
-              <td className="tabular px-3 py-3 text-right text-muted-foreground">{formatDuration(average(test.history.map((h) => h.durationMs)))}</td>
+              <td className="tabular whitespace-nowrap px-3 py-3 text-right text-muted-foreground">{formatDuration(average(test.history.map((h) => h.durationMs)))}</td>
               <td className="px-5 py-3 text-right">{test.last ? <ResultBadge status={test.last} /> : "—"}</td>
             </tr>
           ))}

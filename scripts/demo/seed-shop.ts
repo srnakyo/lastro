@@ -1,4 +1,4 @@
-import { decisionsService, glossaryService, incidentsService, lifecycleService, markdownPassages, projectsService, questionsService, requirementsService, runsService, sourcesService } from "@lastro/core";
+import { decisionsService, systemDiagramsService, glossaryService, incidentsService, lifecycleService, markdownPassages, projectsService, questionsService, requirementsService, runsService, sourcesService } from "@lastro/core";
 import { database } from "@lastro/database";
 import { projectConfigSchema, type Actor } from "@lastro/shared";
 import { seedAgentSessions } from "./agents";
@@ -56,5 +56,11 @@ export async function seedShop(workspaceId: string, actor: Actor) {
   await glossaryService.upsertTerm(project.id, actor, { term: "Subtotal", means: "Items after the coupon, before shipping" });
   await glossaryService.upsertInvariant(project.id, actor, { code: "INV-1", text: "An order total is never below its shipping cost.", testRefs: ["tests/coupon.test.ts::floors the total at shipping"] });
   await glossaryService.setDesignContract(project.id, actor, { forbidden: ["Native alert or confirm dialogs", "Prices without the R$ prefix"], components: { Dialog: "every confirmation" }, palette: { primary: "#1d63d8", danger: "#e11d48" } });
+  await systemDiagramsService.put(project.id, actor, {
+    slug: "architecture",
+    title: "Shop architecture",
+    about: "The storefront, the orders API and what it talks to.",
+    source: "flowchart LR\n  web[Storefront] --> api[Orders API]\n  api --> pay[Payments]\n  api --> db[(Orders database)]",
+  });
   return project;
 }
