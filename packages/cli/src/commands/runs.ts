@@ -22,15 +22,13 @@ interface RunDetail {
   stages: { stage: string; condition: string | null; status: string; requirement: { code: string } | null; results: { status: string; message: string | null; test: { ref: string } }[] }[];
 }
 
-/** The failing tests of a run, once each, with the requirements whose stage ran them and the message. */
+/** The failing tests of a run, once each, with their message. A test's name carries its requirement and criterion. */
 function failures(run: RunDetail, all: boolean) {
-  const out = new Map<string, { requirements: Set<string>; status: string; message: string }>();
+  const out = new Map<string, { status: string; message: string }>();
   for (const s of run.stages) {
     for (const r of s.results) {
       if (!all && r.status !== "failed" && r.status !== "error") continue;
-      const entry = out.get(r.test.ref) ?? { requirements: new Set<string>(), status: r.status, message: r.message ?? "" };
-      if (s.requirement) entry.requirements.add(s.requirement.code);
-      out.set(r.test.ref, entry);
+      if (!out.has(r.test.ref)) out.set(r.test.ref, { status: r.status, message: r.message ?? "" });
     }
   }
   return out;
@@ -61,6 +59,6 @@ export function runCommands(program: Command) {
       for (const s of run.stages.filter((x) => x.status !== "passed")) console.log(`  ✗ ${s.requirement?.code ?? "—"} ${s.stage}${s.condition ? ` · ${s.condition}` : ""} ${s.status}`);
       const tests = failures(run, !!o.all);
       if (tests.size === 0) return console.log(o.all ? "no test results in this run" : "no test failed in this run");
-      for (const [ref, t] of tests) console.log(`  ${t.status === "passed" ? "✓" : t.status === "skipped" ? "-" : "✗"} ${ref} (${[...t.requirements].join(", ")})${t.message ? `\n      ${t.message.split("\n").find((l) => l.trim())?.trim().slice(0, 240) ?? ""}` : ""}`);
+      for (const [ref, t] of tests) console.log(`  ${t.status === "passed" ? "✓" : t.status === "skipped" ? "-" : "✗"} ${ref}${t.message ? `\n      ${t.message.split("\n").find((l) => l.trim())?.trim().slice(0, 240) ?? ""}` : ""}`);
     });
 }

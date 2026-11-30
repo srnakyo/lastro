@@ -58,7 +58,7 @@ describe("a batch verify whose tests interfere, and the runs from the CLI", () =
     await run(["verify", ...codes, "--no-retry"]);
     expect((await run(["runs"])).stdout).toContain("1 failed");
     const latest = await run(["run", "latest"]);
-    expect(latest.stdout).toContain(`✗ a.check::a works (${codes[0]})`);
+    expect(latest.stdout).toContain("✗ a.check::a works");
     expect(latest.stdout).toContain("shared data: 328 !== 327");
   });
 });
