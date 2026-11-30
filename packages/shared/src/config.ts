@@ -85,6 +85,11 @@ const testsSchema = z.object({
    * test" holds it, so the work goes into the application. On: they hold the gate.
    */
   strict: z.boolean().default(false),
+  /**
+   * A test whose last passing run took at least this many seconds (a load or soak test) is left out of a verify:
+   * its last pass stands, and `lastro verify --slow` or CI run it. 0 runs every test every time.
+   */
+  slow_seconds: z.number().nonnegative().default(30),
 });
 
 /** The project configuration, the content of lastro.yml. */
@@ -92,7 +97,7 @@ export const projectConfigSchema = z.object({
   version: z.literal(1).default(1),
   project: z.string().min(1),
   language: z.enum(LANGUAGES).default("en"),
-  tests: testsSchema.default({ levels: DEFAULT_TEST_LEVELS, red_first: false, examples_in_tests: false, coverage_exclude: [], strict: false }),
+  tests: testsSchema.default({ levels: DEFAULT_TEST_LEVELS, red_first: false, examples_in_tests: false, coverage_exclude: [], strict: false, slow_seconds: 30 }),
   approval: z
     .object({ spec: z.array(z.string()).default(["dev"]) })
     .default({ spec: ["dev"] }),

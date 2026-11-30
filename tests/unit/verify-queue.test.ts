@@ -9,6 +9,9 @@ const outcome = (codes: string[]): VerifyOutcome =>
     status: "passed",
     gates: Object.fromEntries(codes.map((c) => [c, { pass: true, agentCanFix: [], askDev: [] }])),
     report: { stages: codes.map((c) => ({ requirement: c, stage: "unit", condition: null, status: "passed", output: "" })) },
+    unchanged: [],
+    leftOut: [],
+    warnings: [],
   }) as unknown as VerifyOutcome;
 
 describe("verifies asked by several agents at once", () => {

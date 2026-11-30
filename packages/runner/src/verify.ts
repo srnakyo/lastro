@@ -6,7 +6,7 @@ import { commitInfo, fileHashes, fileLines, treeHash } from "./git";
 import { mergeResults, parseJunit, type TestCaseResult } from "./junit";
 import { planStages } from "./plan";
 import { qualityStage, readCoverage } from "./quality";
-import { fillCommand, selectionFor, selects } from "./selection";
+import { fillCommand, pickTests, selectionFor, selects } from "./selection";
 import { testBlocks } from "./test-blocks";
 import { parseSarif, type Finding } from "./sarif";
 
@@ -54,6 +54,19 @@ export interface RunReport {
   testBlocks: Record<string, string[]>;
 }
 
+export interface VerifyRunOptions {
+  /** Slow tests to leave out, by ref, with how long their last pass took: they are reported skipped, their last pass stands. */
+  leaveOut?: Map<string, number>;
+  /** Whether coverage counts in this run (tests.strict, CI or asked): commands see LASTRO_COVERAGE=1, else 0. */
+  coverage?: boolean;
+}
+
+/** A slow test left out of this run: skipped, so the gate keeps its latest real result. */
+const leftOut = (ref: string, seconds: number): TestCaseResult => ({
+  ref, file: testFile(ref), name: ref.split("::").slice(1).join("::"), status: "skipped", durationMs: 0,
+  message: `slow test (${seconds} s): left out of this verify, its last pass stands; lastro verify --slow runs it`,
+});
+
 function readReport(cwd: string, path: string | undefined, parse: (text: string) => unknown[]): unknown[] {
   if (!path) return [];
   const file = join(cwd, path);
@@ -67,17 +80,23 @@ const nothingToRun = (name: string, condition: string | null, env: Record<string
   stage: name, condition, command: null, exitCode: null, status: "passed", durationMs: 0, output: "no linked test for this stage: not run", results: [], findings: [], env,
 });
 
-/** Runs one stage, once, for the linked tests of the requirements that need it (when its command selects tests). */
-async function runStage(cwd: string, config: ProjectConfig, name: string, condition: string | null, tests: string[]): Promise<Omit<StageRun, "requirement">> {
+/**
+ * Runs one stage, once, for the linked tests of the requirements that need it (when its command selects tests),
+ * without the slow ones: those are reported skipped.
+ */
+async function runStage(cwd: string, config: ProjectConfig, name: string, condition: string | null, tests: string[], options: VerifyRunOptions = {}): Promise<Omit<StageRun, "requirement">> {
   const command = config.commands[name];
   const cond = condition ? config.conditions[condition] : undefined;
   const conditionEnv = cond?.env ?? {};
   if (!command) return { stage: name, condition, command: null, exitCode: null, status: "error", durationMs: 0, output: `no command named ${name} in lastro.yml`, results: [], findings: [], env: conditionEnv };
-  const selection = selects(command) ? selectionFor(command, config.tests.levels, tests) : null;
-  if (selection && selection.files.length === 0) return nothingToRun(name, condition, conditionEnv);
+  const leave = options.leaveOut ?? new Map<string, number>();
+  const slow = selects(command) ? pickTests(command, config.tests.levels, tests).filter((ref) => leave.has(ref)) : [];
+  const skipped = slow.map((ref) => leftOut(ref, leave.get(ref) ?? 0));
+  const selection = selects(command) ? selectionFor(command, config.tests.levels, tests.filter((ref) => !leave.has(ref))) : null;
+  if (selection && selection.files.length === 0) return { ...nothingToRun(name, condition, conditionEnv), results: skipped };
   const line = selection ? fillCommand(command.run, selection) : command.run;
   const where = command.dir ? join(cwd, command.dir) : cwd;
-  const env = { ...(command.env ?? {}), ...(cond?.env ?? {}), ...(condition ? { LASTRO_CONDITION: condition } : {}) };
+  const env = { ...(command.env ?? {}), ...(cond?.env ?? {}), ...(condition ? { LASTRO_CONDITION: condition } : {}), LASTRO_COVERAGE: options.coverage ? "1" : "0" };
   for (const report of [command.report?.junit, command.report?.sarif]) if (report) rmSync(join(cwd, report), { force: true });
   if (cond?.setup) {
     const setup = await runCommand(cond.setup, cwd, env);
@@ -85,7 +104,8 @@ async function runStage(cwd: string, config: ProjectConfig, name: string, condit
     if (setup.exitCode !== 0) return { stage: name, condition, command: cond.setup, exitCode: setup.exitCode, status: "failed", durationMs: setup.durationMs, output: `setup failed\n${setup.output}`, results: [], findings: [], env: conditionEnv };
   }
   const run = await runCommand(line, where, env);
-  const results = mergeResults(readReport(cwd, command.report?.junit, (xml) => parseJunit(xml, { root: cwd, prefix: command.report?.junit_prefix })) as TestCaseResult[]);
+  const ran = mergeResults(readReport(cwd, command.report?.junit, (xml) => parseJunit(xml, { root: cwd, prefix: command.report?.junit_prefix })) as TestCaseResult[]);
+  const results = [...ran, ...skipped.filter((t) => !ran.some((r) => r.ref === t.ref))];
   const findings = readReport(cwd, command.report?.sarif, parseSarif) as Finding[];
   const failed = run.exitCode !== 0 || results.some((r) => r.status === "failed" || r.status === "error") || findings.some((f) => f.level === "error");
   return { stage: name, condition, command: line, exitCode: run.exitCode, status: failed ? "failed" : "passed", durationMs: run.durationMs, output: run.output, results, findings, env: conditionEnv };
@@ -119,7 +139,7 @@ export const boundFiles = (r: RequirementToVerify) => (r.touches.length ? r.touc
  * Runs every automatic stage each requirement needs, once per stage and condition, and builds the report. A
  * command that names the tests ({files}, {dirs}, {names}) runs only the linked tests of these requirements.
  */
-export async function verify(cwd: string, config: ProjectConfig, requirements: RequirementToVerify[], trigger: RunReport["trigger"]): Promise<RunReport> {
+export async function verify(cwd: string, config: ProjectConfig, requirements: RequirementToVerify[], trigger: RunReport["trigger"], options: VerifyRunOptions = {}): Promise<RunReport> {
   const started = Date.now();
   const plans = requirements.map((req) => ({ req, stages: planStages(config, req.type).filter((s) => s.kind === "command") }));
   const keyOf = (s: { stage: string; condition: string | null }) => `${s.stage}|${s.condition ?? ""}`;
@@ -129,13 +149,15 @@ export async function verify(cwd: string, config: ProjectConfig, requirements: R
   for (const { req, stages: planned } of plans) {
     for (const s of planned) {
       const key = keyOf(s);
-      if (!done.has(key)) done.set(key, await runStage(cwd, config, s.stage, s.condition, testsOf(key)));
+      if (!done.has(key)) done.set(key, await runStage(cwd, config, s.stage, s.condition, testsOf(key), options));
       stages.push({ requirement: req.code, ...stageFor(done.get(key) as Omit<StageRun, "requirement">, req, config) });
     }
   }
-  // After the commands, so the coverage report they write is there to read.
-  const coverage = readCoverage(cwd, config);
-  for (const req of requirements) if (needsTestQuality(config, req.type)) stages.push({ requirement: req.code, ...qualityStage(cwd, config, req, coverage) });
+  // After the commands, so the coverage report they write is there to read. Coverage counts only when asked for:
+  // otherwise the commands did not measure it, and the quality stage checks the rest.
+  const measured = options.coverage ?? true;
+  const coverage = measured ? readCoverage(cwd, config) : null;
+  for (const req of requirements) if (needsTestQuality(config, req.type)) stages.push({ requirement: req.code, ...qualityStage(cwd, config, req, coverage, measured) });
   return {
     trigger, ...commitInfo(cwd), environment: { node: process.version, platform: process.platform },
     startedAt: new Date(started).toISOString(), durationMs: Date.now() - started, stages,

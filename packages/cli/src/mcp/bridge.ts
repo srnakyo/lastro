@@ -8,7 +8,7 @@ interface Message {
   jsonrpc: "2.0";
   id?: string | number | null;
   method?: string;
-  params?: { name?: string; arguments?: { code?: string; codes?: string[]; reason?: string } };
+  params?: { name?: string; arguments?: { code?: string; codes?: string[]; slow?: boolean; force?: boolean; reason?: string } };
 }
 
 const write = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`);
@@ -25,6 +25,9 @@ export function verifyAnswer(outcome: VerifyOutcome, codes: string[]) {
     runId: outcome.runId,
     status: outcome.status,
     ...(together.length ? { verifiedTogetherWith: together } : {}),
+    ...(outcome.unchanged.some(mine) ? { unchangedSinceLastPass: outcome.unchanged.filter(mine) } : {}),
+    ...(outcome.leftOut.length ? { slowTestsLeftOut: outcome.leftOut.map((t) => `${t.ref} (${t.seconds} s): last pass stands, slow: true runs it`) } : {}),
+    ...(outcome.warnings.length ? { warnings: outcome.warnings } : {}),
     gates: Object.fromEntries(Object.entries(outcome.gates).filter(([code]) => mine(code))),
     stages: outcome.report.stages.filter((s) => mine(s.requirement)).map((s) => ({ requirement: s.requirement, stage: s.stage, condition: s.condition, status: s.status, output: s.status === "passed" ? "" : s.output.slice(-4000) })),
   };
@@ -39,7 +42,7 @@ export class McpBridge {
     private readonly root: string,
     private readonly project: string,
   ) {
-    this.queue = new VerifyQueue((codes) => runVerify(this.client, this.root, this.project, codes, "agent"));
+    this.queue = new VerifyQueue((codes, options) => runVerify(this.client, this.root, this.project, codes, "agent", options));
   }
 
   start() {
@@ -71,7 +74,7 @@ export class McpBridge {
     const args = message.params?.arguments ?? {};
     const codes = [...(args.codes ?? []), ...(args.code ? [args.code] : [])].map((c) => c.toUpperCase());
     try {
-      const text = JSON.stringify(verifyAnswer(await this.queue.request(codes), codes), null, 2);
+      const text = JSON.stringify(verifyAnswer(await this.queue.request(codes, { slow: args.slow, force: args.force }), codes), null, 2);
       return { jsonrpc: "2.0", id: message.id ?? null, result: { content: [{ type: "text", text }] } };
     } catch (error) {
       return { jsonrpc: "2.0", id: message.id ?? null, result: { content: [{ type: "text", text: (error as Error).message }], isError: true } };

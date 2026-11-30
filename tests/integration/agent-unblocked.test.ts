@@ -146,6 +146,11 @@ describe("the files of the requirement being worked on", () => {
     await addTouches(first.project.id, agent, ["backend/shared.go"], "main", null);
     expect(await touches("REQ-BBBB2")).toEqual([]);
     expect(await touches("REQ-AAAA1")).toEqual(["backend/limite.go"]);
+    // Both started on the same branch by parallel agents: the branch tells nothing about which one a file is for.
+    await database().requirement.updateMany({ where: { projectId: first.project.id }, data: { branch: "feat/lote" } });
+    await addTouches(first.project.id, agent, ["front/src/main.tsx"], "feat/lote", null);
+    expect(await touches("REQ-AAAA1")).toEqual(["backend/limite.go"]);
+    expect(await touches("REQ-BBBB2")).toEqual([]);
   });
 
   it("go to the requirement the branch is named after, or to the only one in building, and never include test files", async () => {

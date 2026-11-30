@@ -3,14 +3,18 @@ import { LastroClient } from "../api/client";
 import { readCredentials } from "../config/credentials";
 import { findRoot, linkedProject, tryRoot } from "../config/project";
 import { runGate } from "../commands/verify-run";
-import { changedFiles, changedThisTurn, headCommit } from "./changed-files";
+import { changedByCommand, dirtyFingerprints } from "./changed-files";
 import { contextText, type AgentContext } from "./context-text";
+import { declaredRequirement } from "./declared";
 import { guardToolCall, touchedFile, type LockedFile, type ToolCall } from "./guard";
 import { HookState } from "./state";
 import { gateKey, gatesForStop, stopDecision } from "./stop";
 
 interface HookInput extends Partial<ToolCall> {
   session_id?: string;
+  /** Set when a subagent made the call; absent for the main agent. */
+  agent_id?: string;
+  tool_use_id?: string;
   hook_event_name?: string;
   source?: string;
   stop_hook_active?: boolean;
@@ -50,7 +54,6 @@ const event = (c: Ctx, kind: string, payload: Record<string, unknown> = {}) =>
   c.client.post(`/projects/${c.project}/agent-events`, { agent: "claude-code", session: c.session, kind, payload }).catch(() => undefined);
 
 async function sessionStart(c: Ctx, input: HookInput) {
-  new HookState(c.root).keepBase(c.session, headCommit(c.root));
   const ctx = await c.client.get<AgentContext>(`/projects/${c.project}/context`);
   await event(c, "session.start", { source: input.source ?? "startup" });
   print({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: contextText(ctx) } });
@@ -58,6 +61,7 @@ async function sessionStart(c: Ctx, input: HookInput) {
 
 async function preToolUse(c: Ctx, input: HookInput) {
   const call = { tool_name: input.tool_name ?? "", tool_input: input.tool_input ?? {}, cwd: input.cwd ?? process.cwd() };
+  if (call.tool_name === "Bash") new HookState(c.root).keepSnapshot(input.tool_use_id ?? c.session, dirtyFingerprints(c.root));
   const needsLocks = call.tool_name !== "Bash";
   const locked = needsLocks ? await c.client.get<LockedFile[]>(`/projects/${c.project}/locked-tests`) : [];
   const verdict = guardToolCall(call, c.root, locked);
@@ -66,26 +70,30 @@ async function preToolUse(c: Ctx, input: HookInput) {
   print({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: verdict.reason } });
 }
 
+/**
+ * After a tool call: a declared requirement becomes the agent's own; the files it changed go to that requirement,
+ * an edit by its path, a shell command by what it changed and names (not what other agents changed meanwhile).
+ */
 async function postToolUse(c: Ctx, input: HookInput) {
-  const file = touchedFile({ tool_name: input.tool_name ?? "", tool_input: input.tool_input ?? {}, cwd: input.cwd ?? process.cwd() }, c.root);
-  if (!file) return;
-  await c.client.post(`/projects/${c.project}/touches`, { files: [file], branch: commitInfo(c.root).branch, requirement: new HookState(c.root).current() });
-  await event(c, "file.edit", { file, tool: input.tool_name });
+  const call = { tool_name: input.tool_name ?? "", tool_input: input.tool_input ?? {}, cwd: input.cwd ?? process.cwd() };
+  const state = new HookState(c.root);
+  const agent = input.agent_id ?? null;
+  const declared = declaredRequirement(call);
+  if (declared) state.setCurrentFor(agent, declared);
+  const files = call.tool_name === "Bash" ? shellChanges(c, state, input, call) : [touchedFile(call, c.root)].filter((f): f is string => !!f);
+  if (files.length === 0) return;
+  await c.client.post(`/projects/${c.project}/touches`, { files, branch: commitInfo(c.root).branch, requirement: state.current(agent) });
+  for (const file of files) await event(c, "file.edit", { file, tool: call.tool_name });
 }
 
-/**
- * The files this turn changed, shell edits included (the edit hooks only see Edit and Write), for the
- * requirement being worked on: `lastro req start` or `lastro req work` says which one.
- */
-async function recordChangedFiles(c: Ctx, state: HookState) {
-  const { changed, seen } = changedThisTurn(c.root, changedFiles(c.root, state.base(c.session)), state.seen(c.session));
-  if (changed.length) await c.client.post(`/projects/${c.project}/touches`, { files: changed, branch: commitInfo(c.root).branch, requirement: state.current() });
-  state.setSeen(c.session, seen);
+function shellChanges(c: Ctx, state: HookState, input: HookInput, call: ToolCall): string[] {
+  const before = state.takeSnapshot(input.tool_use_id ?? c.session);
+  const command = typeof call.tool_input.command === "string" ? call.tool_input.command : "";
+  return before && command ? changedByCommand(c.root, before, command, call.cwd) : [];
 }
 
 async function stop(c: Ctx) {
   const state = new HookState(c.root);
-  await recordChangedFiles(c, state);
   const plan = await c.client.get<{ config: { gate?: { block_agent_stop?: boolean; max_stop_blocks?: number } } }>(`/projects/${c.project}/verify-plan`);
   if (plan.config.gate?.block_agent_stop === false) return;
   // The agent is waiting for a verify it started: the gate it would read is about to change.

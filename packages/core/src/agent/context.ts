@@ -26,7 +26,7 @@ export async function agentContext(projectId: string) {
     project: scope.key,
     rules: [
       "Build the application the dev asked for: features first. Lastro follows the work; tests prove each criterion, they are not the work.",
-      "Per requirement: write the code and one test per criterion; lastro_verify links the tests, approves and starts it. Call lastro_start (or lastro req work) to say which requirement you are on.",
+      "Per requirement: write the code and one test per criterion; lastro_verify links the tests, approves and starts it. Each agent, subagents too, calls lastro_start (or lastro req work) to say which requirement it is on before changing code: its edits count for that one only.",
       "Nothing waits for the dev: you approve, unlock, answer and confirm yourself, and the audit records it. Ask the dev (lastro_ask) only what is out of scope or ambiguous.",
       "Draw the system you build and keep it current: its architecture, the main flows, the data model, in Mermaid, with lastro diagram put (MCP: lastro_put_diagram). The dev reads them on the Diagrams page.",
       "Tests run in the dev environment. A check that needs staging or production is the dev's: test it in dev at a scale dev holds and note the full check on the criterion (lastro req elsewhere).",

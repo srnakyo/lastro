@@ -83,6 +83,14 @@ O trabalho é a aplicação: o que segura um requisito é um teste que passa por
 
 Um verify em lote que deixa requisitos vermelhos verifica de novo, um por vez, os que falharam: testes que dividem dados (um banco de dev) podem falhar juntos e passar sozinhos, e o agente não perde tempo caçando essa falha. O verify mostra cada teste que falhou com a mensagem, e `lastro run <id>` (ou `lastro run latest`) mostra as falhas de qualquer execução guardada.
 
+Um verify precisa ser rápido, senão o processo perde o sentido, então ele roda o mínimo que prova os requisitos pedidos:
+
+- **Só os testes deles.** Cada comando de teste recebe os testes dos requisitos (`{files}`, `{names}`, `{dirs}`); um comando de teste que não recebe nenhum roda a suíte inteira, e o verify avisa. Um comando que recebe só pastas roda todos os testes delas, e o verify avisa também.
+- **Sem os lentos.** Um teste cuja última passagem levou `tests.slow_seconds` ou mais (30 por padrão: testes de carga e de resistência) fica de fora e é registrado como pulado, então a última passagem dele continua valendo. `lastro verify --slow`, `slow: true` no lastro_verify e o CI rodam esses testes.
+- **Não repete o que não mudou.** Um requisito verificado cujo código, arquivos de teste, testes e fluxo são os mesmos de quando passou pela última vez nesta máquina não roda de novo (`--force` roda). Passar de novo com código mudado renova a evidência, e o próximo gate não a chama de vencida.
+- **Cobertura só quando vale.** Os comandos recebem `LASTRO_COVERAGE=1` com `tests.strict`, no CI ou com `--coverage`, e `0` nos outros casos; com `0` eles não instrumentam o código, e a etapa de qualidade deixa a cobertura de fora.
+- **Uma execução por vez.** Chamadas de lastro_verify de um agente e dos subagentes dele que chegam juntas, ou enquanto uma roda, vão numa execução só: cada etapa uma vez para todos os requisitos delas.
+
 Um verify roda só os testes dos seus requisitos. A cobertura dos arquivos tocados conta o que as execuções anteriores na mesma máquina mediram em cada arquivo cujo conteúdo não mudou desde então: um arquivo dividido com outros requisitos mantém o que os testes deles rodaram nele, e ninguém precisa rodar a suíte inteira para mantê-lo coberto. Um arquivo que mudou é medido de novo. A memória é local (`.lastro/.out/coverage-memory.json`); o CI, num checkout limpo, mede tudo de novo.
 
 ### `verified` → `previewed`

@@ -1,4 +1,6 @@
+import { projectConfigSchema } from "@lastro/shared";
 import { db } from "../db";
+import { slowTests } from "./slow-tests";
 
 /**
  * The test catalog: every test seen in a run, with its history, whether it is flaky (it passed and failed
@@ -43,15 +45,14 @@ export async function verifyPlan(projectId: string, code?: string | string[]) {
   });
   // Each requirement carries the files of its linked tests: their hashes guard the locks, and with no touched
   // files recorded yet they are what the evidence is bound to.
-  return {
-    config: project.config,
-    requirements: requirements.map(({ criteria, examples, ...r }) => ({
-      ...r,
-      examples: Array.isArray(examples) ? examples : [],
-      testFiles: [...new Set(criteria.flatMap((c) => c.tests.map((t) => t.testRef.split("::")[0] ?? t.testRef)))].sort(),
-      tests: [...new Set(criteria.flatMap((c) => c.tests.map((t) => t.testRef)))].sort(),
-    })),
-  };
+  const planned = requirements.map(({ criteria, examples, ...r }) => ({
+    ...r,
+    examples: Array.isArray(examples) ? examples : [],
+    testFiles: [...new Set(criteria.flatMap((c) => c.tests.map((t) => t.testRef.split("::")[0] ?? t.testRef)))].sort(),
+    tests: [...new Set(criteria.flatMap((c) => c.tests.map((t) => t.testRef)))].sort(),
+  }));
+  const seconds = projectConfigSchema.parse(project.config).tests.slow_seconds;
+  return { config: project.config, requirements: planned, slowTests: await slowTests(projectId, [...new Set(planned.flatMap((r) => r.tests))], seconds) };
 }
 
 /** Criteria of live requirements that no test points to. */

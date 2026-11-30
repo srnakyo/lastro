@@ -56,6 +56,18 @@ export const LINKS: Record<string, Record<string, string[]>> = {
     "AC-1": [i("system-diagrams", "are created and replaced by slug, listed in order, removed, and each change is in the audit"), u("system-diagram-schema", "takes a slug of lowercase letters, digits and hyphens, a title and a Mermaid source, and refuses the rest")],
     "AC-2": [i("system-diagrams", "go through export and import, and are in the agent's context"), i("system-diagrams", "are drawn from the CLI, from a file, written to .lastro/diagrams by lastro export, and removed"), i("api-methods", "accepts every HTTP method the API answers, so no call falls through to a page"), i("system-diagrams", "refuses a Mermaid source that does not parse, with the line, through the API")],
   },
+  "REQ-F4STV": {
+    "AC-1": [i("fast-verify", "says which test command runs every test of the project on each verify"), u("fast-runner", "names the test commands that run more than the requirement's tests")],
+    "AC-2": [i("fast-verify", "runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change"), u("fast-runner", "leaves the slow tests out of the command and reports them skipped, so their last pass stands"), u("fast-runner", "does not run the command when every test it would run is slow, and still reports them")],
+    "AC-3": [i("fast-verify", "runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change")],
+    "AC-4": [u("fast-runner", "checks no coverage when the run did not measure it")],
+    "AC-5": [u("verify-queue", "run once for every requirement asked in the same burst, then once more for those asked while it ran"), u("verify-queue", "runs everything in building when one call names nothing, and each call alone when the batch fails as a whole"), u("verify-queue", "answers each call with its own requirements and names the others that ran with them")],
+  },
+  "REQ-T0CH4": {
+    "AC-1": [u("changed-files", "are those it names whose content changed while it ran, not what another agent changed meanwhile"), u("changed-files", "finds a file by its path from the repository, from the command's folder, absolute, or a tail of it")],
+    "AC-2": [u("changed-files", "is the one it declared, by the CLI or lastro_start, and nothing else"), u("changed-files", "is kept per agent: a subagent's does not move another's, and the main agent falls back to the repository's")],
+    "AC-3": [i("agent-unblocked", "go only to the requirement the agent names, and to none when several are in building and nothing tells")],
+  },
   "REQ-R3TRY": {
     "AC-1": [i("cli-runs", "shows the failing test with its message, verifies the failed requirement again alone, and passes"), u("verify-report", "lists each failing test once, with the first line of its message, and caps the list")],
     "AC-2": [i("cli-runs", "lists the runs and shows a run's failing tests with their message")],
