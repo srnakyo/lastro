@@ -22,20 +22,21 @@ acceptance:
       - tests/integration/runs.test.ts::names the stale evidence with exactly that reason
       - tests/integration/verify-flow.test.ts::runs the project's command, records the evidence and makes it stale when a touched file changes
     locked: sha256:d17e892095ee1ff04f140a0e49955c4c5d1b38b4b945ff22c961edb53666295a
-    locked_at: 2026-11-30T08:56:04.475Z
+    locked_at: 2026-11-30T10:53:32.421Z
   - id: AC-2
     text: Given a change only in files outside touches, then the requirement stays verified.
     tests:
       - tests/unit/runner.test.ts::keeps the fingerprint when only files outside the touched ones change
     locked: sha256:c7360ce644a269e049bb00b683623187f694c81ae61f933bf3e5b07e316dc8d6
-    locked_at: 2026-11-30T08:56:04.475Z
+    locked_at: 2026-11-30T10:53:32.421Z
   - id: AC-3
     text: Given a verified requirement, when one of its tests fails in a later run of another requirement, then it returns to building with the reason naming the test and the run; a skipped result or a proof run leaves it verified.
     tests:
+      - tests/integration/regressions.test.ts::keeps the gate on its latest real result, passed on an earlier commit
       - tests/integration/regressions.test.ts::takes nothing back for a skipped test, nor for a proof run
       - tests/integration/regressions.test.ts::takes that requirement back to building, even in another requirement's run, with the test and the run as the reason
-    locked: sha256:df010b7026015fdc6d8dd9d4156b1bbd9c64b5aff9af317d8d8ce2e8bacafb32
-    locked_at: 2026-11-30T08:56:04.476Z
+    locked: sha256:67d3890a5984f50dcaa06cb0c81b9626cd07311120fb8c1a7014d454bd974ccf
+    locked_at: 2026-11-30T10:53:32.422Z
 decisions: []
 questions: []
 depends_on: []

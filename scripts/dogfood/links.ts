@@ -44,7 +44,7 @@ export const LINKS: Record<string, Record<string, string[]>> = {
   "REQ-B5D8J": {
     "AC-1": [i("runs", "names the stale evidence with exactly that reason"), i("verify-flow", "runs the project's command, records the evidence and makes it stale when a touched file changes")],
     "AC-2": [u("runner", "keeps the fingerprint when only files outside the touched ones change")],
-    "AC-3": [i("regressions", "takes that requirement back to building, even in another requirement's run, with the test and the run as the reason"), i("regressions", "takes nothing back for a skipped test, nor for a proof run")],
+    "AC-3": [i("regressions", "takes that requirement back to building, even in another requirement's run, with the test and the run as the reason"), i("regressions", "takes nothing back for a skipped test, nor for a proof run"), i("regressions", "keeps the gate on its latest real result, passed on an earlier commit")],
   },
   "REQ-C8E1K": { "AC-1": [i("runs", "fails naming a locked test whose file changed after it was sealed, until it is unlocked"), i("cli", "runs offline from the export with --ci and checks the locked criteria and the test levels (REQ-A2C7H AC-3)")] },
   "REQ-D1F4M": { "AC-1": [i("docs", "lists a package's items in the requester's order, and an item with an open question only under 'Awaiting answer' (REQ-D1F4M)")] },
