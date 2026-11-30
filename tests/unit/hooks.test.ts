@@ -86,10 +86,10 @@ describe("stop decision", () => {
     expect(reason).toContain("- and 18 more requirements");
     expect(reason.split("\n").length).toBeLessThan(25);
   });
-  it("ends with the one verify that refreshes every held requirement", () => {
+  it("ends with the one verify, with no code, that proves everything that changed", () => {
     const gates = { "REQ-A": { pass: false, status: "building", agentCanFix: ["unit not run"], askDev: [] }, "REQ-B": { pass: false, status: "building", agentCanFix: ["lint not run"], askDev: [] } };
     const verdict = stopDecision(gates, 0, 3, null);
-    expect(verdict.stop ? "" : verdict.reason).toContain("Refresh them all in one run: `lastro verify REQ-A REQ-B`");
+    expect(verdict.stop ? "" : verdict.reason).toContain("in one run, when the piece of work is done: `lastro verify` with no code (or lastro_verify without codes)");
     expect(verdict.stop ? "" : verdict.reason).toContain("the MCP tool lastro_pause");
   });
   it("lets the agent stop when only a question for the dev holds things, when paused, or after the block limit", () => {
@@ -112,7 +112,8 @@ describe("what holds the agent's stop", () => {
 describe("session context", () => {
   it("starts with how to work with Lastro, for a session that starts from zero: the application first", () => {
     expect(TOOLBOX).toContain("The work is the application the dev asked for");
-    expect(TOOLBOX).toContain("lastro verify REQ-A REQ-B");
+    expect(TOOLBOX).toContain("prove it with one `lastro verify` and no code");
+    expect(TOOLBOX).toContain("While coding, run its tests directly");
     expect(TOOLBOX).toContain("one test per criterion, at the cheapest level that proves it");
     expect(TOOLBOX).toContain("only that requirement's gate holds your stop");
   });

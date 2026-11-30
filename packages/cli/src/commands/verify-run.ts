@@ -1,11 +1,11 @@
 import { projectConfigSchema } from "@lastro/shared";
 import { boundFiles, commitInfo, fileHashes, fileLines, selectionWarnings, testBlocks, treeHash, verify, type RunReport } from "@lastro/runner";
 import type { LastroClient } from "../api/client";
-import { VerifyReuse } from "./verify-reuse";
+import { VerifyMemory, type PlannedRequirement } from "./verify-memory";
 
 interface Plan {
   config: unknown;
-  requirements: { code: string; type: string; touches: string[]; status: string; testFiles: string[]; tests?: string[]; examples?: { given: string; expect: string }[] }[];
+  requirements: (PlannedRequirement & { testFiles: string[]; examples?: { given: string; expect: string }[] })[];
   /** Tests whose last pass took long (tests.slow_seconds): a verify leaves them out unless asked. */
   slowTests?: { ref: string; seconds: number }[];
 }
@@ -17,6 +17,10 @@ export interface VerifyOptions {
   force?: boolean;
   /** Measure coverage (tests.strict and CI always do). */
   coverage?: boolean;
+  /** Add what changed since it last ran to the requirements named (no requirement named: only what changed). */
+  changed?: boolean;
+  /** Every active requirement, changed or not (before a delivery). */
+  all?: boolean;
 }
 
 export interface GateState {
@@ -43,6 +47,8 @@ export interface VerifyOutcome {
   leftOut: { ref: string; seconds: number }[];
   /** Test commands that run more than the requirements' tests. */
   warnings: string[];
+  /** The requirements a verify of what changed took, and the shared files that pulled the most of them in. */
+  block?: { codes: string[]; shared: { file: string; requirements: number }[] };
 }
 
 const emptyReport = (root: string, trigger: RunReport["trigger"]): RunReport => ({
@@ -52,35 +58,52 @@ const emptyReport = (root: string, trigger: RunReport["trigger"]): RunReport => 
 const passedBefore = (status: string): GateState => ({ pass: true, agentCanFix: [], askDev: [], status, advice: ["unchanged since it last passed: not run again (--force runs it)"] });
 
 /**
- * Runs the stages of the requirements on this machine and records the run on the server: one requirement, a
- * batch of them (each stage runs once for all), or everything in building. Only the requirements' own tests run,
- * without the slow ones, coverage only when it counts, and a verified requirement nothing changed under is not
- * run again.
+ * Runs the stages of the requirements on this machine and records the run on the server: the ones named, or,
+ * with none named, the block of what changed (every active requirement whose code, tests or flow changed since it
+ * last ran, the verified ones a shared file pulls in included), each stage once for all. Only their own tests run,
+ * without the slow ones, coverage only when it counts, and a named requirement verified with nothing changed is
+ * not run again.
  */
 export async function runVerify(client: LastroClient, root: string, project: string, codes: string | string[] | undefined, trigger: RunReport["trigger"], options: VerifyOptions = {}): Promise<VerifyOutcome> {
   const wanted = (Array.isArray(codes) ? codes : codes ? [codes] : []).map((c) => c.toUpperCase());
-  const plan = await client.get<Plan>(`/projects/${project}/verify-plan${wanted.length ? `?codes=${encodeURIComponent(wanted.join(","))}` : ""}`);
+  const plan = await client.get<Plan>(`/projects/${project}/verify-plan`);
   const config = projectConfigSchema.parse(plan.config);
-  const targets = wanted.length ? plan.requirements.filter((r) => wanted.includes(r.code)) : plan.requirements.filter((r) => r.status !== "verified");
-  const missing = wanted.filter((c) => !targets.some((r) => r.code === c));
-  if (missing.length) throw new Error(`${missing.join(", ")} not found`);
-  if (targets.length === 0) throw new Error("nothing in building: start a requirement first");
-  const reuse = new VerifyReuse(root);
-  const unchanged = options.force ? [] : targets.filter((r) => reuse.unchanged(r, config));
+  const named = await namedRequirements(client, project, plan, wanted);
+  const memory = new VerifyMemory(root);
+  const blockOf = options.all ? plan.requirements : options.changed || wanted.length === 0 ? memory.block(plan.requirements, config) : [];
+  const targets = [...named, ...blockOf.filter((r) => !named.some((n) => n.code === r.code))];
+  // Named and already verified with nothing changed: its last pass stands. What changed always runs.
+  const unchanged = options.force || options.all ? [] : named.filter((r) => memory.unchanged(r, config));
   const toRun = targets.filter((r) => !unchanged.includes(r));
   const kept = Object.fromEntries(unchanged.map((r) => [r.code, passedBefore(r.status)]));
   const stageNames = toRun.flatMap((r) => [...config.global_flow, ...(config.types[r.type]?.flow ?? [])]).map((s) => (typeof s === "string" ? s : (s.run ?? "")));
   const warnings = selectionWarnings(config, stageNames);
-  const base = { unchanged: unchanged.map((r) => r.code), warnings };
+  const block = wanted.length === 0 || options.changed ? { codes: blockOf.map((r) => r.code), shared: blockOf.length > BIG_BLOCK ? memory.sharedChanges(blockOf) : [] } : undefined;
+  const base = { unchanged: unchanged.map((r) => r.code), warnings, ...(block ? { block } : {}) };
   if (toRun.length === 0) return { runId: null, status: "passed", gates: kept, report: emptyReport(root, trigger), leftOut: [], ...base };
   const all = trigger === "ci" || options.slow;
   const leaveOut = new Map(all ? [] : (plan.slowTests ?? []).map((t) => [t.ref, t.seconds]));
   const report = await verify(root, config, toRun, trigger, { leaveOut, coverage: !!options.coverage || config.tests.strict || trigger === "ci" });
   const saved = await client.post<{ runId: string; status: string; gates: Record<string, GateState>; reopened?: string[] }>(`/projects/${project}/runs`, report);
-  reuse.remember(toRun.filter((r) => saved.gates[r.code]?.pass), toRun.filter((r) => !saved.gates[r.code]?.pass).map((r) => r.code), config);
+  memory.remember(toRun.map((r) => ({ requirement: r, passed: saved.gates[r.code]?.pass ?? false })), config);
   const ranTests = new Set(toRun.flatMap((r) => r.tests ?? []));
   const leftOut = (plan.slowTests ?? []).filter((t) => leaveOut.has(t.ref) && ranTests.has(t.ref));
   return { ...saved, gates: { ...saved.gates, ...kept }, report, leftOut, ...base };
+}
+
+/** Past this many requirements, a verify of what changed says which shared files pulled them in. */
+const BIG_BLOCK = 30;
+
+/** The requirements named, whatever their status (a specified one is verified for its first, red run). */
+async function namedRequirements(client: LastroClient, project: string, plan: Plan, wanted: string[]) {
+  if (wanted.length === 0) return [];
+  const active = plan.requirements.filter((r) => wanted.includes(r.code));
+  const rest = wanted.filter((c) => !active.some((r) => r.code === c));
+  const others = rest.length ? (await client.get<Plan>(`/projects/${project}/verify-plan?codes=${encodeURIComponent(rest.join(","))}`)).requirements : [];
+  const found = [...active, ...others];
+  const missing = wanted.filter((c) => !found.some((r) => r.code === c));
+  if (missing.length) throw new Error(`${missing.join(", ")} not found`);
+  return found;
 }
 
 /** Fingerprints the touched files of every active requirement and asks the server for the gate. */

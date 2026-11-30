@@ -16,6 +16,9 @@ function printGate(code: string, gate: GateState) {
 
 /** What the run left out to stay fast, and the test commands that still run more than they should. */
 function printSpeedNotes(outcome: VerifyOutcome) {
+  const block = outcome.block;
+  if (block?.codes.length) console.log(`= what changed since it last ran: ${block.codes.length} requirement${block.codes.length === 1 ? "" : "s"} (${block.codes.slice(0, 8).join(", ")}${block.codes.length > 8 ? ", …" : ""})`);
+  if (block?.shared.length) console.log(`= most of them through shared files: ${block.shared.map((s) => `${s.file} (${s.requirements})`).join(", ")}`);
   if (outcome.unchanged.length) console.log(`= not run again, unchanged since they last passed: ${outcome.unchanged.join(", ")} (--force runs them)`);
   if (outcome.leftOut.length) console.log(`= ${outcome.leftOut.length} slow test${outcome.leftOut.length === 1 ? "" : "s"} left out, their last pass stands (--slow runs them): ${outcome.leftOut.slice(0, 5).map((t) => `${t.ref} ${t.seconds} s`).join("; ")}${outcome.leftOut.length > 5 ? "; …" : ""}`);
   for (const w of outcome.warnings) console.log(`! ${w}`);
@@ -29,13 +32,14 @@ function gateMarkdown(result: { pass: boolean; requirements: Record<string, Gate
 export function verifyCommands(program: Command) {
   program
     .command("verify")
-    .description("run the QA flow of requirements (one, a batch, or everything in building) and record the evidence")
-    .argument("[codes...]", "requirements to verify together: each stage runs once for all of them")
+    .description("prove what changed: with no code, every requirement whose code or tests changed since it last ran, in one run; or the requirements named")
+    .argument("[codes...]", "requirements to verify together (none: what changed); each stage runs once for all of them")
+    .option("--all", "every active requirement, changed or not (before a delivery)")
     .option("--no-retry", "do not verify again, one at a time, what failed in a batch")
     .option("--slow", "run the slow tests too (tests.slow_seconds); CI always does")
     .option("--force", "run requirements again even when nothing they are bound to changed since they last passed")
     .option("--coverage", "measure coverage (tests.strict and CI always do)")
-    .action(async (codes: string[], o: { retry: boolean; slow?: boolean; force?: boolean; coverage?: boolean }) => {
+    .action(async (codes: string[], o: { retry: boolean; slow?: boolean; force?: boolean; coverage?: boolean; all?: boolean }) => {
       const code = codes.length ? codes : undefined;
       const root = findRoot();
       signature(code ? `verify ${codes.join(" ")}` : "verify");
@@ -44,13 +48,13 @@ export function verifyCommands(program: Command) {
       state.markVerifyRunning(true);
       const client = new LastroClient();
       const project = linkedProject(root);
-      const outcome = await runVerify(client, root, project, code, triggerFromEnv(), { slow: o.slow, force: o.force, coverage: o.coverage }).finally(() => state.markVerifyRunning(false));
+      const outcome = await runVerify(client, root, project, code, triggerFromEnv(), { slow: o.slow, force: o.force, coverage: o.coverage, all: o.all }).finally(() => state.markVerifyRunning(false));
       for (const s of outcome.report.stages) console.log(`  ${s.status === "passed" ? "✓" : "✗"} ${s.requirement} ${s.stage}${s.condition ? ` · ${s.condition}` : ""} (${s.durationMs} ms)`);
       for (const line of failedTests(outcome.report)) console.log(line);
       for (const [c, gate] of Object.entries(outcome.gates)) printGate(c, gate);
       printSpeedNotes(outcome);
       if (outcome.reopened?.length) console.log(`! a test of ${outcome.reopened.join(", ")} failed in this run: back to building, verify them again (lastro verify ${outcome.reopened.join(" ")})`);
-      console.log(outcome.runId ? `run ${outcome.runId}: ${outcome.status}` : "nothing ran: every requirement asked is unchanged since it last passed");
+      console.log(outcome.runId ? `run ${outcome.runId}: ${outcome.status}` : outcome.block?.codes.length === 0 ? "nothing changed since the last verify: every requirement stands on its last run" : "nothing ran: every requirement asked is unchanged since it last passed");
       if (o.retry) {
         state.markVerifyRunning(true);
         await retryAlone(client, root, project, outcome, triggerFromEnv()).finally(() => state.markVerifyRunning(false));
