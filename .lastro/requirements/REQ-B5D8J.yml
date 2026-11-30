@@ -32,8 +32,8 @@ acceptance:
   - id: AC-3
     text: Given a verified requirement, when one of its tests fails in a later run of another requirement, then it returns to building with the reason naming the test and the run; a skipped result or a proof run leaves it verified.
     tests:
-      - tests/integration/regressions.test.ts::takes that requirement back to building, even in another requirement's run, with the test and the run as the reason
       - tests/integration/regressions.test.ts::takes nothing back for a skipped test, nor for a proof run
+      - tests/integration/regressions.test.ts::takes that requirement back to building, even in another requirement's run, with the test and the run as the reason
     locked: sha256:df010b7026015fdc6d8dd9d4156b1bbd9c64b5aff9af317d8d8ce2e8bacafb32
     locked_at: 2026-11-30T08:56:04.476Z
 decisions: []
