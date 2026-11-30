@@ -66,12 +66,23 @@ const RANK: Record<string, number> = { error: 3, failed: 2, passed: 1, skipped: 
 /**
  * Result of each test, by ref, from the latest run that ran it (on the commit when given). A run can hold the
  * test under several conditions: it failed if it failed under any, passed if it passed under one and was
- * skipped (did not apply) under the others.
+ * skipped (did not apply) under the others. A test only skipped there (a load test without its environment, a
+ * checklist item of another environment) tells nothing new: its latest real result, on any commit, stands.
  */
 async function latestByRef(tx: Tx, projectId: string, refs: string[], commit?: string | null) {
+  const latest = await latestRuns(tx, projectId, refs, commit);
+  const skipped = refs.filter((ref) => latest.get(ref) === "skipped");
+  if (skipped.length === 0) return latest;
+  const real = await latestRuns(tx, projectId, skipped, null, true);
+  for (const ref of skipped) if (real.has(ref)) latest.set(ref, real.get(ref) as string);
+  return latest;
+}
+
+/** The status of each test in the latest run that ran it; with `ran`, the latest run where it did not only skip. */
+async function latestRuns(tx: Tx, projectId: string, refs: string[], commit?: string | null, ran = false) {
   const results = await tx.testResult.findMany({
     // A proof run is the red of a criterion's tests, never anyone's evidence.
-    where: { test: { projectId, ref: { in: refs } }, runStage: { run: { proof: false, ...(commit ? { commit } : {}) } } },
+    where: { test: { projectId, ref: { in: refs } }, ...(ran ? { status: { not: "skipped" } } : {}), runStage: { run: { proof: false, ...(commit ? { commit } : {}) } } },
     orderBy: [{ runStage: { run: { startedAt: "desc" } } }, { runStage: { startedAt: "desc" } }],
     select: { status: true, test: { select: { ref: true } }, runStage: { select: { runId: true } } },
   });

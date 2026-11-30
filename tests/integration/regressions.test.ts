@@ -14,8 +14,8 @@ type Status = "passed" | "failed" | "skipped";
 const result = (ref: string, status: Status) => ({ ref, file: ref.split("::")[0] ?? ref, name: ref.split("::")[1] ?? ref, status, durationMs: 1, message: status === "failed" ? "boom" : null });
 
 /** One run of the unit stage for `code`, with these results. */
-const run = (code: string, results: ReturnType<typeof result>[], proof = false): RunReportInput => ({
-  trigger: "agent", commit: "abc1234", branch: "main", dirty: false, environment: {}, startedAt: new Date().toISOString(), durationMs: 10,
+const run = (code: string, results: ReturnType<typeof result>[], proof = false, commit = "abc1234"): RunReportInput => ({
+  trigger: "agent", commit, branch: "main", dirty: false, environment: {}, startedAt: new Date().toISOString(), durationMs: 10,
   trees: { [code]: "sha256:a" },
   ...(proof ? { proof: { requirement: code, criterion: null, at: "0abc123" } } : {}),
   stages: [{ requirement: code, stage: "unit", condition: null, command: "bun test", exitCode: 0, status: "passed", durationMs: 5, output: "", results, findings: [] }],
@@ -50,6 +50,15 @@ describe("a test of a requirement already done that fails again", () => {
     const { project, done, other } = await setup();
     expect((await runsService.record(project.id, agent, run(other, [result(OTHER, "passed"), result(DONE, "skipped")]))).reopened).toEqual([]);
     expect((await runsService.record(project.id, agent, run(other, [result(DONE, "failed")], true))).reopened).toEqual([]);
+    expect((await requirementsService.get(project.id, done)).status).toBe("verified");
+  });
+});
+
+describe("a test only skipped in a run (a load test without its environment)", () => {
+  it("keeps the gate on its latest real result, passed on an earlier commit", async () => {
+    const { project, done } = await setup();
+    const res = await runsService.record(project.id, agent, run(done, [result(DONE, "skipped")], false, "def5678"));
+    expect(res.gates[done]?.pass).toBe(true);
     expect((await requirementsService.get(project.id, done)).status).toBe("verified");
   });
 });
