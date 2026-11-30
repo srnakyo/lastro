@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { agentContext, exportSnapshot, snapshotService, systemDiagramsService, tokensService } from "@lastro/core";
 import { database } from "@lastro/database";
+import { handleApi } from "../../apps/web/src/api-lib";
 import { lastro, startApi, tempRepo } from "../helpers/cli";
 import { resetDatabase } from "../helpers/db";
 import { agent, createProject } from "../helpers/fixtures";
@@ -55,5 +56,15 @@ describe("diagrams of the system the agent draws (REQ-D1AGR)", () => {
     expect((await run(["diagram", "rm", "architecture"])).stdout).toContain("diagram architecture removed");
     expect(await systemDiagramsService.list(project.id)).toEqual([]);
     expect((await run(["diagram", "rm", "architecture"])).code).not.toBe(0);
+  });
+
+  it("refuses a Mermaid source that does not parse, with the line, through the API", async () => {
+    const { workspace, actor } = await createProject();
+    const token = (await tokensService.create(workspace.id, actor, { name: "agent", kind: "agent" })).token;
+    const put = (source: string) => handleApi(new Request("http://lastro.test/api/v1/projects/billing/diagrams/front", { method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ title: "Front", source }) }));
+    const bad = await put("flowchart TD\n  A[o sem permissão<br/>(Disparar, Aprovar)] --> B");
+    expect(bad.status).toBe(422);
+    expect(((await bad.json()) as { error: string }).error).toContain("the Mermaid source does not parse: Parse error on line 2");
+    expect((await put("flowchart TD\n  A[\"o sem permissão (Disparar, Aprovar)\"] --> B")).status).toBe(200);
   });
 });
