@@ -18,9 +18,10 @@ acceptance:
   - id: AC-1
     text: Given JUnit reports produced by Vitest, Jest, Playwright, pytest and PHPUnit, when parsed, then each test case is identified as 'file::test name' with its status.
     tests:
+      - tests/integration/escaped-refs.test.ts::is read, linked and repaired as the name written in the test file
       - tests/unit/runner.test.ts::reads Vitest, Jest, Playwright, pytest and PHPUnit reports as file::test name
-    locked: sha256:eb4a2e44363105ee4ae9f497b13b711153c481fd69bf12b1226f763a6044002c
-    locked_at: 2026-11-27T04:23:38.153Z
+    locked: sha256:41caee63f077208695c55338a3768b9cd22fe5d48e42e9eaa96b1f996ae062d9
+    locked_at: 2026-11-30T15:30:32.181Z
   - id: AC-2
     text: Given a SARIF 2.1.0 report with errors, when the stage is evaluated, then it fails and lists file, line and rule for each error.
     tests:

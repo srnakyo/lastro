@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { plainTestRef } from "@lastro/shared";
 
 export interface TestCaseResult {
   ref: string;
@@ -74,7 +75,7 @@ export function parseJunit(xml: string, options: JunitOptions = {}): TestCaseRes
   return all.flatMap((suite) =>
     list(suite.testcase).map((c) => {
       const file = relative(caseFile(c, suite), options);
-      const name = String(c["@_name"] ?? "");
+      const name = plainTestRef(String(c["@_name"] ?? ""));
       return { ref: `${file}::${name}`, file, name, durationMs: Math.round(Number(c["@_time"] ?? 0) * 1000), ...caseStatus(c) };
     }),
   );

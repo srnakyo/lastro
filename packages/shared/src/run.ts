@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { plainTestRef } from "./test-levels";
 
 const testResultSchema = z.object({
-  ref: z.string(),
+  // A report from a CLI that did not undo a reporter's second escape still meets the links.
+  ref: z.string().transform(plainTestRef),
   file: z.string(),
-  name: z.string(),
+  name: z.string().transform(plainTestRef),
   status: z.enum(["passed", "failed", "skipped", "error"]),
   durationMs: z.number().int().nonnegative(),
   message: z.string().nullable(),

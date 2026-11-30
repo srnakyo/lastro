@@ -17,6 +17,21 @@ export function globToRegExp(glob: string): RegExp {
 }
 
 /** The file of a test reference ("tests/cart.test.ts::keeps items" → "tests/cart.test.ts"). */
+/**
+ * A test name as written in its file. Some JUnit reporters escape a name twice (Vitest writes `'none'` as
+ * `&amp;apos;none&amp;apos;`), so after reading the XML the name still holds `&apos;`; the second escape is undone
+ * here, so the name a run reports and the name an agent links are the same.
+ */
+export function plainTestRef(ref: string): string {
+  if (!ref.includes("&")) return ref;
+  return ref
+    .replace(/&apos;|&#0*39;|&#x0*27;/gi, "'")
+    .replace(/&quot;|&#0*34;|&#x0*22;/gi, '"')
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&");
+}
+
 export const testFile = (ref: string) => (ref.split("::")[0] ?? ref).replace(/\\/g, "/").replace(/^\.\//, "");
 
 /**

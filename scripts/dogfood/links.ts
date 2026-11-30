@@ -33,7 +33,7 @@ export const LINKS: Record<string, Record<string, string[]>> = {
     "AC-2": [u("runner", "fails a condition whose setup fails, keeps its output, and still runs the other condition (REQ-8X1MF)")],
   },
   "REQ-9Z4NG": {
-    "AC-1": [u("runner", "reads Vitest, Jest, Playwright, pytest and PHPUnit reports as file::test name")],
+    "AC-1": [u("runner", "reads Vitest, Jest, Playwright, pytest and PHPUnit reports as file::test name"), i("escaped-refs", "is read, linked and repaired as the name written in the test file")],
     "AC-2": [u("runner", "fails a stage with SARIF errors and keeps file, line and rule of each"), u("runner", "fails a stage on 2 SARIF errors and still counts its 5 warnings (REQ-9Z4NG)")],
   },
   "REQ-A2C7H": {
