@@ -59,10 +59,10 @@ describe("the projects page's address", () => {
     expect(toAddress({ ...search, size: 12 }, "table")).toMatchObject({ size: 12 });
   });
 
-  it("drops what it does not know instead of failing the page, and takes cards until the person picks the table", () => {
+  it("drops what it does not know instead of failing the page, and takes the table until the person picks the cards", () => {
     expect(projectsSearchSchema.parse({ filter: "broken", sort: "name", page: 0, size: 500, q: "x" })).toEqual({ sort: "name", q: "x" });
-    expect(viewOf("table")).toBe("table");
-    expect(viewOf(null)).toBe("cards");
-    expect(viewOf("grid")).toBe("cards");
+    expect(viewOf("cards")).toBe("cards");
+    expect(viewOf(null)).toBe("table");
+    expect(viewOf("grid")).toBe("table");
   });
 });

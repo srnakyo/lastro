@@ -29,3 +29,13 @@ export async function signIn(page: Page, lang: "en" | "pt-BR" = "en") {
   await page.click("button[type=submit]");
   await expect(page).toHaveURL(/\/$/);
 }
+
+/** The visible things that act on a click (buttons, tabs, radios, selects, links) but show the arrow instead of the hand. */
+export async function arrowsOnClickables(page: Page): Promise<string[]> {
+  return page.locator("a[href], button:not(:disabled), select:not(:disabled), [role=tab], [role=radio], [role=button], [role=option], [role=menuitem]").evaluateAll((elements) =>
+    elements
+      // Runs in the page: the tests' own types know no DOM, so the window is read from the element.
+      .filter((el) => el.getClientRects().length > 0 && el.ownerDocument.defaultView?.getComputedStyle(el).cursor !== "pointer")
+      .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent ?? el.getAttribute("aria-label") ?? "").trim().slice(0, 40)}"`),
+  );
+}

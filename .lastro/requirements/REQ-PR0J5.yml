@@ -6,7 +6,7 @@ package: PKG-M7V0P
 sources:
   - ref: SRC-P4RD7
     anchor: "@03-dashboard.md#a-página-de-projetos/p1"
-    quote: A página de projetos mostra todos os projetos do workspace em cartões ou em tabela, e lembra a escolha
+    quote: A página de projetos mostra todos os projetos do workspace em tabela, o padrão, ou em cartões, e lembra a escolha
   - ref: SRC-P4RD7
     anchor: "@03-dashboard.md#a-página-de-projetos/p1"
     quote: Ela busca por nome, chave ou descrição, filtra pelo gate com a contagem de cada um, ordena por nome, última execução, mais pendentes ou menos cobertos, e vem uma página por vez
@@ -14,7 +14,7 @@ sources:
     anchor: "@03-dashboard.md#a-página-de-projetos/p2"
     quote: Cada projeto traz os mesmos números da sua própria visão geral
 statement: |
-  The projects page lists every project of the active workspace (archived ones left out) with the same numbers as its overview, read for the whole workspace in four queries. It searches by name, key or description with case and accents ignored, counts each gate (all, failing, passing, not verified) over what the search found, filters by one, sorts by name, latest run (never verified last), most pending or least covered (projects with nothing to cover last), and cuts the page asked, kept within the pages. It shows the projects as cards or as a table; the choice is kept in a cookie, and the search, filter, order, page and page size live in the address.
+  The projects page lists every project of the active workspace (archived ones left out) with the same numbers as its overview, read for the whole workspace in four queries. It searches by name, key or description with case and accents ignored, counts each gate (all, failing, passing, not verified) over what the search found, filters by one, sorts by name, latest run (never verified last), most pending or least covered (projects with nothing to cover last), and cuts the page asked, kept within the pages. It shows the projects as a table by default or as cards; the choice is kept in a cookie, and the search, filter, order, page and page size live in the address.
 where: /
 examples:
   - given: a workspace with a failing project, a passing one named "Logística" and one never verified
@@ -41,14 +41,15 @@ acceptance:
       - tests/unit/projects-page.test.ts::sorts by name ignoring case and accents, by the latest run with the unverified last, by the most pending and by the least covered
     approved_at: 2026-12-05T01:23:42.028Z
   - id: AC-3
-    text: Search, filter, page and switch to the table → The address carries the search, the table shows the projects, and the next visit opens on the table
-    does: Search, filter, page and switch to the table
-    shows: The address carries the search, the table shows the projects, and the next visit opens on the table
+    text: Search, filter, page and switch between table and cards → The address carries the search, the projects show as a table by default or as cards, the next visit keeps the choice, and everything clickable shows the hand
+    does: Search, filter, page and switch between table and cards
+    shows: The address carries the search, the projects show as a table by default or as cards, the next visit keeps the choice, and everything clickable shows the hand
     checks: screen
     tests:
+      - tests/e2e/projects.spec.ts::everything that acts on a click shows the hand (REQ-PR0J5 AC-3)
+      - tests/e2e/projects.spec.ts::the projects open as a table, show as cards too, and the next visit keeps the choice (REQ-PR0J5 AC-3)
       - tests/e2e/projects.spec.ts::the projects page searches, filters by gate and pages, keeping it all in the address (REQ-PR0J5 AC-3)
-      - tests/e2e/projects.spec.ts::the projects show as a table too, and the next visit opens on it (REQ-PR0J5 AC-3)
-      - tests/unit/projects-page.test.ts::drops what it does not know instead of failing the page, and takes cards until the person picks the table
+      - tests/unit/projects-page.test.ts::drops what it does not know instead of failing the page, and takes the table until the person picks the cards
       - tests/unit/projects-page.test.ts::keeps only what differs from the defaults of the view, so a plain visit stays the bare page
     approved_at: 2026-12-05T01:23:42.028Z
 decisions: []
@@ -62,6 +63,7 @@ touches:
   - apps/web/src/components/projects/projects-table.tsx
   - apps/web/src/components/projects/projects-toolbar.tsx
   - apps/web/src/routes/_app.index.tsx
+  - apps/web/src/styles.css
   - packages/core/src/overview/projects-page.ts
   - packages/core/src/overview/workspace.ts
   - packages/shared/src/spec/projects-page.ts

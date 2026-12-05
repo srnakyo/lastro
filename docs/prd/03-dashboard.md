@@ -42,7 +42,7 @@ The global search finds anything by ID, by a passage of the quote or by the test
 
 | Page | What it shows |
 |---|---|
-| **Home** | Every project in the workspace, as cards or a table: coverage, tests run, passed, failed, gate and last run (detailed below) |
+| **Home** | Every project in the workspace, as a table or as cards: coverage, tests run, passed, failed, gate and last run (detailed below) |
 | **Deliveries** | The project's home: its deliveries, the ones in progress first (detailed below) |
 | **Project overview** | At `/overview`: KPI cards (requirements covered by tests, tests run, passed, failed and pending), the result distribution bar, the latest runs, quality per module, the funnel by state, what holds items back, and the open decisions and questions. "Pending" here is only what hasn't been verified |
 | **Requirements** | The filterable list, grouped by package in the requester's numbering. In the detail: the quote side by side with the source passage, the fields, the criteria, each criterion's tests by condition and its check for another environment (`elsewhere`), the evidence by commit, the traceability and QA flow diagrams, each criterion as its script (do, must show, where), the revisions with their reasons, the decisions, the questions, the state history and the actions (approve, unlock a delivered requirement, drop, answer) in dialogs |
@@ -59,7 +59,7 @@ The global search finds anything by ID, by a passage of the quote or by the test
 
 ### The projects page
 
-The projects page shows every project of the workspace as cards or as a table, and remembers the choice. It searches by name, key or description, filters by the gate with the count of each, sorts by name, latest run, most pending or least covered, and comes a page at a time.
+The projects page shows every project of the workspace as a table, the default, or as cards, and remembers the choice. It searches by name, key or description, filters by the gate with the count of each, sorts by name, latest run, most pending or least covered, and comes a page at a time.
 
 Each project carries the same numbers as its own overview. They are read for the whole workspace in a few queries, so the page opens as fast with a hundred projects as with one.
 

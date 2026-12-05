@@ -20,9 +20,9 @@ export const projectsSearchSchema = z.object({
 });
 export type ProjectsAddress = z.infer<typeof projectsSearchSchema>;
 
-/** Cards or table, as the person last chose; cards until they do. */
+/** Table or cards, as the person last chose; the table until they pick the cards. */
 export function viewOf(saved: string | null | undefined): ProjectView {
-  return PROJECT_VIEWS.find((v) => v === saved) ?? "cards";
+  return PROJECT_VIEWS.find((v) => v === saved) ?? "table";
 }
 
 const defaultSize = (view: ProjectView) => PROJECT_PAGE_SIZES[view][0] ?? 12;

@@ -43,5 +43,6 @@ export const TOUCHES: Record<string, string[]> = {
     "apps/web/src/components/projects/gate-badge.tsx",
     "apps/web/src/components/common/pager.tsx",
     "apps/web/src/components/common/search-box.tsx",
+    "apps/web/src/styles.css",
   ],
 };
