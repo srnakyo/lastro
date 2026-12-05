@@ -14,6 +14,10 @@ tests:
     integration:
       - tests/integration/**
       - "**/*.integration.*"
+  by_check:
+    screen: e2e
+    rule: unit
+    data: integration
   red_first: true
   red_first_since: 2026-11-27T04:32:52.000Z
   examples_in_tests: true
@@ -30,14 +34,15 @@ approval:
     - dev
 commands:
   e2e:
-    run: bunx playwright test --reporter=junit
+    run: bunx playwright test --reporter=junit {files}
+    level: e2e
     env:
       PLAYWRIGHT_JUNIT_OUTPUT_NAME: .lastro/.out/e2e.xml
     report:
       junit: .lastro/.out/e2e.xml
       junit_prefix: tests/e2e/
   lint:
-    run: bunx eslint . --max-warnings 0 -f @microsoft/eslint-formatter-sarif -o .lastro/.out/eslint.sarif
+    run: bunx eslint . --max-warnings 0 -f ./tooling/eslint/sarif.js -o .lastro/.out/eslint.sarif
     report:
       sarif: .lastro/.out/eslint.sarif
   unit:
@@ -116,6 +121,9 @@ types:
     flow:
       - typecheck
       - unit
+      - run: e2e
+        conditions:
+          - light-theme
     tests:
       levels:
         - integration
@@ -129,6 +137,9 @@ gate:
   block_agent_stop: true
   stale_on_change: true
   max_stop_blocks: 3
+  merge_branches:
+    - main
+    - master
   ci: required
 server:
   url_env: LASTRO_SERVER_URL

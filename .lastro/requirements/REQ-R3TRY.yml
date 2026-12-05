@@ -22,14 +22,12 @@ acceptance:
     tests:
       - tests/integration/cli-runs.test.ts::shows the failing test with its message, verifies the failed requirement again alone, and passes
       - tests/unit/verify-report.test.ts::lists each failing test once, with the first line of its message, and caps the list
-    locked: sha256:2ffc8a95c02f4993b8144e7a77f8cad4aec88d994968b2a68f45505f53e72c91
-    locked_at: 2026-11-30T12:06:39.369Z
+    approved_at: 2026-11-30T12:06:39.369Z
   - id: AC-2
     text: Given stored runs, when `lastro runs` and `lastro run latest` run, then they list the runs with their failed counts and show each failing test once with its message.
     tests:
       - tests/integration/cli-runs.test.ts::lists the runs and shows a run's failing tests with their message
-    locked: sha256:10017f0402a04d7408bfd3cbc6cfed0a2070d8935c7b2e2fbfa169e6e06e4942
-    locked_at: 2026-11-30T12:12:16.108Z
+    approved_at: 2026-11-30T12:12:16.108Z
 decisions: []
 questions: []
 depends_on: []

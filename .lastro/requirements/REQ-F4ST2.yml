@@ -1,0 +1,50 @@
+id: REQ-F4ST2
+title: "Fast while building: checks on the touched files, and a red gate warns until the review"
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#rápido-enquanto-constrói"
+    quote: Enquanto constrói, o typecheck e o lint rodam só nos arquivos que o agente tocou; a rodada completa é a da revisão
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#rápido-enquanto-constrói"
+    quote: Um gate vermelho avisa enquanto constrói e segura só a revisão, o merge e um push na branch principal
+statement: |
+  While building, a command that says which files it checks (match) receives the requirement's touched files in {touched}, and a command marked when: review waits for the review; lastro verify --review runs every command whole, the slow tests and the coverage, once. A red gate is said in one line at the end of the agent's response and does not hold it, unless gate.block_agent_stop is on or the requirement's delivery is in review or merge; the pre-push hook holds only a push to a branch in gate.merge_branches.
+where: lastro verify, lastro verify --review, the stop hook, the pre-push hook
+examples:
+  - given: a requirement that touched src/a.ts and src/b.ts, verified while building
+    expect: "the lint runs on src/a.ts and src/b.ts only; a when: review command is reported as waiting for the review"
+acceptance:
+  - id: AC-1
+    text: Run a verify while building, after touching two files → Typecheck and lint check only those files, a review-only command waits, and --review runs every command whole
+    does: Run a verify while building, after touching two files
+    shows: Typecheck and lint check only those files, a review-only command waits, and --review runs every command whole
+    checks: rule
+    tests:
+      - tests/unit/build-verify.test.ts::does not run a command on touched files when none of them is kept
+      - tests/unit/build-verify.test.ts::keeps only the touched files under the command's folder, relative to it
+      - tests/unit/build-verify.test.ts::lints only the requirement's touched files that still exist, as its globs keep them
+      - tests/unit/build-verify.test.ts::runs each command's review form and the review-only ones in a review run, and says it is one
+    approved_at: 2026-12-04T23:38:06.755Z
+  - id: AC-2
+    text: End the agent's response, and push, with the gate red while building → The stop says in one line what is red and lets the agent go on; only a push to a merge branch, or a delivery in review or merge, is held
+    does: End the agent's response, and push, with the gate red while building
+    shows: The stop says in one line what is red and lets the agent go on; only a push to a merge branch, or a delivery in review or merge, is held
+    checks: rule
+    tests:
+      - tests/integration/deliveries.test.ts::holds the agent's stop only for requirements whose delivery is in review or merge
+      - tests/unit/offline-cli.test.ts::blocks a push only to a merge branch
+      - tests/unit/offline-cli.test.ts::tells the dev in one line what is red in the requirement being built
+      - tests/unit/starter-config.test.ts::says a red gate while building and holds it at the merge (REQ-F4ST2)
+    approved_at: 2026-12-04T23:38:06.755Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/cli/src/commands/pre-push.ts
+  - packages/cli/src/hooks/stop.ts
+  - packages/runner/src/selection.ts
+  - packages/runner/src/verify.ts
+  - packages/shared/src/config.ts

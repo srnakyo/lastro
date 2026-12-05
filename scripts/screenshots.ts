@@ -24,7 +24,9 @@ const diagrams = async (page: Page) => {
 };
 
 const SHOTS: Shot[] = [
-  { name: "overview", path: P },
+  { name: "deliveries", path: P },
+  { name: "delivery", path: `${P}/deliveries/DLV-CHK01` },
+  { name: "overview", path: `${P}/overview` },
   { name: "requirement", path: `${P}/requirements/REQ-STK01`, full: true, before: diagrams },
   { name: "tests", path: `${P}/tests` },
   { name: "run", path: `${P}/runs`, before: async (page) => {
@@ -37,7 +39,7 @@ const SHOTS: Shot[] = [
   { name: "docs", path: `${P}/docs/test-plan`, before: diagrams },
 ];
 
-const LIGHT = new Set(["overview", "requirement", "diagrams"]);
+const LIGHT = new Set(["deliveries", "overview", "requirement", "diagrams"]);
 
 async function signIn(page: Page, theme: "dark" | "light") {
   await page.context().addCookies([{ name: "lastro_lang", value: "en", url: BASE }, { name: "lastro_theme", value: theme, url: BASE }]);

@@ -9,8 +9,8 @@ export const shopRequirements = (src: string): RequirementInput[] => [
     statement: "Items stay in the cart for 7 days, also after sign-out, and come back on the next sign-in.", where: "Cart drawer and cart page",
     citations: cite(src, "cart", "The cart keeps the items for 7 days, even after the customer signs out."),
     criteria: [
-      { code: "AC-1", text: "Items added 6 days ago are still in the cart after sign-out and sign-in.", tests: ["tests/cart.test.ts::keeps items for 7 days"] },
-      { code: "AC-2", text: "Items added 8 days ago are gone.", tests: ["tests/cart.test.ts::drops items after 7 days"] },
+      { code: "AC-1", text: "Items added 6 days ago are still in the cart after sign-out and sign-in.", does: "Add an item, sign out and sign in 6 days later", shows: "The item is still in the cart", checks: "data", tests: ["tests/cart.test.ts::keeps items for 7 days"] },
+      { code: "AC-2", text: "Items added 8 days ago are gone.", does: "Open the cart 8 days after adding an item", shows: "The item is gone", checks: "data", tests: ["tests/cart.test.ts::drops items after 7 days"] },
     ],
   },
   {
@@ -19,8 +19,8 @@ export const shopRequirements = (src: string): RequirementInput[] => [
     examples: [{ given: "R$ 301 to Curitiba", expect: "shipping R$ 0" }, { given: "R$ 301 to Recife", expect: "regular shipping" }],
     citations: cite(src, "shipping", "Free shipping above R$ 300 for the South and Southeast regions."),
     criteria: [
-      { code: "AC-1", text: "R$ 301 to a South ZIP code has free shipping.", tests: ["tests/shipping.test.ts::free above 300 in the south"] },
-      { code: "AC-2", text: "R$ 301 to a Northeast ZIP code pays shipping.", tests: ["tests/shipping.test.ts::charges outside south and southeast"] },
+      { code: "AC-1", text: "R$ 301 to a South ZIP code has free shipping.", does: "Quote an order of R$ 301 to Curitiba", shows: "Shipping R$ 0", checks: "rule", tests: ["tests/shipping.test.ts::free above 300 in the south"] },
+      { code: "AC-2", text: "R$ 301 to a Northeast ZIP code pays shipping.", does: "Quote an order of R$ 301 to Recife", shows: "The regular shipping price", checks: "rule", tests: ["tests/shipping.test.ts::charges outside south and southeast"] },
     ],
   },
   {
@@ -28,8 +28,8 @@ export const shopRequirements = (src: string): RequirementInput[] => [
     statement: "The payment step offers PIX and card and shows the order total before the confirm button.", where: "Checkout, payment step",
     citations: cite(src, "checkout", "The checkout accepts PIX and card, and shows the total before confirming."),
     criteria: [
-      { code: "AC-1", text: "PIX and card are both offered.", tests: ["tests/e2e/checkout.spec.ts::offers pix and card"] },
-      { code: "AC-2", text: "The total is visible before confirming, on the phone too.", tests: ["tests/e2e/checkout.spec.ts::shows the total before confirming"] },
+      { code: "AC-1", text: "PIX and card are both offered.", does: "Open the payment step", shows: "PIX and card to choose from", checks: "screen", tests: ["tests/e2e/checkout.spec.ts::offers pix and card"] },
+      { code: "AC-2", text: "The total is visible before confirming, on the phone too.", does: "Open the payment step on the phone", shows: "The order total above the confirm button", checks: "screen", tests: ["tests/e2e/checkout.spec.ts::shows the total before confirming"] },
     ],
   },
   {
@@ -38,8 +38,8 @@ export const shopRequirements = (src: string): RequirementInput[] => [
     examples: [{ given: "R$ 50 order, R$ 60 coupon, R$ 20 shipping", expect: "total R$ 20" }],
     citations: cite(src, "coupon", "Only one coupon per order. A coupon never brings the total below the shipping cost."),
     criteria: [
-      { code: "AC-1", text: "A second coupon is refused.", tests: ["tests/coupon.test.ts::refuses a second coupon"] },
-      { code: "AC-2", text: "The total never goes below the shipping cost.", tests: ["tests/coupon.test.ts::floors the total at shipping"] },
+      { code: "AC-1", text: "A second coupon is refused.", does: "Apply a second coupon to an order", shows: "\"One coupon per order\" and the first coupon kept", checks: "rule", tests: ["tests/coupon.test.ts::refuses a second coupon"] },
+      { code: "AC-2", text: "The total never goes below the shipping cost.", does: "Apply a R$ 60 coupon to a R$ 50 order with R$ 20 shipping", shows: "Total R$ 20", checks: "rule", tests: ["tests/coupon.test.ts::floors the total at shipping"] },
     ],
   },
   {

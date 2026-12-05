@@ -1,4 +1,4 @@
-import { criterionHash, levelsCovered, type ProjectConfig, type Snapshot, type Stage } from "@lastro/shared";
+import { criterionHash, criterionText, missingTests, type ProjectConfig, type Snapshot, type Stage } from "@lastro/shared";
 import { readSnapshot } from "@lastro/snapshot";
 import { mergeResults, verify, type RunReport } from "@lastro/runner";
 import type { GateState } from "./verify-run";
@@ -12,14 +12,15 @@ function manualStages(config: ProjectConfig, type: string): string[] {
   return flow.flatMap((s) => (typeof s === "object" && s.manual ? [s.check ?? s.run ?? "stage"] : []));
 }
 
-/** The levels its type asks for that none of its tests is at. */
+/** The test levels its criteria ask (by where they show) that their tests do not cover: held only when strict. */
 function missingLevels(config: ProjectConfig, r: Snapshot["requirements"][number]): string[] {
-  const covered = levelsCovered(r.criteria.flatMap((c) => c.tests), config.tests.levels);
-  return (config.types[r.type]?.tests.levels ?? []).filter((level) => !covered.has(level));
+  if (!config.tests.strict) return [];
+  const target = { code: r.code, type: r.type, criteria: r.criteria.map((c) => ({ code: c.code, tests: c.tests, checks: c.checks ?? null })) };
+  return missingTests(target, config).filter((m) => m.criterion === null || m.hasTests).map((m) => `no ${m.level} test linked to ${r.code}${m.criterion ? ` ${m.criterion}` : ""}`);
 }
 
 async function judge(config: ProjectConfig, r: Snapshot["requirements"][number], report: RunReport): Promise<GateState> {
-  const agentCanFix: string[] = missingLevels(config, r).map((level) => `no ${level} test linked to ${r.code}`);
+  const agentCanFix: string[] = missingLevels(config, r);
   const stages = report.stages.filter((s) => s.requirement === r.code);
   for (const s of stages) {
     if (s.status === "passed") continue;
@@ -30,7 +31,7 @@ async function judge(config: ProjectConfig, r: Snapshot["requirements"][number],
   // A test can run under several conditions: it passes if it passed under one and was skipped under the others.
   const results = new Map(mergeResults(stages.flatMap((s) => s.results)).map((t) => [t.ref, t.status] as const));
   for (const c of r.criteria) {
-    if (c.locked && (await criterionHash(c.text, c.tests)) !== c.locked) agentCanFix.push(`locked criterion changed: ${c.code}`);
+    if (c.locked && (await criterionHash(criterionText(c) ?? "", c.tests)) !== c.locked) agentCanFix.push(`locked criterion changed: ${c.code}`);
     if (c.tests.length === 0) agentCanFix.push(`${c.code} has no test`);
     for (const t of c.tests) if (results.get(t) !== "passed") agentCanFix.push(`${c.code} ${t} ${results.get(t) ?? "not run"}`);
   }

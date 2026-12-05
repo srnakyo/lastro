@@ -1,7 +1,7 @@
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Snapshot } from "@lastro/shared";
-import { stringify } from "yaml";
+import { projectConfigSchema, type Snapshot } from "@lastro/shared";
+import { parse, stringify } from "yaml";
 import { writeExtracted } from "./extracted";
 
 const yaml = (value: unknown) => stringify(value, { lineWidth: 0, sortMapEntries: false });
@@ -19,7 +19,7 @@ function requirementFile(r: Snapshot["requirements"][number]) {
     sources: r.citations.map((c) => clean({ ref: c.source, anchor: c.anchor, label: c.label, quote: c.quote })),
     statement: r.statement, where: r.where, who: r.who, data_source: r.dataSource, period: r.period, reach: r.reach,
     when_missing: r.whenMissing, visual_ref: r.visualRefs.length ? r.visualRefs : undefined, examples: r.examples,
-    acceptance: r.criteria.map((c) => clean({ id: c.code, text: c.text, tests: c.tests, locked: c.locked, locked_at: c.lockedAt, elsewhere: c.elsewhere })),
+    acceptance: r.criteria.map((c) => clean({ id: c.code, text: c.text, does: c.does, shows: c.shows, checks: c.checks, tests: c.tests, approved_at: c.approvedAt, locked: c.locked, locked_at: c.lockedAt, elsewhere: c.elsewhere })),
     decisions: r.decisions,
     questions: r.questions,
     depends_on: r.dependsOn,
@@ -27,11 +27,39 @@ function requirementFile(r: Snapshot["requirements"][number]) {
   }));
 }
 
-/** Writes a snapshot as the .lastro/ export: deterministic, one file per entity, ready for a pull request. */
-export function writeSnapshot(root: string, snapshot: Snapshot) {
+/** Stable JSON of a configuration, its keys sorted, so two equal ones compare equal. */
+const stableConfig = (value: unknown) => JSON.stringify(value, (_k, v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))) : v));
+
+/** Whether the lastro.yml on disk says something else than the server's: a change made here, not imported yet. */
+export function localConfigDiffers(root: string, config: Snapshot["config"]): boolean {
+  const file = join(root, ".lastro", "lastro.yml");
+  if (!existsSync(file)) return false;
+  let raw: unknown;
+  try {
+    raw = parse(readFileSync(file, "utf8"));
+  } catch {
+    return true;
+  }
+  const local = projectConfigSchema.safeParse(raw);
+  // A file that does not parse is someone's work in progress too: it is not overwritten.
+  if (!local.success) return true;
+  return stableConfig(local.data) !== stableConfig(projectConfigSchema.parse(config));
+}
+
+export interface WriteOptions {
+  /** Write the server's lastro.yml even over a local one that differs. */
+  overwriteConfig?: boolean;
+}
+
+/**
+ * Writes a snapshot as the .lastro/ export: deterministic, one file per entity, ready for a pull request. A
+ * lastro.yml changed here and not imported yet is kept (unless asked): the export says so and leaves it.
+ */
+export function writeSnapshot(root: string, snapshot: Snapshot, options: WriteOptions = {}): { configKept: boolean } {
   const dir = join(root, ".lastro");
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "lastro.yml"), yaml(snapshot.config));
+  const configKept = !options.overwriteConfig && localConfigDiffers(root, snapshot.config);
+  if (!configKept) writeFileSync(join(dir, "lastro.yml"), yaml(snapshot.config));
   writeFileSync(join(dir, "glossary.yml"), yaml({
     terms: snapshot.glossary.terms,
     invariants: snapshot.glossary.invariants.map((i) => clean({ id: i.code, text: i.text, tests: i.testRefs.length ? i.testRefs : undefined })),
@@ -63,4 +91,5 @@ export function writeSnapshot(root: string, snapshot: Snapshot) {
     ...(q.askedAt ? { asked_at: q.askedAt.toISOString() } : {}),
     answer: q.answer ?? null, answer_source: q.answerSource ?? null, ...(q.decision ? { decision: q.decision } : {}),
   })])));
+  return { configKept };
 }

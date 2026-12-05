@@ -1,4 +1,6 @@
 import { requireCredentials, type Credentials } from "../config/credentials";
+import { Autostart } from "./autostart";
+import { isLocal, serverDown } from "./offline";
 
 export class ApiError extends Error {
   constructor(
@@ -11,16 +13,45 @@ export class ApiError extends Error {
   }
 }
 
-/** Calls the Lastro server's /api/v1 with the stored token. */
+/** The server did not answer: it is down or unreachable. Work that can wait (a run) is kept and sent later. */
+export class OfflineError extends ApiError {
+  constructor(url: string, readonly starting = false) {
+    super(0, "OFFLINE", starting ? `the Lastro server at ${url} was down; it is starting (lastro autostart)` : `the Lastro server at ${url} does not answer (down or unreachable)${isLocal(url) ? "; `lastro autostart` tells the CLI how to start it" : ""}`, null);
+  }
+}
+
+/** What the client does with a local server it finds down: start it and wait, only start it (a hook), or nothing. */
+export type RevivalMode = "wait" | "kick" | "off";
+
+/** Calls the Lastro server's /api/v1 with the stored token. A local server found down is started again, once. */
 export class LastroClient {
-  constructor(private readonly credentials: Credentials = requireCredentials()) {}
+  private readonly autostart: Autostart;
+
+  constructor(
+    private readonly credentials: Credentials = requireCredentials(),
+    private readonly revival: RevivalMode = "wait",
+  ) {
+    this.autostart = new Autostart(this.baseUrl);
+  }
 
   get baseUrl() {
     return this.credentials.url.replace(/\/$/, "");
   }
 
+  /** fetch, starting the local server again when it is down (lastro autostart), and saying so when it stays down. */
+  private async send(url: string, init: RequestInit): Promise<Response> {
+    try {
+      return await fetch(url, init);
+    } catch (error) {
+      if (!serverDown(error)) throw error;
+      if (this.revival === "wait" && (await this.autostart.revive())) return fetch(url, init);
+      if (this.revival === "kick" && this.autostart.kick()) throw new OfflineError(this.baseUrl, true);
+      throw new OfflineError(this.baseUrl);
+    }
+  }
+
   async request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const res = await fetch(`${this.baseUrl}/api/v1${path}`, {
+    const res = await this.send(`${this.baseUrl}/api/v1${path}`, {
       method,
       headers: { authorization: `Bearer ${this.credentials.token}`, ...(body !== undefined ? { "content-type": "application/json" } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -35,7 +66,7 @@ export class LastroClient {
   }
 
   async upload<T>(path: string, form: FormData): Promise<T> {
-    const res = await fetch(`${this.baseUrl}/api/v1${path}`, { method: "POST", headers: { authorization: `Bearer ${this.credentials.token}` }, body: form });
+    const res = await this.send(`${this.baseUrl}/api/v1${path}`, { method: "POST", headers: { authorization: `Bearer ${this.credentials.token}` }, body: form });
     const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string; details?: unknown };
     if (!res.ok) throw new ApiError(res.status, data.code ?? "HTTP", data.error ?? res.statusText, data.details);
     return data as T;
@@ -43,7 +74,7 @@ export class LastroClient {
 
   /** Raw bytes of a file the server generated (documents). */
   async download(path: string): Promise<Uint8Array> {
-    const res = await fetch(`${this.baseUrl}/api/v1${path}`, { headers: { authorization: `Bearer ${this.credentials.token}` } });
+    const res = await this.send(`${this.baseUrl}/api/v1${path}`, { headers: { authorization: `Bearer ${this.credentials.token}` } });
     if (!res.ok) {
       const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
       throw new ApiError(res.status, data.code ?? "HTTP", data.error ?? res.statusText, null);
@@ -59,9 +90,13 @@ export class LastroClient {
     return this.request<T>("POST", path, body);
   }
 
+  patch<T>(path: string, body: unknown) {
+    return this.request<T>("PATCH", path, body);
+  }
+
   /** Raw call to the MCP endpoint, for the stdio bridge. */
   async mcp(project: string, message: unknown, session: string | null): Promise<{ status: number; body: string; session: string | null }> {
-    const res = await fetch(`${this.baseUrl}/api/mcp?project=${encodeURIComponent(project)}`, {
+    const res = await this.send(`${this.baseUrl}/api/mcp?project=${encodeURIComponent(project)}`, {
       method: "POST",
       headers: { authorization: `Bearer ${this.credentials.token}`, "content-type": "application/json", ...(session ? { "mcp-session-id": session } : {}) },
       body: JSON.stringify(message),

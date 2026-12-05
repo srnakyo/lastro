@@ -11,7 +11,8 @@ interface AgentContext {
   rules: string[];
   tests?: TestRules;
   needTests?: { code: string; title: string; type: string; missing: string[] }[];
-  active: { code: string; title: string; status: string; type: string; statement: string; where: string | null; criteria: { code: string; text: string; tests: string[]; locked: boolean; elsewhere?: string | null }[]; blockers: { kind: string; detail: string; blocks: string }[] }[];
+  active: { code: string; title: string; status: string; type: string; statement: string; where: string | null; criteria: { code: string; text: string; does?: string | null; shows?: string | null; checks?: string | null; tests: string[]; locked: boolean; elsewhere?: string | null }[]; blockers: { kind: string; detail: string; blocks: string }[] }[];
+  deliveries?: { code: string; title: string; stage: string; loop: number; wave: number | null; building: string[]; ready: boolean; missing: string[] }[];
   pending: { code: string; title: string; status: string }[];
   glossary: { term: string; means: string; note: string | null }[];
   invariants: { code: string; text: string }[];
@@ -27,12 +28,15 @@ const MAX = 12_000;
 export const TOOLBOX = [
   "## Working with Lastro (read first)",
   "- The work is the application the dev asked for. Lastro follows the work and proves it; it does not replace it. When the dev asks for features, build the features: do not spend the session on coverage, proofs or re-verifying other requirements.",
-  "- Per requirement: write the code and one test per criterion, at the cheapest level that proves it, named after it (`TestX_REQXXXXX_AC1` or `… (REQ-XXXXX AC-1)`: it links itself). While coding, run its tests directly (`go test -run`, `vitest <file>`, `bun test <file>`): seconds, not a verify. The first verify links the tests, approves and starts it. Each agent, subagents too, says which requirement it is on (`lastro req work REQ-…` or lastro_start) before changing code: its edits count for that one only.",
+  "- Work goes in deliveries (`lastro dlv`): scope → requirements → plan in waves → build → local test → review → merge → production, loop after loop. Keep the delivery where the work is (`lastro dlv next DLV-…` when a stage is done; `lastro dlv show DLV-…` says what is missing): the dev follows it on the panel.",
+  "- Changing a requirement is part of the work: `lastro req update REQ-… <patch> --reason \"…\"` (or lastro_update_requirement with reason). After approval it is a revision with its reason; nothing to unlock or approve again. Only what was merged is locked.",
+  "- Each criterion is a script: does (what the person or the system does), shows (what must show), checks (where: screen → a browser test, rule → a unit test, data → an integration test). That says the test to write.",
+  "- Per requirement: write the code and one test per criterion, at the level its checks says, named after it (`TestX_REQXXXXX_AC1` or `… (REQ-XXXXX AC-1)`: it links itself). While coding, run its tests directly (`go test -run`, `vitest <file>`, `bun test <file>`): seconds, not a verify. The first verify links the tests, approves and starts it. Each agent, subagents too, says which requirement it is on (`lastro req work REQ-…` or lastro_start) before changing code: its edits count for that one only.",
   "- What holds a requirement: every criterion has a test that passes. Coverage of the touched files, red first and the requester's numbers are suggestions unless lastro.yml sets tests.strict; read them, act on them when cheap, never let them stop the feature.",
   "- When a piece of work is done, prove it with one `lastro verify` and no code (lastro_verify without codes): it takes every requirement whose code or tests changed since it last ran, the verified ones a shared file pulls in included, and runs only their tests, once. Never one verify per requirement, nor verifies in parallel. \"not run\" or \"stale evidence\" is code that changed: the next verify of what changed covers it.",
-  "- Nothing waits for the dev: approve, unlock, answer and confirm yourself when the work needs it, and record what you decided (lastro decide). Ask the dev (lastro_ask) only what is out of scope or ambiguous.",
+  "- Nothing waits for the dev: approve, answer and confirm yourself when the work needs it, and record what you decided (lastro decide). Ask the dev (lastro_ask) only what is out of scope or ambiguous.",
   "- Tests run in dev. A check that only holds elsewhere (production load, staging data): test it in dev at a scale dev holds and note the full check with `lastro req elsewhere REQ-X AC-n \"<the check>\"`.",
-  "- Say what you work on with `lastro req work <REQ>` (it lists the tests still missing); only that requirement's gate holds your stop. A test that passed is sealed on its own lines: add tests, do not rewrite those lines.",
+  "- Say what you work on with `lastro req work <REQ>` (it lists the tests still missing: which, where, named how). A red gate does not stop you while you build: it holds the delivery's review and merge, and a push to main. The tests of a delivered requirement are sealed on their own lines: add tests, do not rewrite those lines.",
   "- Draw the system as it grows: architecture, main flows, data model, with `lastro diagram put`.",
 ].join("\n");
 
@@ -54,6 +58,13 @@ function testRulesText(rules: TestRules): string {
   ].filter(Boolean).join("\n");
 }
 
+/** One delivery: where it is, what is being built, what its stage still misses. */
+function deliveryLine(d: NonNullable<AgentContext["deliveries"]>[number]): string {
+  const building = d.stage === "build" && d.wave ? `; wave ${d.wave}: ${d.building.join(", ")}` : "";
+  const state = d.ready ? `${d.stage} is done: lastro dlv next ${d.code}` : `missing: ${d.missing.join("; ")}`;
+  return `- ${d.code} (${d.stage}, loop ${d.loop}): ${d.title}${building}. ${state}`;
+}
+
 /** The project context as Markdown for the agent: what to work on and the rules it must keep. */
 export function contextText(ctx: AgentContext): string {
   const parts = [
@@ -61,6 +72,7 @@ export function contextText(ctx: AgentContext): string {
     TOOLBOX,
     ctx.rules.map((r) => `- ${r}`).join("\n"),
     ctx.tests ? testRulesText(ctx.tests) : "",
+    ctx.deliveries?.length ? `## Deliveries in progress\n${ctx.deliveries.map(deliveryLine).join("\n")}` : "",
     ctx.needTests?.length ? `## Waiting for your tests\n${ctx.needTests.map((r) => `- ${r.code} (${r.type}): ${r.title}: ${r.missing.join(", ")}`).join("\n")}` : "",
     "## Active requirements",
     ctx.active.length === 0
@@ -71,7 +83,7 @@ export function contextText(ctx: AgentContext): string {
               `### ${r.code} (${r.status}, ${r.type}): ${r.title}`,
               r.statement,
               r.where ? `Where: ${r.where}` : "",
-              ...r.criteria.map((c) => `- ${c.code}${c.locked ? " [locked]" : ""}: ${c.text}${c.tests.length ? ` (tests: ${c.tests.join(", ")})` : " (no test yet)"}${c.elsewhere ? ` [outside dev, the dev's: ${c.elsewhere}]` : ""}`),
+              ...r.criteria.map((c) => `- ${c.code}${c.locked ? " [delivered, locked]" : ""}${c.checks ? ` (${c.checks})` : ""}: ${c.does && c.shows ? `do: ${c.does} → shows: ${c.shows}` : c.text}${c.tests.length ? ` (tests: ${c.tests.join(", ")})` : " (no test yet)"}${c.elsewhere ? ` [outside dev, the dev's: ${c.elsewhere}]` : ""}`),
               ...r.blockers.map((b) => `- holds: ${b.kind}${b.detail ? ` ${b.detail}` : ""}`),
             ].filter(Boolean).join("\n"),
           )

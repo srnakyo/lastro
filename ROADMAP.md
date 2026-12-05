@@ -38,7 +38,8 @@ bun workspaces and Turborepo: `apps/`, `packages/`, `tooling/`.
 | Access | `Workspace`, `Membership`, better-auth tables, `ApiToken` |
 | Project | `Project` (key, name, repository, language, configuration) |
 | Sources | `Source`, `SourceVersion`, `Passage` |
-| Spec | `Package`, `Requirement`, `Citation`, `Criterion`, `CriterionTest`, `Decision`, `Question`, `Incident` |
+| Spec | `Package`, `Requirement`, `RequirementRevision`, `Citation`, `Criterion`, `CriterionTest`, `Decision`, `Question`, `Incident` |
+| Deliveries | `Delivery`, `DeliveryAnswer`, `DeliveryItem`, `DeliveryCheck`, `DeliveryEvent` |
 | Quality | `GlossaryTerm`, `Invariant`, `DesignContract` |
 | Execution | `Test`, `Run`, `RunStage`, `TestResult`, `Finding`, `Artifact` |
 | History | `StateEvent`, `AgentSession`, `AgentEvent`, `AuditEvent`, `DocBuild` |
@@ -48,8 +49,9 @@ bun workspaces and Turborepo: `apps/`, `packages/`, `tooling/`.
 | Screen | Content |
 |---|---|
 | Home | One card per project: coverage, tests run, passed, failed, gate, last run |
-| Project overview | KPI cards, result distribution, latest runs, quality per module, state funnel, what holds items back, decisions and questions |
-| Requirements | Filterable list. Detail with the quote next to its source, fields, criteria, tests per condition, evidence per commit, traceability and QA flow diagrams, human actions in dialogs |
+| Deliveries (the project's home) | The deliveries in progress first, each with its loop, its line of stages, NOW and MISSING; a delivery's page with the stages once and per loop, NOW and MISSING with the moves, the waves, the test script to mark, the review and what happened, live |
+| Project overview (`/overview`) | KPI cards, result distribution, latest runs, quality per module, state funnel, what holds items back, decisions and questions |
+| Requirements | Filterable list. Detail with the quote next to its source, fields, criteria as scripts, revisions, tests per condition, evidence per commit, traceability and QA flow diagrams, human actions in dialogs |
 | Tests | Catalog with history, flaky and orphan tests, criteria without tests |
 | Runs | List and detail: stages per condition, output, screenshots, comparison with the previous run |
 | Bugs | Incidents with triage, cause and billing |
@@ -79,6 +81,8 @@ bun workspaces and Turborepo: `apps/`, `packages/`, `tooling/`.
 | 11 | Automatic by default and test quality: Lastro approves and locks what is ready (review mode keeps a person's approval); test levels per type (unit, integration, Playwright), red before green, the requester's numbers in the tests, coverage of the touched files from LCOV; Settings, requirement page and `lastro init` template | done: Lastro's own project runs these rules (see below) |
 | 12 | Connecting a terminal: `lastro login` authorized in the browser (same code on both sides) gives the machine an agent token for every project of the workspace; the CLI keeps one login per server plus tokens made for one project, and picks the token of the folder's project; Workspace settings (tokens for every project, members) one click from the projects page; the guide explains it | done: CLI 0.2.0 |
 | 13 | The AI sets a project up: "let's use Lastro" runs `/lastro:start`, `lastro init` creates the project with the strict start, the agent sets up and tightens the QA configuration (loosening a rule stays a person's), the dashboard creates projects with the same start, and an unlinked folder gets a hint at session start | done: CLI 0.3.0 |
+| 14 | Work as it happens: changing a requirement is a revision with its reason, never an unlock, and only the merge of its delivery locks it; red first counts from approval and is advice by default; while building, typecheck and lint check the touched files and a red gate warns (it holds the review, the merge and a push to a merge branch); `lastro verify --review` runs everything once; tests named after their criterion link and run by name; the export keeps a local lastro.yml; the CLI keeps working with the server down (last plan, runs kept and sent later, local server started again); criteria written as a script (does, shows, checks) say the test to write | done: CLI 0.17.0 |
+| 15 | Deliveries and the trail: a delivery follows the work through scope, criteria, plan in waves, build, local test, review, merge and production, loop by loop, with each stage's conditions; the agent moves it (`lastro dlv`, `lastro_delivery_*`) and its session context lists them; the project opens on its deliveries and each has its page, live | done: six requirements of Lastro's own (REQ-R3V1S, REQ-F4ST2, REQ-W0RK4, REQ-S8CR1, REQ-D3PV1, REQ-B0ARD) linked to their tests |
 
 ## What the dogfood found
 
@@ -89,8 +93,9 @@ Auditing Lastro's own 26 requirements against the code found that none was built
 - **Levels:** formats need a unit test, storage and behaviour an integration test (through the services, on a real Postgres), screens a Playwright test in light theme, dark theme and phone width. The diagrams and the run comparison got the Playwright tests they lacked, and the quote check an integration test.
 - **The requester's numbers:** every number in the examples of the 26 requirements is in their tests. Writing them found three cases no test used (item 14, 5 warnings, 15 specified), now tested.
 - **Coverage:** every function and at least 90% of the lines of the files each behaviour, format and storage requirement touches (`scripts/dogfood/touches.ts`) run in the unit and integration suite. The CLI commands are left out of the coverage only: the CLI tests run the real CLI in a child process, which the coverage tool does not follow.
-- **Red before green:** on from this phase. Tests locked before it are not asked to have failed first; the export keeps each lock's date so an import does not reset it.
+- **Red before green:** on from this phase. Criteria approved before it are not asked to have failed first; the export keeps each approval's date so an import does not reset it. From phase 14 it counts from approval, not from a lock.
 - **What it found:** Bun's LCOV has no function names, so the function rule read every file as fully covered (now it reads the totals and names the lines not run); two criteria were linked to tests that had been renamed, so they never ran (the dogfood now refuses a link to a test name its file does not have); and re-sending the same tests in another order reset the lock (a criterion's tests now compare as a set, as its lock hash does).
+- **What phase 14's gate found:** a criterion that shows on a screen in a behaviour requirement had its browser test linked but never run, because the browser tests ran only in the screen types' flow (the test commands now name their files and level, so a type's flow can carry them at no cost to a requirement without such tests, and new projects put them in the global flow); a test in a `describe` reaches JUnit with the describe's title in its name, so a link without it never met its result; Bun's fetch reports a refused connection as an `Error` with code `ConnectionRefused`, which the CLI did not take as a server down; and the home ranked every test result of every project on each visit (each test now keeps its latest result: 1.2 s to 0.2 s on a project with 500 thousand results).
 
 ## Verification in every phase
 

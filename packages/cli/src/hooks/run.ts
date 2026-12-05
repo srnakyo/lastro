@@ -1,14 +1,15 @@
 import { commitInfo } from "@lastro/runner";
-import { LastroClient } from "../api/client";
+import { LastroClient, OfflineError } from "../api/client";
 import { readCredentials } from "../config/credentials";
 import { findRoot, linkedProject, tryRoot } from "../config/project";
+import { Outbox } from "../commands/outbox";
 import { runGate } from "../commands/verify-run";
 import { changedByCommand, dirtyFingerprints } from "./changed-files";
 import { contextText, type AgentContext } from "./context-text";
 import { declaredRequirement } from "./declared";
 import { guardToolCall, touchedFile, type LockedFile, type ToolCall } from "./guard";
 import { HookState } from "./state";
-import { gateKey, gatesForStop, stopDecision } from "./stop";
+import { gateKey, gatesForStop, stopDecision, stopWarning } from "./stop";
 
 interface HookInput extends Partial<ToolCall> {
   session_id?: string;
@@ -35,7 +36,9 @@ function setup(input: HookInput): Ctx | null {
   if (!credentials) return null;
   try {
     const root = findRoot(input.cwd ?? process.cwd());
-    return { client: new LastroClient(credentials), root, project: linkedProject(root), session: input.session_id ?? "unknown" };
+    // Only the session start may start a local server found down (without waiting for it): the other hooks are on every tool call.
+    const revival = input.hook_event_name === "SessionStart" ? "kick" : "off";
+    return { client: new LastroClient(credentials, revival), root, project: linkedProject(root), session: input.session_id ?? "unknown" };
   } catch {
     return null;
   }
@@ -54,7 +57,17 @@ const event = (c: Ctx, kind: string, payload: Record<string, unknown> = {}) =>
   c.client.post(`/projects/${c.project}/agent-events`, { agent: "claude-code", session: c.session, kind, payload }).catch(() => undefined);
 
 async function sessionStart(c: Ctx, input: HookInput) {
-  const ctx = await c.client.get<AgentContext>(`/projects/${c.project}/context`);
+  let ctx: AgentContext;
+  try {
+    ctx = await c.client.get<AgentContext>(`/projects/${c.project}/context`);
+  } catch (error) {
+    if (!(error instanceof OfflineError)) throw error;
+    const runs = new Outbox(c.root).pending().length;
+    const text = `Lastro: ${error.message}. lastro verify still runs on this machine (with the last plan) and keeps the run until the server answers${runs ? ` (${runs} kept already)` : ""}.`;
+    return void print({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } });
+  }
+  // Runs kept while the server was down are sent now.
+  await new Outbox(c.root).flush(c.client).catch(() => undefined);
   await event(c, "session.start", { source: input.source ?? "startup" });
   print({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: contextText(ctx) } });
 }
@@ -92,16 +105,30 @@ function shellChanges(c: Ctx, state: HookState, input: HookInput, call: ToolCall
   return before && command ? changedByCommand(c.root, before, command, call.cwd) : [];
 }
 
+interface StopPlan {
+  config: { gate?: { block_agent_stop?: boolean; max_stop_blocks?: number } };
+  /** Requirements whose delivery is in review or merge: there a red gate holds the agent's stop. */
+  mergeHolds?: string[];
+}
+
 async function stop(c: Ctx) {
   const state = new HookState(c.root);
-  const plan = await c.client.get<{ config: { gate?: { block_agent_stop?: boolean; max_stop_blocks?: number } } }>(`/projects/${c.project}/verify-plan`);
-  if (plan.config.gate?.block_agent_stop === false) return;
+  const plan = await c.client.get<StopPlan>(`/projects/${c.project}/verify-plan`);
   // The agent is waiting for a verify it started: the gate it would read is about to change.
   if (state.verifyRunning()) return void (await event(c, "session.stop", { note: "lastro verify running" }));
-  const gate = { requirements: gatesForStop((await runGate(c.client, c.root, c.project)).requirements, state.current()) };
+  const current = state.current();
+  const gate = { requirements: gatesForStop((await runGate(c.client, c.root, c.project)).requirements, current) };
   const key = gateKey(gate.requirements);
   // Told already: the same gate is not repeated every turn. Blocked once with this list, the agent saw it.
   if (state.settled(c.session) === key) return;
+  // While building, a red gate is said, not held: it holds the delivery's review and merge.
+  const holds = plan.config.gate?.block_agent_stop === true || (current !== null && (plan.mergeHolds ?? []).includes(current));
+  if (!holds) {
+    state.setSettled(c.session, key);
+    const warning = stopWarning(gate.requirements);
+    if (warning) print({ systemMessage: warning });
+    return void (await event(c, "session.stop", { note: warning ? "gate red, said while building" : null }));
+  }
   if (state.lastBlocked(c.session) === key) {
     state.setSettled(c.session, key);
     state.setBlocks(c.session, 0);

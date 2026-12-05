@@ -25,6 +25,9 @@ function files(dir: string, base = dir): Record<string, string> {
   return out;
 }
 
+/** Importing this whole repository (every requirement, every passage of the PRD) takes more than the default 5 s. */
+const REPOSITORY_IMPORT = 30_000;
+
 describe("lastro export", () => {
   it("writes byte-identical files when nothing changed, and this repository's .lastro/ survives import and export unchanged", async () => {
     const { project, actor } = await createProject();
@@ -35,7 +38,7 @@ describe("lastro export", () => {
     writeSnapshot(second, await exportSnapshot(project.id));
     expect(files(join(second, ".lastro"))).toEqual(files(join(first, ".lastro")));
     expect(files(join(first, ".lastro"))).toEqual(files(join(root, ".lastro")));
-  });
+  }, REPOSITORY_IMPORT);
 
   it("round-trips this repository: import, export, write, read back gives the same spec", async () => {
     const original = await readSnapshot(root);
@@ -49,7 +52,7 @@ describe("lastro export", () => {
     const shape = (s: typeof original) => s.requirements.map((r) => ({ code: r.code, title: r.title, statement: r.statement, citations: r.citations, criteria: r.criteria })).sort((a, b) => a.code.localeCompare(b.code));
     expect(shape(back)).toEqual(shape(original));
     expect(back.decisions.map((d) => d.code).sort()).toEqual(original.decisions.map((d) => d.code).sort());
-  });
+  }, REPOSITORY_IMPORT);
 
   it("writes sources that are not in the repository as extracted text with anchors, and reads them back", async () => {
     const { project, actor } = await createProject();

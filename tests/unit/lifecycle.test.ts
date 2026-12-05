@@ -72,9 +72,9 @@ describe("computeBlockers", () => {
 });
 
 describe("computeHallmark", () => {
-  it("is fully backed only with locked tests and evidence", () => {
-    expect(computeHallmark([], [{ tests: 1, locked: true }])).toEqual({ origin: "ok", spec: "ok", acceptance: "ok", evidence: "ok" });
-    const draft = computeHallmark([{ kind: "no_evidence", detail: "", blocks: "verified" }], [{ tests: 1, locked: false }]);
+  it("is fully backed with a test on every criterion and evidence; a lock is not asked (REQ-R3V1S)", () => {
+    expect(computeHallmark([], [{ tests: 1 }])).toEqual({ origin: "ok", spec: "ok", acceptance: "ok", evidence: "ok" });
+    const draft = computeHallmark([{ kind: "no_evidence", detail: "", blocks: "verified" }], [{ tests: 1 }, { tests: 0 }]);
     expect(draft).toEqual({ origin: "ok", spec: "ok", acceptance: "partial", evidence: "missing" });
   });
 });

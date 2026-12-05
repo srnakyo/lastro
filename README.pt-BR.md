@@ -11,7 +11,7 @@
 
 *lastro: aquilo que dá valor e garantia a alguma coisa.*
 
-![Visão geral do projeto: onde ele está, o que fazer agora e quem faz, depois cobertura, testes, execuções e atividade](docs/screenshots/overview.png)
+![O projeto abre nas entregas: cada uma onde está agora, sua linha de etapas e o que ainda falta](docs/screenshots/deliveries.png)
 
 Com agentes de IA, escrever código deixou de ser o gargalo. O gargalo agora é o caminho entre o que foi pedido e o que foi entregue:
 
@@ -24,7 +24,7 @@ Com agentes de IA, escrever código deixou de ser o gargalo. O gargalo agora é 
 O Lastro é uma camada open source entre quem pede, o agente que escreve o código e quem aceita a entrega. Um requisito só está pronto quando tem três coisas:
 
 1. **Origem.** A citação literal do pedido, com a âncora: seção, parágrafo, página, mensagem, minuto do vídeo. O Lastro confere a citação contra a fonte.
-2. **Aceite.** Critérios com os exemplos e os números de quem pediu, travados quando o requisito é aprovado, para o agente não mexer neles nem nos testes deles sem deixar rastro: mudar um pede um destrave, que a auditoria registra.
+2. **Aceite.** Critérios com os exemplos e os números de quem pediu, cada um escrito como roteiro (o que fazer, o que deve aparecer e onde: numa tela, numa regra ou nos dados), que diz o teste a escrever. Mudar um requisito aprovado é uma revisão guardada com o motivo; depois do merge da entrega, critérios e testes ficam travados, para o agente não mexer neles sem deixar rastro: mudar um pede um destrave, que a auditoria registra.
 3. **Evidência.** Uma execução feita pelo próprio Lastro, em todas as condições que o tipo do requisito exige, presa aos arquivos que ele toca. Quando esses arquivos mudam, a evidência vence.
 
 ## Como funciona
@@ -35,7 +35,7 @@ flowchart LR
   B --> C["Requisitos atômicos<br/>citação · campos obrigatórios · critérios"]
   C --> D{"Perguntas e decisões"}
   D --> T["Testes primeiro<br/>unidade · integração · Playwright"]
-  T --> E["aprovado e travado automaticamente<br/>(no primeiro verify)"]
+  T --> E["aprovado automaticamente<br/>(no primeiro verify)"]
   E --> F["Agente implementa<br/>(Claude Code, Codex, ...)"]
   F --> G["lastro verify<br/>fluxo de QA por tipo e condição"]
   G --> H{"Gate"}
@@ -46,7 +46,8 @@ flowchart LR
 
 - **O Postgres é a verdade, e o git recebe a exportação.** Um servidor auto-hospedado guarda todos os projetos. `lastro export` grava um retrato determinístico em `.lastro/`, revisado no mesmo PR que o código.
 - **Sem LLM dentro.** Quem pensa é o agente que você já usa. O Lastro guarda, cobra e confere. Sem chave de API, sem custo de token, sem mandar dado de cliente para lugar nenhum.
-- **Nada espera uma pessoa.** O Lastro aprova, trava e inicia um requisito sozinho no primeiro verify, quando a especificação está completa e todo critério tem seus testes, nos níveis que o tipo exige; vale a versão mais recente de cada fonte. O agente destrava, responde, confirma decisões, assina etapas manuais e registra aceites sozinho, com o motivo dele, e a auditoria guarda quem fez o quê para você revisar no painel. Ele só pergunta a você o que fugiu do escopo ou é ambíguo. Só a segurança da conta (tokens, membros, autorizar um login) fica com uma pessoa logada.
+- **Trabalho em entregas.** Cada trabalho pedido é uma entrega que passa por escopo, critérios, plano em ondas, construção, teste local, revisão, merge e produção, volta por volta: o projeto abre nelas, cada uma mostrando onde está agora e o que ainda falta, e o agente avança enquanto o painel acompanha ao vivo. Enquanto constrói, um gate vermelho avisa e as conferências rodam nos arquivos tocados; a revisão roda tudo uma vez, e o merge trava o que foi entregue.
+- **Nada espera uma pessoa.** O Lastro aprova e inicia um requisito sozinho no primeiro verify, quando a especificação está completa e todo critério tem seus testes; vale a versão mais recente de cada fonte. O agente destrava, responde, confirma decisões, assina etapas manuais e registra aceites sozinho, com o motivo dele, e a auditoria guarda quem fez o quê para você revisar no painel. Ele só pergunta a você o que fugiu do escopo ou é ambíguo. Só a segurança da conta (tokens, membros, autorizar um login) fica com uma pessoa logada.
 - **Testes que provam alguma coisa.** Cada tipo de requisito diz quais testes precisa (unidade, integração, ponta a ponta com Playwright, em cada condição) e quanto do código que ele toca os testes precisam executar (cobertura de funções e linhas, lida do LCOV). O teste precisa falhar numa execução do Lastro antes de passar, e os números de quem pediu precisam estar nele. O requisito só fica verificado quando tudo isso vale. Os testes rodam no ambiente de dev: o que só homologação ou produção conferem vai no critério, em uma linha para você (`lastro req elsewhere`), e o `lastro req work` sugere os testes que ainda faltam a um requisito, um por linha.
 - **Agnóstico.** Claude Code primeiro, com CLI e servidor MCP para qualquer agente, em qualquer stack cujos testes gerem JUnit e cujos linters gerem SARIF.
 
@@ -54,8 +55,10 @@ flowchart LR
 
 | | |
 |---|---|
+| ![Uma entrega: as etapas feitas uma vez e a cada volta, AGORA e FALTA, as ondas e o que aconteceu](docs/screenshots/delivery.png) | ![Visão geral do projeto: onde ele está, o que fazer agora e quem faz, depois cobertura, testes, execuções e atividade](docs/screenshots/overview.png) |
+| **Entregas:** a linha de etapas, feitas uma vez e de novo a cada volta, o que está fazendo AGORA e o que FALTA, as ondas, o roteiro de teste para conferir passo a passo e o que aconteceu, acompanhado ao vivo | **Visão geral:** onde o projeto está, o que fazer agora e quem faz, cobertura, testes, execuções e atividade |
 | ![Um requisito: a citação ao lado da fonte, critérios, fluxo de QA e gate](docs/screenshots/requirement.png) | ![Catálogo de testes com histórico, instáveis e órfãos](docs/screenshots/tests.png) |
-| **Requisitos:** a citação ao lado do trecho da fonte, campos, critérios travados, testes por nível, o fluxo de QA ao vivo e o que ainda trava | **Testes:** todo teste visto numa execução, histórico, instáveis, órfãos e critérios sem teste |
+| **Requisitos:** a citação ao lado do trecho da fonte, campos, critérios como roteiro, revisões, testes por nível, o fluxo de QA ao vivo e o que ainda trava | **Testes:** todo teste visto numa execução, histórico, instáveis, órfãos e critérios sem teste |
 | ![Uma execução com as etapas por condição e o teste que falhou](docs/screenshots/run.png) | ![Diagramas: fluxo de QA, rastreabilidade, mapa de módulos e ciclo de vida](docs/screenshots/diagrams.png) |
 | **Execuções:** etapas por condição, resultados dos testes, apontamentos SARIF, saída e comparação com a execução anterior | **Diagramas:** fluxos de QA por tipo, rastreabilidade da fonte ao teste, mapa de módulos e ciclo de vida, gerados dos dados |
 | ![Editor visual dos fluxos de QA](docs/screenshots/flow-editor.png) | ![Sessões de agente com ações recusadas e paradas seguradas](docs/screenshots/agents.png) |

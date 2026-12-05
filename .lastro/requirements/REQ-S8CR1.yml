@@ -1,0 +1,54 @@
+id: REQ-S8CR1
+title: Criteria written as a script say the test to write
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#critérios-como-roteiro"
+    quote: "Cada critério é escrito como um roteiro: o que a pessoa ou o sistema faz, o que deve aparecer e onde aparece: numa tela, numa regra ou nos dados"
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#critérios-como-roteiro"
+    quote: "O lugar diz o teste: uma tela se prova com um teste no navegador, uma regra com um teste unitário, dados com um teste de integração"
+statement: |
+  A criterion has does (what the person or the system does), shows (what must show) and checks (screen, rule or data). checks gives the level of its test through tests.by_check (screen: e2e, rule: unit, data: integration), so no type asks levels; lastro req work says, per criterion without a test there, which test, in which folder, with which name, what to do and what to expect. A criterion without text is written from its script; one with neither is refused. The dashboard shows each criterion as Do and Must show.
+where: lastro req work, lastro req update, the requirement page
+examples:
+  - given: AC-1 with does 'Open the invoice', shows 'the 8% line', checks screen
+    expect: "lastro req work: 'AC-1 (screen): a browser test in tests/e2e/** named \"the 8% line (REQ-XXXXX AC-1)\"'"
+acceptance:
+  - id: AC-1
+    text: "Write a criterion with does, shows and checks: screen, then run lastro req work → It asks a browser test in tests/e2e, named after the criterion, with what to do and what to expect"
+    does: "Write a criterion with does, shows and checks: screen, then run lastro req work"
+    shows: It asks a browser test in tests/e2e, named after the criterion, with what to do and what to expect
+    checks: rule
+    tests:
+      - tests/unit/test-suggestions.test.ts::asks the criterion's level even when it has tests at another one, and nothing once it has one there
+      - tests/unit/test-suggestions.test.ts::does not ask the type's levels of a criterion that says where it shows
+      - tests/unit/test-suggestions.test.ts::maps where it shows to the levels lastro.yml gives
+      - tests/unit/test-suggestions.test.ts::says which test, where and with which name, from where the criterion shows
+    approved_at: 2026-12-04T23:38:06.810Z
+  - id: AC-2
+    text: "Create a project → No test level per type: each criterion's test comes from where it shows"
+    does: Create a project
+    shows: "No test level per type: each criterion's test comes from where it shows"
+    checks: rule
+    tests:
+      - tests/unit/starter-config.test.ts::asks each criterion's test by where it shows, no level per type, red first as advice, coverage measured (REQ-S8CR1)
+    approved_at: 2026-12-04T23:38:06.810Z
+  - id: AC-3
+    text: Open the requirement in the dashboard → Each criterion as Do and Must show, with where it shows
+    does: Open the requirement in the dashboard
+    shows: Each criterion as Do and Must show, with where it shows
+    checks: screen
+    tests:
+      - tests/e2e/spec.spec.ts::a requirement shows each criterion as its script, and nothing to unlock before its delivery (REQ-R3V1S, REQ-S8CR1)
+      - tests/integration/revisions.test.ts::writes a criterion from its script when it has no text, and refuses one with neither
+    approved_at: 2026-12-04T23:38:06.810Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/shared/src/spec/requirement.ts
+  - packages/shared/src/starter-config.ts
+  - packages/shared/src/test-suggestions.ts

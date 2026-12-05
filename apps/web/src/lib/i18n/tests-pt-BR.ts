@@ -2,9 +2,9 @@ import type { testsEn } from "./tests-en";
 
 export const testsPtBR: Record<keyof typeof testsEn, string> = {
   "qrules.title": "Regras dos testes",
-  "qrules.lead": "O que os testes precisam provar antes de algo contar como pronto. O Lastro aprova e trava cada requisito sozinho quando todo critério tem seus testes.",
+  "qrules.lead": "O que os testes precisam provar antes de algo contar como pronto. O Lastro aprova cada requisito sozinho quando todo critério tem seus testes; critérios e testes travam no merge da entrega.",
   "qrules.redFirst": "Vermelho antes do verde: o teste precisa falhar numa execução do Lastro antes de passar, ou seja, é escrito antes do código",
-  "qrules.redFirst.since": "Ligado desde {date}: testes travados antes disso não precisam ter falhado primeiro.",
+  "qrules.redFirst.since": "Ligado desde {date}: critérios aprovados antes disso não precisam ter falhado primeiro.",
   "qrules.examples": "Os números de quem pediu nos testes: todo número de um exemplo precisa aparecer num teste do requisito",
   "qrules.strict": "Estrito: estas regras e a cobertura de cada tipo travam o gate",
   "qrules.strict.help": "Desligado, só um teste que passa por critério segura o requisito; vermelho primeiro, os números de quem pediu, a cobertura e os níveis de teste viram sugestões, e o tempo do agente vai para a aplicação.",

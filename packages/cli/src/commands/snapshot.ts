@@ -52,11 +52,13 @@ export function snapshotCommands(program: Command) {
 
   program
     .command("export")
-    .description("write the project as it is on the server into .lastro/")
-    .action(async () => {
+    .description("write the project as it is on the server into .lastro/ (a lastro.yml changed here and not imported is kept)")
+    .option("--config", "write the server's lastro.yml over the one here, even if it differs")
+    .action(async (o: { config?: boolean }) => {
       const root = findRoot();
       const snapshot = snapshotSchema.parse(await new LastroClient().get<Snapshot>(`/projects/${linkedProject(root)}/export`));
-      writeSnapshot(root, snapshot);
+      const { configKept } = writeSnapshot(root, snapshot, { overwriteConfig: !!o.config });
       console.log(`wrote ${snapshot.requirements.length} requirements, ${snapshot.decisions.length} decisions, ${snapshot.questions.length} questions to .lastro/`);
+      if (configKept) console.log("kept .lastro/lastro.yml: it differs from the server's. `lastro import` sends it; `lastro export --config` takes the server's");
     });
 }

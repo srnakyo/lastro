@@ -1,13 +1,11 @@
 import { values } from "@lastro/docs";
 import type { Blocker } from "@lastro/shared";
 import { Link } from "@tanstack/react-router";
-import { Lock } from "lucide-react";
 import { MoverChip } from "@/components/guide/mover-chip";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/format";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { RichText } from "@/lib/rich-text";
 import { levelLabel } from "@/lib/type-label";
 
 export function BlockersList({ blockers }: { blockers: Blocker[] }) {
@@ -36,47 +34,6 @@ export function BlockersList({ blockers }: { blockers: Blocker[] }) {
           ))}
         </ul>
       )}
-    </Card>
-  );
-}
-
-export function CriteriaList({ criteria }: { criteria: { code: string; text: string; lockedHash: string | null; preexistingDecision?: string | null; elsewhere?: string | null; tests: { testRef: string }[] }[] }) {
-  const { t } = useI18n();
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("req.detail.criteria")}</CardTitle>
-      </CardHeader>
-      <ol className="divide-y">
-        {criteria.map((c) => (
-          <li key={c.code} className="grid gap-1.5 px-5 py-3.5 md:grid-cols-[64px_1fr]">
-            <span className="font-mono text-[12px] text-muted-foreground">{c.code}</span>
-            <div>
-              <p className="max-w-[80ch] leading-relaxed">
-                <RichText text={c.text} />
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                {c.lockedHash && (
-                  <Badge tone="primary">
-                    <Lock className="size-3" /> {t("req.detail.locked")}
-                  </Badge>
-                )}
-                {c.preexistingDecision && (
-                  <Badge tone="warning" title={t("req.detail.preexisting.help")}>
-                    {t("req.detail.preexisting", { decision: c.preexistingDecision })}
-                  </Badge>
-                )}
-                {c.tests.length === 0 ? <Badge tone="danger">{t("req.detail.noTest")}</Badge> : c.tests.map((test) => <code key={test.testRef} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11.5px]">{test.testRef}</code>)}
-              </div>
-              {c.elsewhere && (
-                <p className="mt-2 max-w-[80ch] text-[12.5px] text-muted-foreground" title={t("req.detail.elsewhere.help")}>
-                  <span className="font-medium text-foreground">{t("req.detail.elsewhere")}:</span> {c.elsewhere}
-                </p>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
     </Card>
   );
 }

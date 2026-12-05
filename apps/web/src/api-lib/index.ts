@@ -1,6 +1,7 @@
 import { authenticate, errorResponse, json } from "./http";
 import { projectRoutes } from "./handlers/projects";
 import { agentRoutes } from "./handlers/agent";
+import { deliveryRoutes } from "./handlers/deliveries";
 import { diagramRoutes } from "./handlers/diagrams";
 import { docsRoutes } from "./handlers/docs";
 import { workflowRoutes } from "./handlers/workflow";
@@ -18,6 +19,7 @@ docsRoutes(apiRouter);
 diagramRoutes(apiRouter);
 agentRoutes(apiRouter);
 workflowRoutes(apiRouter);
+deliveryRoutes(apiRouter);
 
 /** The only routes without a token: a CLI asking to be authorized, then collecting its token. */
 export const publicRouter = new ApiRouter<PublicContext>();

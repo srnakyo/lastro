@@ -5,6 +5,7 @@ import { seedAgentSessions } from "./agents";
 import { SHOP_BRIEF, SHOP_CONFIG } from "./brief";
 import { shopRequirements } from "./requirements";
 import { SHOP_RUNS, shopReport } from "./runs";
+import { seedShopDeliveries } from "./shop-deliveries";
 
 const AGENT: Actor = { type: "agent", id: "claude-code" };
 
@@ -51,6 +52,7 @@ export async function seedShop(workspaceId: string, actor: Actor) {
   const project = await freshProject(workspaceId, actor);
   await spec(project.id, actor);
   await build(project.id, actor);
+  await seedShopDeliveries(project.id, AGENT);
   await seedAgentSessions(project.id);
   await glossaryService.upsertTerm(project.id, actor, { term: "Southeast", means: "SP, RJ, MG and ES, by the ZIP code of the delivery address" });
   await glossaryService.upsertTerm(project.id, actor, { term: "Subtotal", means: "Items after the coupon, before shipping" });

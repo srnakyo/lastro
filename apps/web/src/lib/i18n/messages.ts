@@ -20,10 +20,12 @@ import { reqlistPtBR } from "./reqlist-pt-BR";
 import { decisionsPtBR } from "./decisions-pt-BR";
 import { auditPtBR } from "./audit-pt-BR";
 import { helpPtBR } from "./help-pt-BR";
+import { deliveryEn } from "./delivery-en";
+import { deliveryPtBR } from "./delivery-pt-BR";
 
-export const en = { ...enBase, ...specEn, ...settingsEn, ...qualityEn, ...docsEn, ...adminEn, ...helpEn, ...auditEn, ...decisionsEn, ...reqlistEn, ...testsEn };
+export const en = { ...enBase, ...specEn, ...settingsEn, ...qualityEn, ...docsEn, ...adminEn, ...helpEn, ...auditEn, ...decisionsEn, ...reqlistEn, ...testsEn, ...deliveryEn };
 export type MessageKey = keyof typeof en;
-export const ptBR: Record<MessageKey, string> = { ...ptBRBase, ...specPtBR, ...settingsPtBR, ...qualityPtBR, ...docsPtBR, ...adminPtBR, ...helpPtBR, ...auditPtBR, ...decisionsPtBR, ...reqlistPtBR, ...testsPtBR };
+export const ptBR: Record<MessageKey, string> = { ...ptBRBase, ...specPtBR, ...settingsPtBR, ...qualityPtBR, ...docsPtBR, ...adminPtBR, ...helpPtBR, ...auditPtBR, ...decisionsPtBR, ...reqlistPtBR, ...testsPtBR, ...deliveryPtBR };
 
 /** Turns a message key into text in the current language, filling its {placeholders}. */
 export type Translate = (key: MessageKey, vars?: Record<string, string | number>) => string;

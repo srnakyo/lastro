@@ -5,11 +5,11 @@ import { loadScope } from "../scope/project-scope";
 import { loadGraph, toBlockerInput } from "../requirements/graph";
 import { findRequirement } from "../requirements/service";
 import { blocksStep, computeBlockers } from "./blockers";
-import { approveAndLock } from "./approve";
+import { approveSpec } from "./approve";
 import { recordTransition } from "./record";
 
 export const lifecycleService = {
-  /** Approves the spec (the agent or a person; a verify does it by itself). Criteria and their tests are locked from here on. */
+  /** Approves the spec (the agent or a person; a verify does it by itself). Nothing locks: they lock on delivery. */
   async approve(projectId: string, actor: Actor, code: string) {
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
@@ -17,7 +17,7 @@ export const lifecycleService = {
       const graph = await loadGraph(tx, target.id);
       const blocking = blocksStep(computeBlockers(toBlockerInput(graph), scope.config), "approved");
       if (blocking.length > 0) throw new LastroError("BLOCKED", `${code} cannot be approved yet`, blocking);
-      await approveAndLock(tx, scope, graph, actor, null);
+      await approveSpec(tx, scope, graph, actor, null);
     });
   },
 
@@ -34,7 +34,7 @@ export const lifecycleService = {
         const blocking = blocksStep(computeBlockers(toBlockerInput(graph), scope.config), "approved");
         const holds = blocking.map((b) => `${b.kind}${b.detail ? ` ${b.detail}` : ""}`).join("; ");
         if (blocking.length) throw new LastroError("BLOCKED", `${code} is ${target.status} and cannot start yet (${holds}): write and link the tests of every criterion; \`lastro verify ${code}\` then approves and starts it`, blocking);
-        await approveAndLock(tx, scope, graph, actor, "approved to start building");
+        await approveSpec(tx, scope, graph, actor, "approved to start building");
         target = { ...target, status: "approved" };
       }
       await recordTransition(tx, scope, target, "building", actor, branch ? `branch ${branch}` : null);

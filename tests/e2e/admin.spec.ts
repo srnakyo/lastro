@@ -1,13 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { open, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 test.skip(({ isMobile }) => isMobile, "admin flows run once, on desktop");
-
-async function open(page: Page, path: string) {
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
-}
 
 test("the QA flow editor adds a stage with a condition and saves it after a confirmation", async ({ page }) => {
   await signIn(page);

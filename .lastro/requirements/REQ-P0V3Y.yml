@@ -18,8 +18,7 @@ acceptance:
     text: Given this repository, when `lastro docs build --format md` runs, then each generated document starts with the commit hash and generation date, requirements.md lists every requirement grouped by package, and the server has a DocBuild record for the build.
     tests:
       - tests/integration/docs.test.ts::starts every document with the commit and the date, and groups requirements by package (REQ-P0V3Y)
-    locked: sha256:46d3e4934a4b4297db6214a17cf52d10d6b27a3a88d89938d299a962c5ee45ea
-    locked_at: 2026-11-27T04:23:24.987Z
+    approved_at: 2026-11-27T04:23:24.987Z
 decisions: []
 questions: []
 depends_on: []

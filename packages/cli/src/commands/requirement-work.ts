@@ -1,5 +1,7 @@
 import { projectConfigSchema, suggestTests } from "@lastro/shared";
+import { readFileSync } from "node:fs";
 import type { Command } from "commander";
+import { parse } from "yaml";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
 import { HookState } from "../hooks/state";
@@ -10,17 +12,22 @@ interface Requirement {
   code: string;
   status: string;
   type: string;
-  criteria: { code: string; tests: { testRef: string }[] }[];
+  criteria: { code: string; does: string | null; shows: string | null; checks: string | null; tests: { testRef: string }[] }[];
 }
 
 /** The tests a requirement still misses, as lines to print after what `req work` says. */
 async function missingTests(client: LastroClient, r: Requirement) {
   const config = projectConfigSchema.parse((await client.get<{ config: unknown }>(`/projects/${project()}`)).config);
-  const lines = suggestTests({ code: r.code, type: r.type, criteria: r.criteria.map((c) => ({ code: c.code, tests: c.tests.map((t) => t.testRef) })) }, config);
-  return lines.length ? `\ntests still missing (the first verify links them by name):\n${lines.map((s) => `  ${s}`).join("\n")}` : "";
+  const lines = suggestTests({ code: r.code, type: r.type, criteria: r.criteria.map((c) => ({ ...c, tests: c.tests.map((t) => t.testRef) })) }, config);
+  return lines.length ? `\ntests still missing, one per criterion (a test named this way is linked by the next verify):\n${lines.map((s) => `  ${s}`).join("\n")}` : "";
 }
 
-/** `lastro req work` and `lastro req elsewhere`: say what you work on, see the tests it misses, note a check for outside dev. */
+/** Reads a requirement patch (JSON or YAML) from a file, or from stdin with "-". */
+function readPatch(file: string): unknown {
+  return parse(readFileSync(file === "-" ? 0 : file, "utf8"));
+}
+
+/** `lastro req work`, `update` and `elsewhere`: say what you work on, see the tests it misses, change it, note a check for outside dev. */
 export function workCommands(req: Command) {
   req
     .command("work")
@@ -34,6 +41,17 @@ export function workCommands(req: Command) {
       const missing = await missingTests(client, r);
       if (r.status === "specified" || r.status === "approved") return console.log(`working on ${code} (${r.status}): write its tests first; \`lastro verify ${code}\` records their red, approves and starts it${missing}`);
       console.log(`working on ${code}: the files you change now count for it${missing}`);
+    });
+  req
+    .command("update")
+    .description("change a requirement's spec from a JSON or YAML patch (criteria as does/shows/checks); after approval it is a revision, with the reason")
+    .argument("<code>")
+    .argument("<file>", "the patch, or - for stdin")
+    .option("--reason <reason>", "why it changes (after approval each change is a revision kept with it)")
+    .action(async (code: string, file: string, o: { reason?: string }) => {
+      const patch = { ...(readPatch(file) as Record<string, unknown>), ...(o.reason ? { reason: o.reason } : {}) };
+      const r = await new LastroClient().patch<{ code: string; status: string; revision: number }>(`/projects/${project()}/requirements/${code}`, patch);
+      console.log(`${r.code} updated (${r.status}${r.revision > 1 ? `, revision ${r.revision}` : ""})`);
     });
   req
     .command("elsewhere")

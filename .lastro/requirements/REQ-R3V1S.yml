@@ -1,0 +1,62 @@
+id: REQ-R3V1S
+title: Changing a requirement is a revision, and only the merge of its delivery locks it
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#mudar-um-requisito-revisões"
+    quote: "Mudar um requisito aprovado é uma revisão: a mudança fica guardada com o motivo e o trabalho continua, sem nova aprovação"
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#travas-na-entrega"
+    quote: Critérios e testes só travam quando a entrega deles tem o merge
+statement: |
+  A change to an approved requirement records revision N+1 with its reason, the fields it changed and what they were; an approved or building requirement stays where it is, a verified one goes back to building, and nobody approves it again. Approving records when each criterion was approved (red first counts from it) and locks nothing; the merge of its delivery locks the criteria with their tests. Unlocking a delivered requirement opens a revision with the reason and sends it back to building.
+where: lastro req update, lastro_update_requirement, lastro unlock, the requirement page
+examples:
+  - given: an approved requirement whose statement changes with the reason 'the e-mail too'
+    expect: "it stays approved, with revision 2: reason 'the e-mail too', changes [statement]"
+acceptance:
+  - id: AC-1
+    text: Change the statement of an approved requirement, with a reason → It stays approved, and revision 2 keeps the reason, the changed fields and what they were
+    does: Change the statement of an approved requirement, with a reason
+    shows: It stays approved, and revision 2 keeps the reason, the changed fields and what they were
+    checks: data
+    tests:
+      - tests/integration/autonomy.test.ts::lets the agent change an approved requirement by itself, as a revision recorded as the agent's
+      - "tests/integration/lifecycle.test.ts::keeps an approved requirement approved when its spec changes: a revision, not a new approval"
+      - tests/integration/revisions.test.ts::keeps an approved or building requirement where it is, as a revision with its reason and what it was
+      - tests/integration/revisions.test.ts::quotes another passage of the source as a revision, the old quote kept in it
+    approved_at: 2026-12-04T23:38:06.724Z
+  - id: AC-2
+    text: Approve a requirement, then merge its delivery → Approving records when each criterion was approved and locks nothing; the merge locks the criteria with their tests
+    does: Approve a requirement, then merge its delivery
+    shows: Approving records when each criterion was approved and locks nothing; the merge locks the criteria with their tests
+    checks: data
+    tests:
+      - tests/integration/deliveries.test.ts::goes from the scope to production, opening a new loop when the local test fails, and the merge delivers and locks
+      - tests/integration/revisions.test.ts::approves without locking, and records when it was approved
+      - tests/integration/revisions.test.ts::is not a revision while the spec is still written, and nothing for an unlock before delivery
+    approved_at: 2026-12-04T23:38:06.724Z
+  - id: AC-3
+    text: Change a verified requirement, and unlock a delivered one with a reason → Both go back to building with a revision; the delivered one loses its locks
+    does: Change a verified requirement, and unlock a delivered one with a reason
+    shows: Both go back to building with a revision; the delivered one loses its locks
+    checks: data
+    tests:
+      - tests/integration/lifecycle.test.ts::lets the agent add one more test to a delivered criterion, sealed into the lock; unlocking opens a revision
+      - tests/integration/revisions.test.ts::opens a revision of a delivered requirement on unlock
+      - tests/integration/revisions.test.ts::sends a verified requirement back to building, and a delivered one unlocked
+    approved_at: 2026-12-04T23:38:06.724Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/core/src/criteria/service.ts
+  - packages/core/src/lifecycle/approve.ts
+  - packages/core/src/lifecycle/lock.ts
+  - packages/core/src/requirements/revise.ts
+  - packages/core/src/requirements/service.ts
+  - packages/core/src/requirements/write.ts
+  - packages/core/src/runs/gate.ts
+  - packages/core/src/snapshot/lock-dates.ts

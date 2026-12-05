@@ -10,15 +10,15 @@ beforeEach(resetDatabase);
 const agent = { type: "agent" as const, id: "token:lst_setup" };
 
 describe("the agent sets a project up by itself, and what loosens a rule is named in the audit", () => {
-  it("creates a project with the strict start, whatever configuration it sends", async () => {
+  it("creates a project with the standard start, whatever configuration it sends", async () => {
     const { workspace } = await createProject();
-    const lax = projectConfigSchema.parse({ project: "freight-app", language: "pt-BR", tests: { red_first: false }, types: {} });
+    const lax = projectConfigSchema.parse({ project: "freight-app", language: "pt-BR", tests: { examples_in_tests: false }, types: {} });
     const project = await projectsService.create(workspace.id, agent, { key: "freight-app", name: "Freight app", config: lax });
     const config = projectConfigSchema.parse(project.config);
     expect(config.language).toBe("pt-BR");
-    expect(config.tests.red_first).toBe(true);
-    expect(config.tests.red_first_since).toBeDefined();
-    expect(config.types.ui?.tests.levels).toEqual(["unit", "e2e"]);
+    expect(config.tests.examples_in_tests).toBe(true);
+    expect(config.tests.by_check).toEqual({ screen: "e2e", rule: "unit", data: "integration" });
+    expect(Object.keys(config.types).sort()).toEqual(["behavior", "calculation", "ui"]);
     const audit = await database().auditEvent.findFirstOrThrow({ where: { projectId: project.id, action: "project.create" } });
     expect(audit.actorType).toBe("agent");
   });

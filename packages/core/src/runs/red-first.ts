@@ -1,7 +1,7 @@
 import type { Tx } from "../db";
 
 /**
- * Tests that Lastro never saw fail since their criterion was locked: they passed, and no run after the lock
+ * Tests that Lastro never saw fail since their criterion was approved: they passed, and no run after the approval
  * shows them failing. A test written before the code fails once; a test that has only ever passed may test
  * nothing. A test that passed against a stub that did nothing (a negative test) and was then made stronger
  * counts once it fails, so it is not stuck for having passed too early.

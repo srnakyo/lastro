@@ -19,7 +19,7 @@ export const reqlistEn = {
   "unblock.ready": "{n} requirement(s) ready: their next verify approves them, or approve them here.",
   "unblock.approveAll": "Approve the {n}",
   "unblock.approve.title": "Approve {n} requirement(s)?",
-  "unblock.approve.body": "Approving locks their criteria and tests: the agent can no longer change them.",
+  "unblock.approve.body": "They can be built. Changing one afterwards is a revision with its reason; criteria and tests lock when their delivery is merged.",
   "unblock.evidence": "{n} requirement(s) being built have no evidence yet: the agent runs lastro verify.",
   "req.search": "Search by code or title",
   "req.group.none": "No package",

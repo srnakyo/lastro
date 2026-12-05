@@ -109,7 +109,7 @@ describe("lastro login", () => {
     const created = await run(["init", "shop"]);
     expect(created.stdout).toContain("created project shop");
     const shop = await database().project.findFirstOrThrow({ where: { key: "shop", workspaceId: workspace.id } });
-    expect(shop.config).toMatchObject({ tests: { red_first: true, examples_in_tests: true } });
+    expect(shop.config).toMatchObject({ tests: { red_first: false, examples_in_tests: true, by_check: { screen: "e2e" } } });
     expect(readFileSync(join(repo, ".lastro", "lastro.yml"), "utf8")).toContain("project: shop");
   });
 

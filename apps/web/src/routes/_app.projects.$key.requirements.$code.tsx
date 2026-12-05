@@ -9,7 +9,9 @@ import { FieldsCard } from "@/components/spec/fields-card";
 import { HallmarkPanel } from "@/components/spec/hallmark";
 import { LifecycleStepper } from "@/components/spec/lifecycle-stepper";
 import { RequirementActions } from "@/components/spec/requirement-actions";
-import { BlockersList, CriteriaList, HistoryList, RelatedList } from "@/components/spec/requirement-sections";
+import { CriteriaList } from "@/components/spec/criteria-list";
+import { BlockersList, HistoryList, RelatedList } from "@/components/spec/requirement-sections";
+import { RevisionsList } from "@/components/spec/revisions-list";
 import { StatusBadge } from "@/components/status-badge";
 import { requirementAction } from "@/fns/requirements";
 import { requirementQuery } from "@/hooks/spec-queries";
@@ -66,6 +68,7 @@ function RequirementDetail() {
       </section>
       <FieldsCard requirement={r} required={r.required} />
       <CriteriaList criteria={r.criteria} />
+      <RevisionsList revisions={r.revisions} />
       <TestLevelsCard projectKey={key} code={r.code} tests={r.criteria.flatMap((c) => c.tests.map((t) => t.testRef))} />
       <QaCard projectKey={key} code={r.code} status={r.status} />
       <TraceCard projectKey={key} code={r.code} />

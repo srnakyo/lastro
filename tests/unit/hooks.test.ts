@@ -114,8 +114,10 @@ describe("session context", () => {
     expect(TOOLBOX).toContain("The work is the application the dev asked for");
     expect(TOOLBOX).toContain("prove it with one `lastro verify` and no code");
     expect(TOOLBOX).toContain("While coding, run its tests directly");
-    expect(TOOLBOX).toContain("one test per criterion, at the cheapest level that proves it");
-    expect(TOOLBOX).toContain("only that requirement's gate holds your stop");
+    expect(TOOLBOX).toContain("one test per criterion, at the level its checks says");
+    expect(TOOLBOX).toContain("A red gate does not stop you while you build");
+    expect(TOOLBOX).toContain("Work goes in deliveries (`lastro dlv`)");
+    expect(TOOLBOX).toContain("After approval it is a revision with its reason; nothing to unlock or approve again");
   });
 
   it("puts the active requirements, locks and invariants in front of the agent", () => {
@@ -126,8 +128,23 @@ describe("session context", () => {
     };
     const text = contextText(ctx);
     expect(text).toContain("### REQ-A (building, calculation): Discount");
-    expect(text).toContain("AC-1 [locked]");
+    expect(text).toContain("AC-1 [delivered, locked]");
     expect(text).toContain("INV-1: Totals never negative");
+  });
+
+  it("shows each criterion as its script and each delivery where it is (REQ-D3PV1)", () => {
+    const ctx: AgentContext = {
+      project: "billing", rules: [], pending: [], glossary: [], invariants: [], design: null, decisions: [], openQuestions: [],
+      active: [{ code: "REQ-A", title: "Discount", status: "building", type: "calculation", statement: "8% above 50 seats", where: null, criteria: [{ code: "AC-1", text: "x", does: "open the invoice", shows: "the 8% line", checks: "screen", tests: [], locked: false }], blockers: [] }],
+      deliveries: [
+        { code: "DLV-AAAAA", title: "Discount", stage: "build", loop: 2, wave: 1, building: ["REQ-A"], ready: false, missing: ["build.verified REQ-A"] },
+        { code: "DLV-BBBBB", title: "Export", stage: "scope", loop: 1, wave: null, building: [], ready: true, missing: [] },
+      ],
+    };
+    const text = contextText(ctx);
+    expect(text).toContain("- AC-1 (screen): do: open the invoice → shows: the 8% line (no test yet)");
+    expect(text).toContain("- DLV-AAAAA (build, loop 2): Discount; wave 1: REQ-A. missing: build.verified REQ-A");
+    expect(text).toContain("- DLV-BBBBB (scope, loop 1): Export. scope is done: lastro dlv next DLV-BBBBB");
   });
 
   it("tells the agent the test rules and which requirements wait for its tests", () => {

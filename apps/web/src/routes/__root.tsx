@@ -9,6 +9,7 @@ import { Toaster } from "sonner";
 import { ErrorState, NotFound } from "@/components/states";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { viewerQuery } from "@/hooks/queries";
+import { useHydrationMark } from "@/hooks/use-hydration-mark";
 import { I18nProvider, toLang } from "@/lib/i18n";
 import appCss from "../styles.css?url";
 
@@ -35,6 +36,7 @@ function RootComponent() {
   const { queryClient, viewer } = useRouteContext({ from: "__root__" });
   const lang = toLang(viewer.preferences.lang);
   const dark = viewer.preferences.theme !== "light";
+  useHydrationMark();
   return (
     <html lang={lang} className={dark ? "dark" : undefined} suppressHydrationWarning>
       <head>

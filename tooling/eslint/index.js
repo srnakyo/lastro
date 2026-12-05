@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 
 /** Shared flat config: TypeScript strict rules plus limits that keep files and functions small. */
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/generated/**", "**/.output/**", "**/node_modules/**"] },
+  { ignores: ["**/dist/**", "**/generated/**", "**/.output/**", "**/node_modules/**", ".lastro/.out/**"] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

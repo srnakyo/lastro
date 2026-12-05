@@ -20,8 +20,9 @@ export function workflowRoutes(router: ApiRouter) {
       await lifecycleService.drop((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", reason.parse(await body(request)).reason);
       return ok;
     })
-    .on("POST", "/projects/:key/requirements/:code/unlock", async ({ token, params }) => {
-      await criteriaService.unlock((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "");
+    .on("POST", "/projects/:key/requirements/:code/unlock", async ({ token, params, request }) => {
+      const { reason } = z.object({ reason: z.string().trim().min(1).max(500).optional() }).parse(await body(request));
+      return criteriaService.unlock((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", reason);
       return ok;
     })
     .on("POST", "/projects/:key/questions/:code/answer", async ({ token, params, request }) =>

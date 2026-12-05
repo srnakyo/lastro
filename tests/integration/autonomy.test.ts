@@ -35,12 +35,12 @@ const run = (code: string, status: "passed" | "failed", stages: string[] = ["uni
 });
 
 describe("Lastro approves by itself", () => {
-  it("approves and locks a complete requirement by itself, even on a draft source", async () => {
+  it("approves a complete requirement by itself, even on a draft source, without locking it", async () => {
     const { project, actor, source } = await auto();
     const req = await requirementsService.create(project.id, actor, withTests(source.code, [UNIT]));
     const view = await requirementsService.get(project.id, req.code);
     expect(view.status).toBe("approved");
-    expect(view.criteria.every((c) => c.lockedHash)).toBe(true);
+    expect(view.criteria.every((c) => c.lockedHash === null && c.approvedAt !== null)).toBe(true);
     const event = await database().stateEvent.findFirst({ where: { requirementId: view.id, toStatus: "approved" } });
     expect([event?.actorType, event?.reason]).toEqual(["system", "approved automatically"]);
   });
@@ -63,16 +63,13 @@ describe("Lastro approves by itself", () => {
     expect((await requirementsService.get(project.id, req.code)).status).toBe("approved");
   });
 
-  it("lets the agent unlock and approve again by itself, recorded as the agent's", async () => {
+  it("lets the agent change an approved requirement by itself, as a revision recorded as the agent's", async () => {
     const { project, actor, source } = await auto();
     const req = await requirementsService.create(project.id, actor, withTests(source.code, [UNIT]));
-    await criteriaService.unlock(project.id, agent, req.code);
-    expect((await requirementsService.get(project.id, req.code)).status).toBe("specified");
-    await lifecycleService.approve(project.id, agent, req.code);
+    await requirementsService.update(project.id, agent, req.code, { statement: "The invoice shows the volume discount line, monthly and annual.", reason: "clearer" });
     const view = await requirementsService.get(project.id, req.code);
     expect(view.status).toBe("approved");
-    const event = await database().stateEvent.findFirst({ where: { requirementId: view.id, toStatus: "approved" }, orderBy: { createdAt: "desc" } });
-    expect(event?.actorType).toBe("agent");
+    expect(view.revisions[0]).toMatchObject({ number: 2, actorType: "agent", reason: "clearer", changes: ["statement"] });
   });
 });
 

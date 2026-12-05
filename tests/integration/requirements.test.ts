@@ -47,17 +47,18 @@ describe("requirements", () => {
     expect(after.history.map((h) => h.toStatus)).toEqual(["captured", "specified", "captured"]);
   });
 
-  it("keeps the approval and the lock when the same tests come back in another order", async () => {
+  it("keeps the approval when the same tests come back in another order: no revision", async () => {
     const { project, actor } = await createProject();
     const source = await createBriefSource(project.id, actor);
     const input = discountRequirement(source.code);
     const tests = ["tests/unit/discount.test.ts::60 seats", "tests/integration/invoice.test.ts::discount line"];
     const req = await requirementsService.create(project.id, actor, { ...input, criteria: [{ code: "AC-1", text: "8% at 60 seats", tests }] });
-    const locked = (await requirementsService.get(project.id, req.code)).criteria[0];
-    expect(locked?.lockedHash).toBeTruthy();
+    const approved = (await requirementsService.get(project.id, req.code)).criteria[0];
+    expect(approved?.approvedAt).toBeTruthy();
     const after = await requirementsService.update(project.id, agent, req.code, { criteria: [{ code: "AC-1", text: "8% at 60 seats", tests: [...tests].reverse() }] });
     expect(after.status).toBe("approved");
-    expect(after.criteria[0]?.lockedAt).toEqual(locked?.lockedAt);
+    expect(after.revision).toBe(1);
+    expect(after.criteria[0]?.approvedAt).toEqual(approved?.approvedAt);
   });
 
   it("lists with filters and keeps the creation order", async () => {

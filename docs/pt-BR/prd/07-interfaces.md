@@ -32,6 +32,7 @@ O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo
 |---|---|
 | `lastro req new\|edit\|show\|list` | Cria, edita, mostra e lista requisitos, com filtros por estado, tipo e pacote |
 | `lastro req work <REQ>` | Diz em qual requisito você trabalha (os arquivos que você muda contam para ele) e sugere os testes, uma linha por critério sem teste: o nível, a pasta e o nome com a marca `REQ-XXXXX AC-n` que liga o teste |
+| `lastro req update <REQ> <arquivo\|-> [--reason "<motivo>"]` | Muda a spec a partir de um patch em YAML ou JSON (critérios como `does`, `shows`, `checks`). Depois da aprovação é uma revisão, guardada com o motivo |
 | `lastro req elsewhere <REQ> <AC> "<conferência>"` | Anota no critério, em uma linha, o que o desenvolvedor confere fora do dev (homologação, produção). Não trava nada |
 | `lastro diagram put <nome> --title "…" --file <arquivo.mmd>` | Desenha ou atualiza um diagrama do sistema em Mermaid (arquitetura, fluxo, modelo de dados); `lastro diagram list` e `lastro diagram rm <nome>` |
 | `lastro pending [PKG]` | Só o que não chegou em `verified`, agrupado por motivo: falta campo, pergunta aberta, aguardando aprovação, em implementação, gate vermelho |
@@ -39,8 +40,8 @@ O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo
 | `lastro answer <Q> "<resposta>" --source <SRC@âncora>` | Registra a resposta que o desenvolvedor ou quem pediu deu e cria a decisão `client_answer` |
 | `lastro decide <REQ> "<decisão>" --reason "<motivo>"` | Registra decisão |
 | `lastro decision confirm\|merge\|overturn <DEC>` | Confirma uma decisão, junta com a que ela repete, ou derruba |
-| `lastro approve <REQ\|PKG>` | Aprova à mão (o Lastro aprova sozinho no primeiro verify). Também trava os critérios |
-| `lastro lock\|unlock <REQ>` | Trava ou destrava critérios e testes, com registro na auditoria |
+| `lastro approve <REQ\|PKG>` | Aprova à mão (o Lastro aprova sozinho no primeiro verify). Não trava nada: os critérios travam no merge da entrega |
+| `lastro unlock <REQ> --reason "<motivo>"` | Destrava um requisito entregue: uma revisão com o motivo, e o requisito volta para construção. Com registro na auditoria |
 | `lastro drop <REQ> --reason "<motivo>"` | Tira o item do escopo |
 
 ### Verificação e entrega
@@ -48,20 +49,38 @@ O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo
 | Comando | O que faz |
 |---|---|
 | `lastro start <REQ>` | Passa para `building` e registra a branch |
-| `lastro verify [REQ\|PKG]` | Roda as etapas automáticas do fluxo, em cada condição exigida, e grava a evidência |
+| `lastro verify [REQ\|PKG\|DLV] [--review]` | Roda as etapas automáticas do fluxo, em cada condição exigida, e grava a evidência. Enquanto constrói, typecheck e lint conferem só os arquivos tocados; `--review` roda tudo uma vez |
 | `lastro check <REQ> <etapa> --pass\|--fail --by <papel> --ref "<referência>"` | Assina uma etapa manual, com onde ela foi aprovada |
-| `lastro gate [--session\|--changed\|--ci] [REQ]` | Avalia o gate. Sai com código 0 só se passar. Em `--ci` roda tudo de novo |
+| `lastro gate [--session\|--changed\|--ci\|--pre-push\|--warn] [REQ]` | Avalia o gate. Sai com código 0 só se passar. Em `--ci` roda tudo de novo; em `--pre-push` segura só um push para uma branch de merge; em `--warn` diz o que está vermelho e sai com 0 |
 | `lastro package new\|close\|show` | Gerencia rodadas de entrega |
 | `lastro report <PKG> [--format md\|html\|pdf] [--audience client\|dev]` | Relatório item a item |
 | `lastro accept <REQ\|PKG> --ref "<referência>"` | Registra o aceite de quem pediu |
 | `lastro incident new "<reclamação>" --source <SRC@âncora>` | Registra incidente e reabre o requisito |
 | `lastro incident triage <INC> --triage bug --cause spec_gap --billing courtesy` | Registra a triagem, a causa e a cobrança |
 
+### Entregas
+
+| Comando | O que faz |
+|---|---|
+| `lastro dlv list [--all]` | As entregas em andamento (`--all`: as fechadas também), cada uma com a etapa, a volta e o que falta |
+| `lastro dlv new "<título>" [--goal "<texto>"] [--req <REQ>...]` | Começa uma entrega para um trabalho pedido |
+| `lastro dlv show <DLV>` | As etapas, AGORA, FALTA e as ondas, como o painel mostra |
+| `lastro dlv script <DLV>` | O roteiro de teste: cada critério como um passo (fazer, deve aparecer), com as conferências |
+| `lastro dlv answer <DLV> <pergunta> "<resposta>"` | Responde uma pergunta de escopo: `problem`, `scope`, `rules`, `trust` ou `size` |
+| `lastro dlv add\|remove <DLV> <REQ>...` | Põe requisitos na entrega ou tira |
+| `lastro dlv plan <DLV> <REQ,REQ> <REQ>...` | Planeja a volta em ondas, cada uma uma lista separada por vírgulas |
+| `lastro dlv next <DLV> [--commit <sha>] [--ref <referência>]` | Avança quando a etapa está pronta; depois de uma falha, abre a próxima volta. No merge, diz onde foi feito |
+| `lastro dlv back <DLV> --reason "<motivo>" [--to <etapa>]` | Volta para uma etapa anterior; a partir da construção, uma volta nova |
+| `lastro dlv check <DLV> <REQ> <AC> --pass\|--fail [--note "<texto>"] [--via <teste>]` | Marca um passo do roteiro no teste local ou em produção; `--all` marca todos os passos como aprovados |
+| `lastro dlv verdict <DLV> --approve\|--changes [--note "<texto>"]` | O parecer da revisão sobre a volta |
+
 ### Servidor, documentação e exportação
 
 | Comando | O que faz |
 |---|---|
-| `lastro export [--out .lastro] [--json]` | Grava o retrato determinístico do projeto em `.lastro/`, para revisão no PR e para o gate offline. Com `--json`, escreve o mesmo conteúdo na saída padrão |
+| `lastro export [--out .lastro] [--json] [--config]` | Grava o retrato determinístico do projeto em `.lastro/`, para revisão no PR e para o gate offline. Um lastro.yml alterado no repositório é mantido (`--config` grava o do servidor). Com `--json`, escreve o mesmo conteúdo na saída padrão |
+| `lastro autostart ["<comando>"] [--cwd <pasta>] [--off]` | Guarda como subir um servidor local: a CLI sobe de novo quando o encontra fora do ar |
+| `lastro sync` | Manda as execuções guardadas enquanto o servidor estava fora |
 | `lastro import [<pasta>]` | Carrega um retrato `.lastro/` no servidor, mostrando antes o que vai mudar |
 | `lastro mcp` | Liga o stdio do agente à rota `/api/mcp` do servidor, com o token |
 | `lastro docs build [--format md\|html\|pdf] [--out docs/lastro]` | Gera a documentação do projeto a partir dos dados |
@@ -82,7 +101,7 @@ Ferramentas para o agente. Nenhuma delas aprova, aceita, destrava ou assina etap
 | `lastro_list` | Requisitos por estado, tipo e pacote |
 | `lastro_get_source` | Trecho de uma fonte por âncora |
 | `lastro_propose_requirements` | Propõe itens a partir de uma fonte. Nascem `captured` e precisam de citação literal |
-| `lastro_update_requirement` | Preenche campos de spec. Não muda estado para `approved` |
+| `lastro_update_requirement` | Preenche campos de spec. Não muda estado para `approved`. Depois da aprovação, com um `reason`: uma revisão |
 | `lastro_record_decision` | Registra suposição ou decisão (`decided_by: agent`, `status: proposed`) |
 | `lastro_ask` | Abre pergunta para o dev ou para quem pediu |
 | `lastro_link_test` | Liga um teste a um critério de aceite |
@@ -93,6 +112,10 @@ Ferramentas para o agente. Nenhuma delas aprova, aceita, destrava ou assina etap
 | `lastro_pause` | Registra pausa com motivo, para o hook de fim não bloquear |
 | `lastro_triage_incident` | Propõe triagem e causa de um incidente; o `lastro incident triage` registra |
 | `lastro_glossary` | Busca de termos e invariantes |
+| `lastro_deliveries`, `lastro_delivery` | As entregas em andamento, e uma entrega com as etapas, o que falta, as ondas e o roteiro |
+| `lastro_delivery_create`, `_answer`, `_items`, `_plan` | Começar uma entrega, responder o escopo, pôr ou tirar requisitos, planejar as ondas |
+| `lastro_delivery_next`, `_back` | Avançar (ou abrir a próxima volta depois de uma falha), voltar com um motivo |
+| `lastro_delivery_check`, `_verdict` | Marcar um passo do roteiro, dar o parecer da revisão |
 
 Recursos MCP: `lastro://glossary`, `lastro://design`, `lastro://config`, `lastro://package/<id>`.
 

@@ -25,42 +25,36 @@ acceptance:
     tests:
       - tests/integration/fast-verify.test.ts::says which test command runs every test of the project on each verify
       - tests/unit/fast-runner.test.ts::names the test commands that run more than the requirement's tests
-    locked: sha256:4e66afb4e005c2d4967db980043a88398ab34088f73c574226ab5417a99443a2
-    locked_at: 2026-11-30T15:03:35.497Z
+    approved_at: 2026-11-30T15:03:35.497Z
   - id: AC-2
     text: Given a test whose last pass took 45 s, when the requirement is verified again after a code change, then only its other tests run, the slow one is reported skipped, and the requirement stays verified.
     tests:
       - tests/integration/fast-verify.test.ts::runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change
       - tests/unit/fast-runner.test.ts::does not run the command when every test it would run is slow, and still reports them
       - tests/unit/fast-runner.test.ts::leaves the slow tests out of the command and reports them skipped, so their last pass stands
-    locked: sha256:c90c1da42179b46505a36492f61aa1af7a6e0de935011b36fef63fb55d9b7c50
-    locked_at: 2026-11-30T15:03:35.498Z
+    approved_at: 2026-11-30T15:03:35.498Z
   - id: AC-3
     text: Given a verified requirement nothing changed under, when it is verified again, then nothing runs and the verify says it is unchanged since it last passed.
     tests:
       - tests/integration/fast-verify.test.ts::runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change
-    locked: sha256:561b11138d132b4bcac8fcb8adc222210426264723edf0fc527fb24d9fe0fbad
-    locked_at: 2026-11-30T15:03:35.498Z
+    approved_at: 2026-11-30T15:03:35.498Z
   - id: AC-4
     text: Given tests.strict off and no --coverage, when a verify runs, then commands see LASTRO_COVERAGE=0 and the quality stage leaves coverage out.
     tests:
       - tests/unit/fast-runner.test.ts::checks no coverage when the run did not measure it
-    locked: sha256:61c410dbe58ccaf6a72fbad00fed6ad05bb7c1a5f871e8e7007b4380b8f96198
-    locked_at: 2026-11-30T15:03:35.499Z
+    approved_at: 2026-11-30T15:03:35.499Z
   - id: AC-5
     text: Given three lastro_verify calls in the same burst and two while it runs, then they make two runs, and each call gets its own requirements back.
     tests:
       - tests/unit/verify-queue.test.ts::adds what changed to the requirements named when one call names nothing, and runs each call alone when the batch fails as a whole
       - tests/unit/verify-queue.test.ts::answers each call with its own requirements and names the others that ran with them
       - tests/unit/verify-queue.test.ts::run once for every requirement asked in the same burst, then once more for those asked while it ran
-    locked: sha256:bc86dfc3b01373ab5f9a09342b05b9df5c535a6bc6fb7575a523e8694e216b7d
-    locked_at: 2026-11-30T15:23:44.371Z
+    approved_at: 2026-11-30T15:23:44.371Z
   - id: AC-6
     text: Given two requirements that passed, when one's code changes and lastro verify runs with no code, then only that one runs; with nothing changed, nothing runs.
     tests:
       - tests/integration/fast-verify.test.ts::with no code, verifies what changed since it last ran, and nothing when nothing changed
-    locked: sha256:eed467442d5782178be917fced77f71820078ad288ee89e0e397c5f65db11cf7
-    locked_at: 2026-11-30T15:23:44.371Z
+    approved_at: 2026-11-30T15:23:44.371Z
 decisions: []
 questions: []
 depends_on: []

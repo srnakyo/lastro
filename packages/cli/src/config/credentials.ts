@@ -8,10 +8,17 @@ export interface Credentials {
   token: string;
 }
 
+/** How this machine starts a server it runs itself, when the CLI finds it down (`lastro autostart`). */
+export interface ServerStart {
+  command: string;
+  cwd: string;
+}
+
 /** One server's logins: the token for every project (from `lastro login`), and tokens that work in one project only. */
 interface ServerLogin {
   token?: string;
   projects?: Record<string, string>;
+  start?: ServerStart;
 }
 
 /** ~/.config/lastro/credentials.json: every server this machine logged in to, and the one used last. */
@@ -74,6 +81,22 @@ export function saveLogin(url: string, token: string, projectKey: string | null 
   const next: CredentialsFile = { current: key, servers: { ...stored.servers, [key]: server } };
   mkdirSync(dirname(file()), { recursive: true });
   writeFileSync(file(), JSON.stringify(next, null, 2), { mode: 0o600 });
+}
+
+/** Saves (or, with null, forgets) how to start a server this machine runs. */
+export function saveServerStart(url: string, start: ServerStart | null) {
+  const stored = readFile();
+  const key = serverKey(url);
+  const server = { ...(stored.servers[key] ?? {}) };
+  if (start) server.start = start;
+  else delete server.start;
+  mkdirSync(dirname(file()), { recursive: true });
+  writeFileSync(file(), JSON.stringify({ ...stored, servers: { ...stored.servers, [key]: server } }, null, 2), { mode: 0o600 });
+}
+
+/** How to start the server at this URL, when this machine runs it. */
+export function serverStart(url: string): ServerStart | null {
+  return readFile().servers[serverKey(url)]?.start ?? null;
 }
 
 /** The server `lastro login` used last, if any. */

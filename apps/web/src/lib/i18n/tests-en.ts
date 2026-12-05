@@ -1,9 +1,9 @@
 /** Settings for what the tests of each type must be. */
 export const testsEn = {
   "qrules.title": "Test rules",
-  "qrules.lead": "What the tests must prove before anything counts as done. Lastro approves and locks each requirement by itself once every criterion has its tests.",
+  "qrules.lead": "What the tests must prove before anything counts as done. Lastro approves each requirement by itself once every criterion has its tests; criteria and tests lock when their delivery is merged.",
   "qrules.redFirst": "Red before green: a test must fail on a Lastro run before it passes, so it is written before the code",
-  "qrules.redFirst.since": "On since {date}: tests locked before that are not asked to have failed first.",
+  "qrules.redFirst.since": "On since {date}: criteria approved before that are not asked to have failed first.",
   "qrules.examples": "The requester's numbers in the tests: every number of an example must appear in a test of its requirement",
   "qrules.strict": "Strict: these rules and the coverage of each type hold the gate",
   "qrules.strict.help": "Off, only a passing test per criterion holds a requirement; red first, the requester's numbers, the coverage and the test levels are suggestions, so the agent's time goes into the application.",

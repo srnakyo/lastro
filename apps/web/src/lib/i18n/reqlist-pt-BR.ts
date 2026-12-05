@@ -20,7 +20,7 @@ export const reqlistPtBR: Record<keyof typeof reqlistEn, string> = {
   "unblock.ready": "{n} requisito(s) prontos: o próximo verify aprova, ou aprove aqui.",
   "unblock.approveAll": "Aprovar os {n}",
   "unblock.approve.title": "Aprovar {n} requisito(s)?",
-  "unblock.approve.body": "Aprovar trava os critérios e os testes deles: o agente não consegue mais mudá-los.",
+  "unblock.approve.body": "Eles podem ser construídos. Mudar um depois é uma revisão com o motivo; critérios e testes travam no merge da entrega.",
   "unblock.evidence": "{n} requisito(s) em implementação ainda sem evidência: o agente roda lastro verify.",
   "req.search": "Buscar por código ou título",
   "req.group.none": "Sem pacote",

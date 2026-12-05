@@ -1,15 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { open, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 test.skip(({ isMobile }) => isMobile, "runs once, on desktop");
 
 const REQ = "/projects/e2e-auto/requirements/REQ-AT001";
-
-async function open(page: Page, path: string) {
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
-}
 
 test("a requirement shows its tests by level and waits for the level its type still asks", async ({ page }) => {
   await signIn(page);
@@ -35,5 +30,7 @@ test("dropping the level the type asked for lets Lastro approve the requirement 
 
   await open(page, REQ);
   await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Locked", { exact: true })).toBeVisible();
+  // Approving locks nothing: its criteria lock when their delivery is merged (REQ-R3V1S).
+  await expect(page.getByText("Locked at delivery")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Unlock" })).toHaveCount(0);
 });

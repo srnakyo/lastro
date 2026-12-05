@@ -1,11 +1,11 @@
 import { afterAll, beforeEach, describe, expect, it } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { criteriaService, lifecycleService, packagesService, questionsService, requirementsService, sourcesService, tokensService } from "@lastro/core";
+import { lifecycleService, packagesService, questionsService, requirementsService, sourcesService, tokensService } from "@lastro/core";
 import { database } from "@lastro/database";
 import { lastro, startApi, tempRepo } from "../helpers/cli";
 import { resetDatabase } from "../helpers/db";
-import { createBriefSource, createProject, discountRequirement } from "../helpers/fixtures";
+import { createBriefSource, createProject, deliver, discountRequirement } from "../helpers/fixtures";
 
 const api = startApi();
 afterAll(() => api.stop());
@@ -42,8 +42,10 @@ describe("the workflow commands on the terminal (REQ-E4G7N)", () => {
     const source = await createBriefSource(project.id, actor, true);
     const req = await requirementsService.create(project.id, actor, discountRequirement(source.code));
     await run(["init", "billing"]);
-    expect((await run(["unlock", req.code], agentToken)).code).toBe(0);
-    expect((await requirementsService.get(project.id, req.code)).status).toBe("specified");
+    // Before a delivery nothing is locked: unlock says so, and changes nothing.
+    const unlock = await run(["unlock", req.code], agentToken);
+    expect([unlock.code, unlock.stdout.trim()]).toEqual([0, `${req.code} is not locked: change it directly (lastro req update), with --reason after approval`]);
+    await database().requirement.update({ where: { projectId_code: { projectId: project.id, code: req.code } }, data: { status: "specified" } });
     const res = await run(["approve", req.code], agentToken);
     expect(res.code).toBe(0);
     expect(res.stdout).toContain(`${req.code} approved`);
@@ -84,7 +86,8 @@ describe("lastro pending and lastro gate", () => {
     const input = discountRequirement(source.code);
     const req = await requirementsService.create(project.id, actor, { ...input, criteria: [{ code: "AC-1", text: "8% at 60 seats", tests: ["discount.test.ts::60 seats"] }] });
     await sourcesService.markFinal(project.id, actor, source.code).catch(() => undefined);
-    await lifecycleService.approve(project.id, actor, req.code);
+    // Delivered: its criteria locked when merged, as the export says.
+    await deliver(project.id, req.code);
     await run(["init", "billing"]);
     await run(["export"]);
     const yml = join(repo, ".lastro", "lastro.yml");
@@ -93,7 +96,8 @@ describe("lastro pending and lastro gate", () => {
     const green = await run(["gate", "--ci"], "", { LASTRO_URL: "" });
     expect(green.stdout).toContain("gate: green");
     expect(green.code).toBe(0);
-    writeFileSync(yml, readFileSync(yml, "utf8").replace("flow: [unit]", "flow: [unit]\n    tests:\n      levels: [unit, e2e]"));
+    // Strict: the levels hold the gate.
+    writeFileSync(yml, readFileSync(yml, "utf8").replace("flow: [unit]", "flow: [unit]\n    tests:\n      levels: [unit, e2e]").replace("strict: false", "strict: true"));
     const noE2e = await run(["gate", "--ci"], "", { LASTRO_URL: "" });
     expect(noE2e.code).toBe(1);
     expect(noE2e.stdout).toContain(`no e2e test linked to ${req.code}`);
@@ -141,8 +145,8 @@ describe("lastro approve PKG (REQ-5R2HC)", () => {
     const pkg = await packagesService.create(project.id, actor, { title: "Round 1", sources: [source.code] });
     const codes: string[] = [];
     for (let i = 1; i <= 10; i++) codes.push((await requirementsService.create(project.id, actor, { ...discountRequirement(source.code), title: `Item ${i}`, package: pkg.code })).code);
-    // Unlocked, they wait in specified for a new approval.
-    for (const code of codes) await criteriaService.unlock(project.id, actor, code);
+    // Imported as specified, they wait for an approval.
+    for (const code of codes) await database().requirement.update({ where: { projectId_code: { projectId: project.id, code } }, data: { status: "specified" } });
     const question = await questionsService.ask(project.id, actor, { text: "Annual plan too?", askedTo: "client", blocks: true, requirements: [codes[6] ?? ""] });
     await run(["init", "billing"]);
     const res = await run(["approve", pkg.code]);

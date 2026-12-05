@@ -43,8 +43,9 @@ A busca global acha qualquer coisa por ID, por trecho da citação ou pelo nome 
 | Página | O que mostra |
 |---|---|
 | **Início** | Um cartão por projeto do workspace: cobertura, testes executados, aprovados, reprovados, gate e última execução |
-| **Visão geral do projeto** | Cartões de indicadores (requisitos cobertos por testes, testes executados, aprovados, reprovados e pendentes), a barra de distribuição dos resultados, as últimas execuções, a qualidade por módulo, o funil por estado, o que segura os itens e as decisões e perguntas em aberto. "Pendente" aqui é só o que não foi verificado |
-| **Requisitos** | A lista com filtros, agrupada por pacote na numeração de quem pediu. No detalhe: a citação lado a lado com o trecho da fonte, os campos, os critérios, os testes de cada critério por condição e a conferência dele em outro ambiente (`elsewhere`), a evidência por commit, os diagramas de rastreabilidade e de fluxo de QA, as decisões, as perguntas, o histórico de estados e as ações (aprovar, destravar, tirar do escopo, responder) em diálogos |
+| **Entregas** | O início do projeto: as entregas dele, as em andamento primeiro (detalhado abaixo) |
+| **Visão geral do projeto** | Em `/overview`: cartões de indicadores (requisitos cobertos por testes, testes executados, aprovados, reprovados e pendentes), a barra de distribuição dos resultados, as últimas execuções, a qualidade por módulo, o funil por estado, o que segura os itens e as decisões e perguntas em aberto. "Pendente" aqui é só o que não foi verificado |
+| **Requisitos** | A lista com filtros, agrupada por pacote na numeração de quem pediu. No detalhe: a citação lado a lado com o trecho da fonte, os campos, os critérios, os testes de cada critério por condição e a conferência dele em outro ambiente (`elsewhere`), a evidência por commit, os diagramas de rastreabilidade e de fluxo de QA, cada critério como roteiro (fazer, deve aparecer, onde), as revisões com os motivos, as decisões, as perguntas, o histórico de estados e as ações (aprovar, destravar um requisito entregue, tirar do escopo, responder) em diálogos |
 | **Testes** | O catálogo de todos os testes do projeto (detalhado abaixo) |
 | **Execuções** | Lista e detalhe de cada `lastro verify` e de cada rodada do CI (detalhado abaixo) |
 | **Bugs** | Os incidentes depois da entrega, com triagem, causa e cobrança (correção, cortesia ou orçamento) |
@@ -55,6 +56,10 @@ A busca global acha qualquer coisa por ID, por trecho da citação ou pelo nome 
 | **Glossário e contrato de layout** | Os termos, as invariantes, os componentes permitidos e as telas de referência |
 | **Configurações** | Editor visual dos fluxos de QA, das condições e dos comandos (incluir, tirar e reordenar etapas e condições), os membros do workspace e os tokens |
 | **Auditoria** | O registro, só de inclusão, de toda mudança: quem fez, quando, por onde (painel, API, CLI ou MCP) e o que mudou |
+
+### O projeto abre nas entregas
+
+O projeto abre nas entregas: as em andamento primeiro, cada uma com onde está agora e o que ainda falta. A página da entrega mostra a linha de etapas, AGORA e FALTA, as ondas, o roteiro de teste e o que aconteceu, e acompanha o agente ao vivo. As etapas feitas uma vez (escopo, critérios) ficam separadas das que se repetem a cada volta, com o número da volta; cada etapa mostra quanto dela está pronto. Avançar, voltar, responder o escopo, planejar as ondas, marcar os passos do roteiro e o parecer da revisão acontecem ali, em diálogos.
 
 ### Página de testes
 

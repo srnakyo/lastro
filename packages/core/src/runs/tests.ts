@@ -55,7 +55,13 @@ export async function verifyPlan(projectId: string, code?: string | string[]) {
     tests: [...new Set(criteria.flatMap((c) => c.tests.map((t) => t.testRef)))].sort(),
   }));
   const seconds = projectConfigSchema.parse(project.config).tests.slow_seconds;
-  return { config: project.config, requirements: planned, slowTests: await slowTests(projectId, [...new Set(planned.flatMap((r) => r.tests))], seconds) };
+  return { config: project.config, requirements: planned, slowTests: await slowTests(projectId, [...new Set(planned.flatMap((r) => r.tests))], seconds), mergeHolds: await mergeHolds(projectId) };
+}
+
+/** Requirements whose delivery is in review or merge: there a red gate holds the agent's stop. */
+async function mergeHolds(projectId: string): Promise<string[]> {
+  const items = await db().deliveryItem.findMany({ where: { delivery: { projectId, closedAt: null, stage: { in: ["review", "merge"] } } }, select: { requirement: { select: { code: true } } } });
+  return [...new Set(items.map((i) => i.requirement.code))].sort();
 }
 
 /** Criteria of live requirements that no test points to. */

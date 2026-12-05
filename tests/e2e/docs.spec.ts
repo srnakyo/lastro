@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { hydrated, signIn } from "./helpers";
 
 test.skip(({ isMobile }) => isMobile, "generates documents: runs once, on desktop");
 
@@ -8,6 +8,7 @@ test("a person generates the documents, reads one with its diagrams and download
   await signIn(page);
   await page.goto("/projects/shop-demo/docs");
   await page.waitForLoadState("networkidle");
+  await hydrated(page);
   await page.getByRole("button", { name: "Generate documents" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Generate documents" }).click();
   await expect(page.getByText("Documents generated")).toBeVisible({ timeout: 60_000 });

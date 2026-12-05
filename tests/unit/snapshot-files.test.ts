@@ -71,3 +71,22 @@ describe("validating an export", () => {
     expect(validateExport(root).map((p) => p.message).join("\n")).toContain("a URL with a user and password");
   });
 });
+
+describe("an export over a lastro.yml changed here (REQ-W0RK4)", () => {
+  it("keeps the local lastro.yml that says something else, and writes it when asked or when it is the same", () => {
+    writeSnapshot(root, snapshotWith([]));
+    const file = join(root, ".lastro", "lastro.yml");
+    writeFileSync(file, "version: 1\nproject: billing\ntests:\n  strict: true\n");
+    expect(writeSnapshot(root, snapshotWith([]))).toEqual({ configKept: true });
+    expect(readFileSync(file, "utf8")).toContain("strict: true");
+    expect(writeSnapshot(root, snapshotWith([]), { overwriteConfig: true })).toEqual({ configKept: false });
+    expect(readFileSync(file, "utf8")).not.toContain("strict: true");
+    expect(writeSnapshot(root, snapshotWith([]))).toEqual({ configKept: false });
+  });
+
+  it("keeps a lastro.yml that does not parse: it is someone's work in progress", () => {
+    writeSnapshot(root, snapshotWith([]));
+    writeFileSync(join(root, ".lastro", "lastro.yml"), "version: 1\nproject: [\n");
+    expect(writeSnapshot(root, snapshotWith([])).configKept).toBe(true);
+  });
+});

@@ -8,8 +8,9 @@ import { HookState } from "../hooks/state";
 import { runGate } from "./verify-run";
 
 const PRE_PUSH = `#!/bin/sh
-# Installed by lastro install-hooks: refuses the push while the Lastro gate is red.
-exec lastro gate
+# Installed by lastro install-hooks: a push to a merge branch (gate.merge_branches) is refused while the
+# Lastro gate is red; a push to any other branch only says what is red.
+exec lastro gate --pre-push
 `;
 
 export function hookCommands(program: Command) {

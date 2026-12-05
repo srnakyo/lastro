@@ -180,6 +180,8 @@ model Project {
   stateEvents    StateEvent[]
   agentSessions  AgentSession[]
   docBuilds      DocBuild[]
+  deliveries     Delivery[]
+  revisions      RequirementRevision[]
 
   @@unique([workspaceId, key])
 }
@@ -321,6 +323,8 @@ model Requirement {
   visualRefs  String[]
   touches     String[]
   branch      String?
+  /// How many times its spec changed after approval: each change is a revision, with the reason and what it was.
+  revision    Int                     @default(1)
   createdAt   DateTime                @default(now())
   updatedAt   DateTime                @updatedAt
   citations   Citation[]
@@ -333,9 +337,37 @@ model Requirement {
   dependsOn   RequirementDependency[] @relation("dependent")
   dependents  RequirementDependency[] @relation("dependency")
   runStages   RunStage[]
+  revisions   RequirementRevision[]
+  deliveries  DeliveryItem[]
+  deliveryChecks DeliveryCheck[]
 
   @@unique([projectId, code])
   @@index([projectId, status])
+}
+
+/// A change of a requirement's spec after approval: the work goes on (no unlock, no new approval) and the change is
+/// kept, with its reason and what the requirement was before it.
+model RequirementRevision {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  projectId     String      @db.Uuid
+  project       Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  requirementId String      @db.Uuid
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  /// The revision this change opened (the first spec is revision 1).
+  number        Int
+  reason        String
+  /// The fields that changed (title, statement, criteria…).
+  changes       String[]
+  /// Those fields as they were before the change.
+  before        Json
+  /// The status the requirement had when it changed.
+  fromStatus    RequirementStatus
+  actorType     ActorType
+  actorId       String?
+  createdAt     DateTime    @default(now())
+
+  @@unique([requirementId, number])
+  @@index([projectId, createdAt])
 }
 
 model RequirementDependency {
@@ -377,7 +409,17 @@ model Criterion {
   requirement   Requirement     @relation(fields: [requirementId], references: [id], onDelete: Cascade)
   code          String
   text          String
+  /// The criterion as a script: what the person (or the system) does…
+  does          String?
+  /// …and what must show or happen. A test checks exactly this.
+  shows         String?
+  /// Where it shows, which decides the test level: screen (a browser test), rule (a unit test), data (an
+  /// integration test, on a real database).
+  checks        String?
   position      Int
+  /// When the spec was approved: red first counts from here.
+  approvedAt    DateTime?
+  /// Locked when the requirement is delivered (merged): until then criteria and tests change freely.
   lockedHash    String?
   lockedAt      DateTime?
   lockedById    String?
@@ -613,6 +655,11 @@ model Test {
   flaky     Boolean      @default(false)
   createdAt DateTime     @default(now())
   results   TestResult[]
+  /// The latest result outside proof runs, kept when a run is recorded so the numbers never rank every result.
+  lastStatus  TestStatus?
+  /// When the run of that result started, and its stage: a run sent later with an older start does not replace it.
+  lastRunAt   DateTime?
+  lastStageAt DateTime?
 
   @@unique([projectId, ref])
 }
@@ -633,6 +680,8 @@ model Run {
   /// A run that only proves a criterion's tests fail without the code they test (lastro req prove): its results
   /// are the red of those tests and never anyone's evidence.
   proof       Boolean    @default(false)
+  /// A review run: the full commands (lint and typecheck of the whole project, the slow tests), before a merge.
+  review      Boolean    @default(false)
   stages      RunStage[]
   evidence    Evidence[]
 
@@ -819,4 +868,133 @@ model DocBuild {
   createdAt   DateTime @default(now())
 
   @@index([projectId, createdAt])
+}
+
+// ─── Deliveries ─────────────────────────────────────────────────────────────
+
+/// The stages a delivery goes through. scope and requirements happen once; plan to production repeat each loop.
+enum DeliveryStage {
+  scope
+  requirements
+  plan
+  build
+  local_test
+  review
+  merge
+  production
+  done
+}
+
+/// A piece of work asked for, followed stage by stage until it runs in production: what is being done now,
+/// what is missing, in which loop. Its requirements carry the criteria and the tests.
+model Delivery {
+  id        String          @id @default(uuid(7)) @db.Uuid
+  projectId String          @db.Uuid
+  project   Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  code      String
+  title     String
+  /// What it is for, in the requester's words: the problem and the value.
+  goal      String?
+  /// Where it stands, kept in step with its state by Lastro.
+  stage     DeliveryStage   @default(scope)
+  /// The loop: a failure in any stage opens the next one, from the plan, for what is missing.
+  loop      Int             @default(1)
+  position  Int             @default(0)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  closedAt  DateTime?
+  answers   DeliveryAnswer[]
+  items     DeliveryItem[]
+  checks    DeliveryCheck[]
+  events    DeliveryEvent[]
+
+  @@unique([projectId, code])
+  @@index([projectId, closedAt])
+}
+
+/// The answer to one of the fixed scope questions (problem and value, scope, rules, trust boundary, size).
+model DeliveryAnswer {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  /// Filled by the database from the parent row.
+  projectId  String?  @db.Uuid
+  deliveryId String   @db.Uuid
+  delivery   Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  question   String
+  answer     String
+  actorType  ActorType
+  actorId    String?
+  answeredAt DateTime @default(now())
+
+  @@unique([deliveryId, question])
+  @@index([projectId])
+}
+
+/// A requirement of a delivery, in the wave of the plan it is built in.
+model DeliveryItem {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  /// Filled by the database from the parent row.
+  projectId     String?     @db.Uuid
+  deliveryId    String      @db.Uuid
+  delivery      Delivery    @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  requirementId String      @db.Uuid
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  /// The wave of the plan: wave 2 starts when wave 1 is done. 0 until the plan of the loop places it.
+  wave          Int         @default(0)
+  /// The loop it was added in: a fix found in a later loop joins that loop.
+  loop          Int         @default(1)
+  position      Int         @default(0)
+
+  @@unique([deliveryId, requirementId])
+  @@index([projectId])
+}
+
+/// One step of the test script walked through (local test) or checked live (production): a criterion, passed or failed.
+model DeliveryCheck {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  /// Filled by the database from the parent row.
+  projectId   String?   @db.Uuid
+  deliveryId  String    @db.Uuid
+  delivery    Delivery  @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  loop        Int
+  /// local_test or production.
+  stage       DeliveryStage
+  /// The criterion by its requirement and code: criteria are rewritten when a spec changes, their codes stay.
+  requirementId String  @db.Uuid
+  requirement Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  criterion   String
+  passed      Boolean
+  note        String?
+  /// How it was checked: by hand, or by the automated test named.
+  via         String?
+  actorType   ActorType
+  actorId     String?
+  checkedAt   DateTime  @default(now())
+
+  @@unique([deliveryId, loop, stage, requirementId, criterion])
+  @@index([projectId])
+}
+
+/// What happened to a delivery: stage changes, approvals, the plan of a loop, the review verdict, the merge.
+model DeliveryEvent {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  /// Filled by the database from the parent row.
+  projectId  String?        @db.Uuid
+  deliveryId String         @db.Uuid
+  delivery   Delivery       @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  loop       Int
+  /// stage, approve, plan, verdict, merge_ok, merged, back, closed.
+  kind       String
+  fromStage  DeliveryStage?
+  toStage    DeliveryStage?
+  reason     String?
+  /// The commit a verdict or a merge is about.
+  commit     String?
+  reference  String?
+  data       Json           @default("{}")
+  actorType  ActorType
+  actorId    String?
+  createdAt  DateTime       @default(now())
+
+  @@index([deliveryId, createdAt])
+  @@index([projectId])
 }

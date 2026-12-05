@@ -5,7 +5,7 @@ import { sourcesService, tokensService } from "@lastro/core";
 import { handleApi } from "../../apps/web/src/api-lib";
 import { handleRpc } from "../../apps/web/src/api-lib/mcp/rpc";
 import { resetDatabase } from "../helpers/db";
-import { createBriefSource, createProject, discountRequirement } from "../helpers/fixtures";
+import { createBriefSource, createProject, discountRequirement, lockCriteria } from "../helpers/fixtures";
 
 beforeEach(resetDatabase);
 
@@ -93,13 +93,15 @@ describe("agent limits and hooks endpoints", () => {
     expect([report.applied.map((r) => r.kind), report.refused]).toEqual([["config"], []]);
   });
 
-  it("records touched files on requirements in building, and lists a locked test file once its test passed", async () => {
+  it("records touched files on requirements in building, and lists a locked test file once its test passed (a delivered criterion)", async () => {
     const { agent, person, source, project, actor } = await setup();
     const input = { ...discountRequirement(source.code), criteria: [{ code: "AC-1", text: "8% at 60 seats", tests: ["tests/discount.test.ts::60 seats"] }] };
     const { code } = (await (await call(person, "POST", "/projects/billing/requirements", input)).json()) as { code: string };
     await sourcesService.markFinal(project.id, actor, source.code);
     await call(person, "POST", `/projects/billing/requirements/${code}/approve`);
     await call(agent, "POST", `/projects/billing/requirements/${code}/start`, { branch: "feat/discount" });
+    // Delivered once and reopened: its criteria are locked, and its test seals on its first pass.
+    await lockCriteria(project.id, code);
     const touched = (await (await call(agent, "POST", "/projects/billing/touches", { files: ["./src/discount.ts", ".lastro/x.yml"], branch: "feat/discount" })).json()) as { updated: string[] };
     expect(touched.updated).toEqual([code]);
     // Before its first pass the agent may still fix its own test.

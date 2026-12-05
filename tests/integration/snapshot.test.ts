@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, setDefaultTimeout } from "bun:test";
 import { fileURLToPath } from "node:url";
-import { criteriaService, exportSnapshot, lifecycleService, overviewService, projectsService, requirementsService, snapshotService } from "@lastro/core";
+import { exportSnapshot, lifecycleService, overviewService, projectsService, requirementsService, snapshotService } from "@lastro/core";
 import { database } from "@lastro/database";
 import { readSnapshot } from "@lastro/snapshot";
 import { resetDatabase } from "../helpers/db";
@@ -22,8 +22,8 @@ describe("importing this repository's .lastro/", () => {
     expect(report.plan.requirements.filter((r) => r.change === "new")).toHaveLength(snapshot.requirements.length);
     const views = await requirementsService.list(project.id);
     expect(views.every((v) => v.citations.every((c) => c.found))).toBe(true);
-    // What has every criterion tested is approved and locked by Lastro.
-    expect(views.every((v) => (v.status === "approved" ? v.criteria.every((c) => c.lockedHash) : ["specified", "captured"].includes(v.status)))).toBe(true);
+    // What has every criterion tested is approved by Lastro (nothing locks before a delivery).
+    expect(views.every((v) => (v.status === "approved" ? v.criteria.every((c) => c.approvedAt && !c.lockedHash) : ["specified", "captured"].includes(v.status)))).toBe(true);
     expect(await database().decision.count({ where: { projectId: project.id } })).toBe(snapshot.decisions.length);
   });
 
@@ -57,33 +57,33 @@ describe("import and the lifecycle actions it brings", () => {
     return { ...ctx, source, code: req.code };
   }
 
-  it("keeps the date each criterion was locked through export and import", async () => {
+  it("keeps the date each criterion was first approved through export and import (red first counts from it)", async () => {
     const { project, code } = await approvedProject();
     const first = new Date("2026-01-15T10:00:00.000Z");
     const criteria = { requirement: { projectId: project.id, code } };
-    await database().criterion.updateMany({ where: criteria, data: { lockedAt: first } });
+    await database().criterion.updateMany({ where: criteria, data: { approvedAt: first } });
     const snapshot = await exportSnapshot(project.id);
-    expect(snapshot.requirements[0]?.criteria[0]?.lockedAt).toBe(first.toISOString());
+    expect(snapshot.requirements[0]?.criteria[0]?.approvedAt).toBe(first.toISOString());
 
-    const relocked = new Date("2026-11-27T09:00:00.000Z");
-    await database().criterion.updateMany({ where: criteria, data: { lockedAt: relocked } });
+    const later = new Date("2026-11-27T09:00:00.000Z");
+    await database().criterion.updateMany({ where: criteria, data: { approvedAt: later } });
     await snapshotService.import(project.id, agent, snapshot);
-    expect((await database().criterion.findFirstOrThrow({ where: criteria })).lockedAt).toEqual(first);
+    expect((await database().criterion.findFirstOrThrow({ where: criteria })).approvedAt).toEqual(first);
   });
 
-  it("re-importing an unchanged export keeps approvals and locks", async () => {
+  it("re-importing an unchanged export keeps approvals and the work where it is", async () => {
     const { project, code } = await approvedProject();
     await lifecycleService.start(project.id, agent, code, null);
     const report = await snapshotService.import(project.id, agent, await exportSnapshot(project.id));
     expect(report.plan.requirements).toEqual([]);
     const view = await requirementsService.get(project.id, code);
     expect(view.status).toBe("building");
-    expect(view.criteria.every((c) => c.lockedHash)).toBe(true);
+    expect(view.revision).toBe(1);
   });
 
   it("applies an approval the snapshot brings, from the agent's import as from a person's", async () => {
     const { project, code } = await approvedProject();
-    await criteriaService.unlock(project.id, agent, code);
+    await database().requirement.update({ where: { projectId_code: { projectId: project.id, code } }, data: { status: "specified" } });
     const snapshot = await exportSnapshot(project.id);
     const edited = { ...snapshot, requirements: snapshot.requirements.map((r) => (r.code === code ? { ...r, status: "approved" as const } : r)) };
     const byAgent = await snapshotService.import(project.id, agent, edited);
