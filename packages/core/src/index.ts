@@ -26,6 +26,8 @@ export { incidentsService } from "./incidents/service";
 export { glossaryService } from "./glossary/service";
 export { snapshotService, type ImportReport } from "./snapshot/service";
 export { overviewService } from "./overview/service";
+export { workspaceSummaries, type ProjectSummary, type ProjectGate } from "./overview/workspace";
+export { pageProjects, projectsPage } from "./overview/projects-page";
 export { exportSnapshot } from "./snapshot/export";
 export { sourceReads } from "./sources/reads";
 export { tokensService, type TokenKind, type VerifiedToken } from "./tokens/service";

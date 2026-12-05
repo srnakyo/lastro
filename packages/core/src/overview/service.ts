@@ -86,17 +86,4 @@ export const overviewService = {
       openIncidents,
     };
   },
-
-  /** One line per project of a workspace, for the home screen. */
-  async workspace(workspaceId: string) {
-    const projects = await db().project.findMany({ where: { workspaceId, archivedAt: null }, orderBy: { name: "asc" } });
-    return Promise.all(
-      projects.map(async (p) => {
-        const o = await overviewService.project(p.id);
-        const lastRun = o.runs[0] ?? null;
-        const gate: "failing" | "passing" | "no_runs" = o.tests.failed > 0 ? "failing" : lastRun ? "passing" : "no_runs";
-        return { id: p.id, key: p.key, name: p.name, description: p.description, language: p.language, requirements: o.requirements, pending: o.pending, coverage: o.coverage, tests: o.tests, lastRun, gate };
-      }),
-    );
-  },
 };

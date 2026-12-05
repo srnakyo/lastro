@@ -48,7 +48,7 @@ bun workspaces and Turborepo: `apps/`, `packages/`, `tooling/`.
 
 | Screen | Content |
 |---|---|
-| Home | One card per project: coverage, tests run, passed, failed, gate, last run |
+| Home (the projects page) | Every project of the workspace as cards or a table, the choice kept: coverage, tests run, passed, failed, gate, last run; searched by name, key or description, filtered by gate with the count of each, sorted, a page at a time |
 | Deliveries (the project's home) | The deliveries in progress first, each with its loop, its line of stages, NOW and MISSING; a delivery's page with the stages once and per loop, NOW and MISSING with the moves, the waves, the test script to mark, the review and what happened, live |
 | Project overview (`/overview`) | KPI cards, result distribution, latest runs, quality per module, state funnel, what holds items back, decisions and questions |
 | Requirements | Filterable list. Detail with the quote next to its source, fields, criteria as scripts, revisions, tests per condition, evidence per commit, traceability and QA flow diagrams, human actions in dialogs |
@@ -83,6 +83,7 @@ bun workspaces and Turborepo: `apps/`, `packages/`, `tooling/`.
 | 13 | The AI sets a project up: "let's use Lastro" runs `/lastro:start`, `lastro init` creates the project with the strict start, the agent sets up and tightens the QA configuration (loosening a rule stays a person's), the dashboard creates projects with the same start, and an unlinked folder gets a hint at session start | done: CLI 0.3.0 |
 | 14 | Work as it happens: changing a requirement is a revision with its reason, never an unlock, and only the merge of its delivery locks it; red first counts from approval and is advice by default; while building, typecheck and lint check the touched files and a red gate warns (it holds the review, the merge and a push to a merge branch); `lastro verify --review` runs everything once; tests named after their criterion link and run by name; the export keeps a local lastro.yml; the CLI keeps working with the server down (last plan, runs kept and sent later, local server started again); criteria written as a script (does, shows, checks) say the test to write | done: CLI 0.17.0 |
 | 15 | Deliveries and the trail: a delivery follows the work through scope, criteria, plan in waves, build, local test, review, merge and production, loop by loop, with each stage's conditions; the agent moves it (`lastro dlv`, `lastro_delivery_*`) and its session context lists them; the project opens on its deliveries and each has its page, live | done: six requirements of Lastro's own (REQ-R3V1S, REQ-F4ST2, REQ-W0RK4, REQ-S8CR1, REQ-D3PV1, REQ-B0ARD) linked to their tests |
+| 16 | The projects page: cards or a table (the choice kept in a cookie), search by name, key or description with accents ignored, the gate filter with the count of each over the search, sorting by name, latest run, most pending or least covered, and pages whose size can be picked, all in the address; every project's numbers read for the whole workspace in four queries, the same as its overview | done: REQ-PR0J5 linked to its tests |
 
 ## What the dogfood found
 
