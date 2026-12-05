@@ -1,12 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { open, signIn } from "./helpers";
 
 test.skip(({ isMobile }) => isMobile, "runs once, on desktop");
-
-async function open(page: Page, path: string) {
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
-}
 
 /** A Mermaid node of a diagram, by the text it shows. */
 const node = (page: Page, region: string, text: string | RegExp) => page.getByRole("region", { name: region }).locator("g.node").filter({ hasText: text });

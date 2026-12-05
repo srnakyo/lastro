@@ -1,0 +1,69 @@
+id: REQ-W0RK4
+title: "Nothing to work around: tests link by their names, the export keeps lastro.yml, the CLI survives the server"
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#o-que-o-agente-não-precisa-contornar"
+    quote: Um teste com o nome do critério se liga sozinho e roda pelo nome, sem lista para manter
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#o-que-o-agente-não-precisa-contornar"
+    quote: mantém um lastro.yml alterado no repositório, e avisa
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#o-que-o-agente-não-precisa-contornar"
+    quote: Com o servidor fora do ar, a CLI continua trabalhando com o último plano e guarda as execuções para mandar depois
+statement: |
+  A test whose name carries '(REQ-XXXXX AC-n)' is found in the repository (tracked or new), its file is added to the test command and its tests picked by the requirement's code, before anything links it. lastro export keeps a lastro.yml changed in the repository and says so; --config writes the server's. With the server down, lastro verify plans from the last plan it got, keeps the run in .lastro/.out and sends it when the server answers (lastro sync), and a local server is started again by itself (lastro autostart).
+where: lastro verify, lastro export, lastro autostart, lastro sync
+examples:
+  - given: lastro verify with the local server stopped
+    expect: the requirements' tests run from the last plan, the run is kept and sent on the next call that reaches the server
+acceptance:
+  - id: AC-1
+    text: Name a test '… (REQ-XXXXX AC-1)' and run a verify → Its file is found and added to the command, and its test is picked by the requirement's code, before anything links it
+    does: Name a test '… (REQ-XXXXX AC-1)' and run a verify
+    shows: Its file is found and added to the command, and its test is picked by the requirement's code, before anything links it
+    checks: rule
+    tests:
+      - tests/unit/build-verify.test.ts::adds those files to the command and picks their tests by the requirement's code
+      - tests/unit/build-verify.test.ts::finds the test files that name a requirement's criteria, tracked or new
+      - tests/unit/build-verify.test.ts::runs a requirement with no linked test yet through its named test files
+    approved_at: 2026-12-04T23:38:52.209Z
+  - id: AC-2
+    text: Export with a lastro.yml changed in the repository → The local lastro.yml is kept and the export says so; with --config, or when it is the same, the server's is written
+    does: Export with a lastro.yml changed in the repository
+    shows: The local lastro.yml is kept and the export says so; with --config, or when it is the same, the server's is written
+    checks: rule
+    tests:
+      - "tests/unit/snapshot-files.test.ts::keeps a lastro.yml that does not parse: it is someone's work in progress"
+      - tests/unit/snapshot-files.test.ts::keeps the local lastro.yml that says something else, and writes it when asked or when it is the same
+    approved_at: 2026-12-04T23:38:52.209Z
+  - id: AC-3
+    text: Verify with the server down → The verify runs from the last plan, and the run is kept and sent when the server answers
+    does: Verify with the server down
+    shows: The verify runs from the last plan, and the run is kept and sent when the server answers
+    checks: rule
+    tests:
+      - tests/unit/cli-client.test.ts::never starts a server on another machine, and reads only real URLs as local
+      - tests/unit/cli-client.test.ts::only starts it from a hook, saying so, and starts it once per process
+      - tests/unit/cli-client.test.ts::refuses an answer that is not the Lastro API, instead of saying it worked
+      - tests/unit/cli-client.test.ts::says the server is down, and how to have the CLI start a local one
+      - tests/unit/cli-client.test.ts::sends the token, reads JSON, and names the server's error with its code
+      - tests/unit/cli-client.test.ts::starts the local server it was told how to start, waits for it and sends the call again
+      - tests/unit/cli-client.test.ts::uploads a file, downloads a document, and passes MCP messages with their session
+      - tests/unit/offline-cli.test.ts::judges a run kept here by its stages
+      - tests/unit/offline-cli.test.ts::knows a refused connection from an answer, and a local server from a remote one
+      - tests/unit/offline-cli.test.ts::runs with the last plan it got, and keeps the run until the server answers, then sends it
+    approved_at: 2026-12-04T23:38:52.209Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/cli/src/api/autostart.ts
+  - packages/cli/src/api/client.ts
+  - packages/cli/src/api/offline.ts
+  - packages/cli/src/commands/outbox.ts
+  - packages/cli/src/commands/verify-run.ts
+  - packages/runner/src/discover.ts
+  - packages/snapshot/src/write.ts

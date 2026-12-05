@@ -26,16 +26,14 @@ acceptance:
       - tests/unit/coverage-memory.test.ts::counts a function an earlier run ran, while the file's content stays the same
       - tests/unit/coverage-memory.test.ts::joins totals only when a report lists no function names or lines
       - tests/unit/coverage-memory.test.ts::keeps a file the run did not report, while it is unchanged, and drops it once it changes
-    locked: sha256:2e54304cec43f825182bcd12167ad9fef6e8c3e2dd34f3ab2741bafb530346fe
-    locked_at: 2026-11-30T02:04:09.668Z
+    approved_at: 2026-12-04T23:38:51.359Z
   - id: AC-2
     text: Given a file whose content changed since the earlier run, when a verify reads coverage, then only what this run measured counts, and a file that is gone is forgotten.
     tests:
       - tests/integration/coverage-memory.test.ts::keeps a shared file covered by what an earlier run measured, and measures it again once it changes
       - tests/unit/coverage-memory.test.ts::forgets a file's coverage once its content changes
       - tests/unit/coverage-memory.test.ts::keeps a file the run did not report, while it is unchanged, and drops it once it changes
-    locked: sha256:d20d845b511bf29a164c7bdd0ca8196cafea924c5af615aa1a14488f817a83f0
-    locked_at: 2026-11-30T02:04:09.669Z
+    approved_at: 2026-12-04T23:38:51.359Z
 decisions: []
 questions: []
 depends_on: []

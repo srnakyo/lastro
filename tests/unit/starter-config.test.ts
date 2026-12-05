@@ -2,13 +2,17 @@ import { describe, expect, it } from "bun:test";
 import { starterProjectConfig } from "@lastro/shared";
 
 describe("how a new project starts, in the dashboard and with lastro init", () => {
-  it("is strict about tests: red first, the requester's numbers, coverage, and the levels of each type", () => {
+  it("asks each criterion's test by where it shows, no level per type, red first as advice, coverage measured (REQ-S8CR1)", () => {
     const config = starterProjectConfig("waship");
     expect(config.project).toBe("waship");
     expect(config.server?.project).toBe("waship");
-    expect(config.tests).toMatchObject({ red_first: true, examples_in_tests: true, coverage_report: "coverage/lcov.info" });
-    expect(config.types.ui?.tests.levels).toEqual(["unit", "e2e"]);
-    expect(config.types.behavior?.tests).toEqual({ levels: ["unit", "integration"], coverage: { functions: 100, lines: 90 } });
+    expect(config.tests).toMatchObject({ red_first: false, strict: false, examples_in_tests: true, coverage_report: "coverage/lcov.info", by_check: { screen: "e2e", rule: "unit", data: "integration" } });
+    expect(Object.values(config.types).every((t) => t.tests.levels.length === 0)).toBe(true);
+    expect(config.types.behavior?.tests.coverage).toEqual({ functions: 100, lines: 90 });
     expect(config.types.calculation?.tests.coverage).toEqual({ functions: 100, lines: 100 });
+  });
+
+  it("says a red gate while building and holds it at the merge (REQ-F4ST2)", () => {
+    expect(starterProjectConfig("waship").gate).toMatchObject({ block_agent_stop: false, merge_branches: ["main", "master"] });
   });
 });

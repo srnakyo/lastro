@@ -63,8 +63,8 @@ export const runsService = {
       const linked = await linkByName(tx, scope, actor, report);
       const codes = [...new Set(report.stages.map((s) => s.requirement).filter((c): c is string => !!c))];
       if (!report.proof) await startApproved(tx, scope, actor, codes);
-      // Criteria this run got locked are locked as of the run, so its red counts as their first.
-      await tx.criterion.updateMany({ where: { requirement: { projectId, code: { in: codes } }, lockedAt: { gte: recordedAt } }, data: { lockedAt: report.startedAt } });
+      // Criteria this run got approved are approved as of the run, so its red counts as their first.
+      await tx.criterion.updateMany({ where: { requirement: { projectId, code: { in: codes } }, approvedAt: { gte: recordedAt } }, data: { approvedAt: report.startedAt } });
       const gates: Record<string, GateResult> = {};
       // A proof on an earlier commit only records the red of the tests; the requirement's evidence is on its own commit.
       for (const code of report.proof ? [] : codes) {
@@ -118,7 +118,8 @@ export const runsService = {
         results[item.code] = { ...result, pass: item.status === "verified" && result.pass, status: item.status };
       }
       return { pass: Object.values(results).every((r) => r.pass), requirements: results };
-    });
+      // One pass per requirement: a project with hundreds of them outgrows the default 15 s.
+    }, { timeout: 120_000 });
   },
 
   list: listRuns,

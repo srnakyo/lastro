@@ -19,8 +19,7 @@ acceptance:
     tests:
       - tests/e2e/diagrams.spec.ts::the QA flow of a requirement colors each stage by its latest result (REQ-R6Y9A)
       - tests/unit/diagrams.test.ts::colors each stage and condition by its latest result (REQ-R6Y9A)
-    locked: sha256:95c0017d3ae67f71fedbc884e2764245e5c967d0167de485869201145d2db648
-    locked_at: 2026-11-27T04:23:38.367Z
+    approved_at: 2026-11-27T04:23:38.367Z
 decisions:
   - DEC-YAFQS
 questions: []

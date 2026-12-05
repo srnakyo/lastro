@@ -1,10 +1,10 @@
-import { levelsCovered, type Blocker, type ProjectConfig } from "@lastro/shared";
+import { missingTests, type Blocker, type CriterionCheck, type ProjectConfig } from "@lastro/shared";
 
 export interface BlockerInput {
   type: string;
   fields: Record<string, unknown>;
   citations: { source: string; anchor: string; found: boolean; closest?: string | null; final: boolean; machineTranscript: boolean; confirmed: boolean }[];
-  criteria: { code: string; tests: number; testRefs?: string[] }[];
+  criteria: { code: string; tests: number; testRefs?: string[]; checks?: CriterionCheck | string | null }[];
   questions: { code: string; open: boolean; blocks: boolean }[];
   decisions: { code: string; status: "proposed" | "confirmed" | "overturned" }[];
   hasEvidence: boolean;
@@ -37,14 +37,15 @@ function originBlockers(input: BlockerInput): Blocker[] {
   });
 }
 
-/** The test levels the type asks for (unit, integration, e2e…) that no linked test covers yet. */
+/** The test levels the criteria ask (by where they show) that their tests do not cover yet. */
 function levelBlockers(input: BlockerInput, config: ProjectConfig): Blocker[] {
-  // Not strict: the levels a type asks are suggestions (lastro req work lists them), not a hold on approval.
+  // Not strict: the levels are suggestions (lastro req work lists them), not a hold on approval.
   if (!config.tests.strict) return [];
-  const wanted = config.types[input.type]?.tests.levels ?? [];
-  if (wanted.length === 0) return [];
-  const covered = levelsCovered(input.criteria.flatMap((c) => c.testRefs ?? []), config.tests.levels);
-  return wanted.filter((level) => !covered.has(level)).map((level) => ({ kind: "missing_test_level", detail: level, blocks: "approved" }));
+  const target = { code: "", type: input.type, criteria: input.criteria.map((c) => ({ code: c.code, tests: c.testRefs ?? [], checks: c.checks ?? null })) };
+  return missingTests(target, config)
+    // A criterion with no test at all is already held by criterion_without_test.
+    .filter((m) => m.criterion === null || m.hasTests || input.criteria.find((c) => c.code === m.criterion)?.checks)
+    .map((m) => ({ kind: "missing_test_level", detail: m.criterion ? `${m.criterion} ${m.level}` : m.level, blocks: "approved" }));
 }
 
 /** Everything that holds a requirement back, each with the transition it blocks. */

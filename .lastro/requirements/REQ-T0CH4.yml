@@ -22,21 +22,18 @@ acceptance:
     tests:
       - tests/unit/changed-files.test.ts::are those it names whose content changed while it ran, not what another agent changed meanwhile
       - tests/unit/changed-files.test.ts::finds a file by its path from the repository, from the command's folder, absolute, or a tail of it
-    locked: sha256:804c4241afe901d1a0ce6e0b86d4e0abf423eb503f12c4498cb98c06428885dc
-    locked_at: 2026-11-30T15:03:35.933Z
+    approved_at: 2026-11-30T15:03:35.933Z
   - id: AC-2
     text: Given a subagent that declared one requirement and the main agent another, then each keeps its own and a declaration by one does not move the other's.
     tests:
       - "tests/unit/changed-files.test.ts::is kept per agent: a subagent's does not move another's, and the main agent falls back to the repository's"
       - tests/unit/changed-files.test.ts::is the one it declared, by the CLI or lastro_start, and nothing else
-    locked: sha256:ba7169ad048fd66f2381858951e05b695c7df01e8bf411f1b10d5dc4aa1e2a4f
-    locked_at: 2026-11-30T15:03:35.934Z
+    approved_at: 2026-11-30T15:03:35.934Z
   - id: AC-3
     text: Given two requirements started on the same branch and no requirement named, when a file is touched, then it goes to neither.
     tests:
       - tests/integration/agent-unblocked.test.ts::go only to the requirement the agent names, and to none when several are in building and nothing tells
-    locked: sha256:7e397340e22c6704eccf797d63ccd0c7ef90a98c3056c78f1807786ddb5ee98a
-    locked_at: 2026-11-30T15:03:35.934Z
+    approved_at: 2026-11-30T15:03:35.934Z
 decisions: []
 questions: []
 depends_on: []

@@ -1,12 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { open, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
-
-async function open(page: Page, path: string) {
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
-}
 
 test("the test catalog shows flaky and orphan tests and the criteria without a test", async ({ page }) => {
   await signIn(page);

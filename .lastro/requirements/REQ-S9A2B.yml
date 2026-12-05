@@ -19,8 +19,7 @@ acceptance:
     tests:
       - tests/e2e/runs.spec.ts::a run says which tests passed again since the previous run, and links to it (REQ-S9A2B)
       - tests/integration/runs.test.ts::lists the tests that started failing and those passing again in separate lists (REQ-S9A2B)
-    locked: sha256:5c92225248e79c1d7795b4809b53315a554eeb73a5cc24e36b1b3cd7357b52ec
-    locked_at: 2026-11-27T04:23:38.388Z
+    approved_at: 2026-11-27T04:23:38.388Z
 decisions: []
 questions: []
 depends_on: []

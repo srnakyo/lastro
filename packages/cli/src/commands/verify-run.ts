@@ -1,6 +1,7 @@
 import { projectConfigSchema } from "@lastro/shared";
-import { boundFiles, commitInfo, fileHashes, fileLines, selectionWarnings, testBlocks, treeHash, verify, type RunReport } from "@lastro/runner";
-import type { LastroClient } from "../api/client";
+import { boundFiles, commitInfo, discoverTests, fileHashes, fileLines, selectionWarnings, testBlocks, treeHash, verify, type RunReport } from "@lastro/runner";
+import { OfflineError, type LastroClient } from "../api/client";
+import { Outbox, PlanCache } from "./outbox";
 import { VerifyMemory, type PlannedRequirement } from "./verify-memory";
 
 interface Plan {
@@ -21,6 +22,11 @@ export interface VerifyOptions {
   changed?: boolean;
   /** Every active requirement, changed or not (before a delivery). */
   all?: boolean;
+  /**
+   * A review run, before a merge: the commands' review form (the whole project), the review-only commands, the
+   * slow tests and coverage, for the requirements named (a delivery's, DLV-…) or every active one.
+   */
+  review?: boolean;
 }
 
 export interface GateState {
@@ -49,6 +55,8 @@ export interface VerifyOutcome {
   warnings: string[];
   /** The requirements a verify of what changed took, and the shared files that pulled the most of them in. */
   block?: { codes: string[]; shared: { file: string; requirements: number }[] };
+  /** The server was down: the run is kept and sent when it answers; the gates are this machine's view. */
+  offline?: boolean;
 }
 
 const emptyReport = (root: string, trigger: RunReport["trigger"]): RunReport => ({
@@ -64,11 +72,16 @@ const passedBefore = (status: string): GateState => ({ pass: true, agentCanFix: 
  * without the slow ones, coverage only when it counts, and a named requirement verified with nothing changed is
  * not run again.
  */
-export async function runVerify(client: LastroClient, root: string, project: string, codes: string | string[] | undefined, trigger: RunReport["trigger"], options: VerifyOptions = {}): Promise<VerifyOutcome> {
-  const wanted = (Array.isArray(codes) ? codes : codes ? [codes] : []).map((c) => c.toUpperCase());
-  const plan = await client.get<Plan>(`/projects/${project}/verify-plan`);
+export async function runVerify(client: LastroClient, root: string, project: string, codes: string | string[] | undefined, trigger: RunReport["trigger"], given: VerifyOptions = {}): Promise<VerifyOutcome> {
+  const outbox = new Outbox(root);
+  const { plan, offline } = await new PlanCache(root).load<Plan>(client, project, `/projects/${project}/verify-plan`);
+  // Runs kept while the server was down go first, so the server sees them in order.
+  if (!offline && outbox.pending().length) await outbox.flush(client);
+  const wanted = offline ? namedCodes(codes) : await expandDeliveries(client, project, namedCodes(codes));
+  // A review proves everything asked again, the slow tests and coverage included.
+  const options: VerifyOptions = given.review ? { ...given, force: true, slow: true, coverage: true, all: wanted.length === 0 } : given;
   const config = projectConfigSchema.parse(plan.config);
-  const named = await namedRequirements(client, project, plan, wanted);
+  const named = offline ? plan.requirements.filter((r) => wanted.includes(r.code)) : await namedRequirements(client, project, plan, wanted);
   const memory = new VerifyMemory(root);
   const blockOf = options.all ? plan.requirements : options.changed || wanted.length === 0 ? memory.block(plan.requirements, config) : [];
   const targets = [...named, ...blockOf.filter((r) => !named.some((n) => n.code === r.code))];
@@ -83,12 +96,64 @@ export async function runVerify(client: LastroClient, root: string, project: str
   if (toRun.length === 0) return { runId: null, status: "passed", gates: kept, report: emptyReport(root, trigger), leftOut: [], ...base };
   const all = trigger === "ci" || options.slow;
   const leaveOut = new Map(all ? [] : (plan.slowTests ?? []).map((t) => [t.ref, t.seconds]));
-  const report = await verify(root, config, toRun, trigger, { leaveOut, coverage: !!options.coverage || config.tests.strict || trigger === "ci" });
-  const saved = await client.post<{ runId: string; status: string; gates: Record<string, GateState>; reopened?: string[] }>(`/projects/${project}/runs`, report);
+  const report = await verify(root, config, withDiscovered(root, config, toRun), trigger, { leaveOut, coverage: !!options.coverage || config.tests.strict || trigger === "ci", review: !!options.review || trigger === "ci" });
+  const saved = await sendRun(client, outbox, project, report, offline);
   memory.remember(toRun.map((r) => ({ requirement: r, passed: saved.gates[r.code]?.pass ?? false })), config);
   const ranTests = new Set(toRun.flatMap((r) => r.tests ?? []));
   const leftOut = (plan.slowTests ?? []).filter((t) => leaveOut.has(t.ref) && ranTests.has(t.ref));
   return { ...saved, gates: { ...saved.gates, ...kept }, report, leftOut, ...base };
+}
+
+/**
+ * Each requirement with the test files that name it ("… (REQ-XXXXX AC-1)") but are not linked yet: they run
+ * now, and the server links their tests by name when it records the run. Nobody has to link them by hand.
+ */
+function withDiscovered<T extends PlannedRequirement & { testFiles: string[] }>(root: string, config: ReturnType<typeof projectConfigSchema.parse>, reqs: T[]): T[] {
+  const found = discoverTests(root, config.tests.levels, reqs.map((r) => r.code));
+  return reqs.map((r) => {
+    const extra = (found.get(r.code) ?? []).filter((f) => !r.testFiles.includes(f));
+    return extra.length ? { ...r, discovered: extra } : r;
+  });
+}
+
+const namedCodes = (codes: string | string[] | undefined) => (Array.isArray(codes) ? codes : codes ? [codes] : []).map((c) => c.toUpperCase());
+
+type Saved = { runId: string | null; status: string; gates: Record<string, GateState>; reopened?: string[]; offline?: boolean };
+
+/** Records the run; with the server down, keeps it for later and judges it here, by its stages. */
+async function sendRun(client: LastroClient, outbox: Outbox, project: string, report: RunReport, offline: boolean): Promise<Saved> {
+  if (!offline) {
+    try {
+      return await client.post<Saved>(`/projects/${project}/runs`, report);
+    } catch (error) {
+      if (!(error instanceof OfflineError)) throw error;
+    }
+  }
+  outbox.keep(project, report);
+  return { runId: null, offline: true, ...localGates(report) };
+}
+
+/** The gate as this machine sees a run: a requirement passes when every stage it ran passed. */
+export function localGates(report: RunReport): { status: string; gates: Record<string, GateState> } {
+  const gates: Record<string, GateState> = {};
+  for (const s of report.stages) {
+    if (!s.requirement) continue;
+    const g = gates[s.requirement] ?? { pass: true, agentCanFix: [], askDev: [], advice: ["the server is down: judged here, by the stages; the run is sent when it answers"] };
+    if (s.status !== "passed") g.agentCanFix.push(`${s.stage}${s.condition ? ` · ${s.condition}` : ""} ${s.status}`);
+    g.pass = g.agentCanFix.length === 0;
+    gates[s.requirement] = g;
+  }
+  return { status: Object.values(gates).every((g) => g.pass) ? "passed" : "failed", gates };
+}
+
+/** A delivery named (DLV-…) stands for its requirements. */
+async function expandDeliveries(client: LastroClient, project: string, codes: string[]): Promise<string[]> {
+  const out: string[] = [];
+  for (const code of codes) {
+    if (!code.startsWith("DLV-")) out.push(code);
+    else out.push(...(await client.get<{ items: { code: string }[] }>(`/projects/${project}/deliveries/${code}`)).items.map((i) => i.code));
+  }
+  return [...new Set(out)];
 }
 
 /** Past this many requirements, a verify of what changed says which shared files pulled them in. */

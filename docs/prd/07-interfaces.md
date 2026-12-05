@@ -32,6 +32,7 @@ Lastro doesn't call an LLM. Breaking the source into atomic requirements is done
 |---|---|
 | `lastro req new\|edit\|show\|list` | Creates, edits, shows and lists requirements, with filters by state, type and package |
 | `lastro req work <REQ>` | Says which requirement you work on (the files you change count for it) and suggests the tests, one line per criterion without one: the level, the folder and the name with the `REQ-XXXXX AC-n` tag that links it |
+| `lastro req update <REQ> <file\|-> [--reason "<reason>"]` | Changes the spec from a YAML or JSON patch (criteria as `does`, `shows`, `checks`). After approval it is a revision, kept with the reason |
 | `lastro req elsewhere <REQ> <AC> "<check>"` | Writes on the criterion, in one line, what the developer checks outside dev (staging, production). Holds nothing |
 | `lastro diagram put <name> --title "…" --file <file.mmd>` | Draws or updates a diagram of the system in Mermaid (architecture, a flow, the data model); `lastro diagram list` and `lastro diagram rm <name>` |
 | `lastro pending [PKG]` | Only what hasn't reached `verified`, grouped by reason: missing field, open question, awaiting approval, in implementation, gate red |
@@ -39,8 +40,8 @@ Lastro doesn't call an LLM. Breaking the source into atomic requirements is done
 | `lastro answer <Q> "<answer>" --source <SRC@anchor>` | Records the answer the developer or the requester gave and creates the `client_answer` decision |
 | `lastro decide <REQ> "<decision>" --reason "<reason>"` | Records a decision |
 | `lastro decision confirm\|merge\|overturn <DEC>` | Confirms a decision, merges it into the one it repeats, or overturns it |
-| `lastro approve <REQ\|PKG>` | Approves by hand (Lastro approves by itself on the first verify). Also locks the criteria |
-| `lastro lock\|unlock <REQ>` | Locks or unlocks criteria and tests, recorded in the audit |
+| `lastro approve <REQ\|PKG>` | Approves by hand (Lastro approves by itself on the first verify). Locks nothing: criteria lock when their delivery is merged |
+| `lastro unlock <REQ> --reason "<reason>"` | Unlocks a delivered requirement: a revision with the reason, and the requirement goes back to building. Recorded in the audit |
 | `lastro drop <REQ> --reason "<reason>"` | Drops the item from scope |
 
 ### Verification and delivery
@@ -48,20 +49,38 @@ Lastro doesn't call an LLM. Breaking the source into atomic requirements is done
 | Command | What it does |
 |---|---|
 | `lastro start <REQ>` | Moves to `building` and records the branch |
-| `lastro verify [REQ\|PKG]` | Runs the flow's automatic stages, under each required condition, and records the evidence |
+| `lastro verify [REQ\|PKG\|DLV] [--review]` | Runs the flow's automatic stages, under each required condition, and records the evidence. While building, typecheck and lint check only the touched files; `--review` runs everything once |
 | `lastro check <REQ> <stage> --pass\|--fail --by <role> --ref "<reference>"` | Signs a manual stage, with where it was approved |
-| `lastro gate [--session\|--changed\|--ci] [REQ]` | Evaluates the gate. Exits with code 0 only if it passes. With `--ci` it runs everything again |
+| `lastro gate [--session\|--changed\|--ci\|--pre-push\|--warn] [REQ]` | Evaluates the gate. Exits with code 0 only if it passes. With `--ci` it runs everything again; with `--pre-push` it holds only a push to a merge branch; with `--warn` it says what is red and exits 0 |
 | `lastro package new\|close\|show` | Manages delivery rounds |
 | `lastro report <PKG> [--format md\|html\|pdf] [--audience client\|dev]` | Item-by-item report |
 | `lastro accept <REQ\|PKG> --ref "<reference>"` | Records the requester's acceptance |
 | `lastro incident new "<complaint>" --source <SRC@anchor>` | Records an incident and reopens the requirement |
 | `lastro incident triage <INC> --triage bug --cause spec_gap --billing courtesy` | Records the triage, cause and billing |
 
+### Deliveries
+
+| Command | What it does |
+|---|---|
+| `lastro dlv list [--all]` | The deliveries in progress (`--all`: the closed ones too), each with its stage, loop and what it misses |
+| `lastro dlv new "<title>" [--goal "<text>"] [--req <REQ>...]` | Starts a delivery for a piece of work asked for |
+| `lastro dlv show <DLV>` | The stages, NOW, MISSING and the waves, as the dashboard shows them |
+| `lastro dlv script <DLV>` | The test script: each criterion as a step (do, must show), with its checks |
+| `lastro dlv answer <DLV> <question> "<answer>"` | Answers a scope question: `problem`, `scope`, `rules`, `trust` or `size` |
+| `lastro dlv add\|remove <DLV> <REQ>...` | Adds requirements to the delivery or takes them out |
+| `lastro dlv plan <DLV> <REQ,REQ> <REQ>...` | Plans the loop in waves, each a comma-separated list |
+| `lastro dlv next <DLV> [--commit <sha>] [--ref <reference>]` | Moves on when the stage is done; after a failure, opens the next loop. At the merge, says where it was merged |
+| `lastro dlv back <DLV> --reason "<reason>" [--to <stage>]` | Goes back to an earlier stage; from the build on, a new loop |
+| `lastro dlv check <DLV> <REQ> <AC> --pass\|--fail [--note "<text>"] [--via <test>]` | Marks a step of the script in the local test or in production; `--all` marks every step passed |
+| `lastro dlv verdict <DLV> --approve\|--changes [--note "<text>"]` | The review's verdict on the loop |
+
 ### Server, documentation and export
 
 | Command | What it does |
 |---|---|
-| `lastro export [--out .lastro] [--json]` | Writes the project's deterministic snapshot to `.lastro/`, for review in the PR and for the offline gate. With `--json`, writes the same content to standard output |
+| `lastro export [--out .lastro] [--json] [--config]` | Writes the project's deterministic snapshot to `.lastro/`, for review in the PR and for the offline gate. A lastro.yml changed in the repository is kept (`--config` writes the server's). With `--json`, writes the same content to standard output |
+| `lastro autostart ["<command>"] [--cwd <dir>] [--off]` | Remembers how to start a local server: the CLI starts it again when it finds it down |
+| `lastro sync` | Sends the runs kept while the server was down |
 | `lastro import [<folder>]` | Loads a `.lastro/` snapshot into the server, showing first what will change |
 | `lastro mcp` | Bridges the agent's stdio to the server's `/api/mcp` route, with the token |
 | `lastro docs build [--format md\|html\|pdf] [--out docs/lastro]` | Generates the project's documentation from the data |
@@ -82,7 +101,7 @@ Tools for the agent. None of them approves, accepts, unlocks or signs off a manu
 | `lastro_list` | Requirements by state, type and package |
 | `lastro_get_source` | A passage of a source, by anchor |
 | `lastro_propose_requirements` | Proposes items from a source. They start as `captured` and need a literal quote |
-| `lastro_update_requirement` | Fills in spec fields. Doesn't change the state to `approved` |
+| `lastro_update_requirement` | Fills in spec fields. Doesn't change the state to `approved`. After approval, with a `reason`: a revision |
 | `lastro_record_decision` | Records an assumption or decision (`decided_by: agent`, `status: proposed`) |
 | `lastro_ask` | Opens a question for the dev or for the requester |
 | `lastro_link_test` | Links a test to an acceptance criterion |
@@ -93,6 +112,10 @@ Tools for the agent. None of them approves, accepts, unlocks or signs off a manu
 | `lastro_pause` | Records a pause with a reason, so the end-of-response hook doesn't block |
 | `lastro_triage_incident` | Proposes the triage and cause of an incident; `lastro incident triage` records it |
 | `lastro_glossary` | Search for terms and invariants |
+| `lastro_deliveries`, `lastro_delivery` | The deliveries in progress, and one delivery with its stages, what it misses, its waves and its script |
+| `lastro_delivery_create`, `_answer`, `_items`, `_plan` | Start a delivery, answer its scope, add or remove requirements, plan the waves |
+| `lastro_delivery_next`, `_back` | Move on (or open the next loop after a failure), go back with a reason |
+| `lastro_delivery_check`, `_verdict` | Mark a step of the script, give the review's verdict |
 
 MCP resources: `lastro://glossary`, `lastro://design`, `lastro://config`, `lastro://package/<id>`.
 

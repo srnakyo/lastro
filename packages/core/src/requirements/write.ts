@@ -1,7 +1,7 @@
-import type { RequirementData, RequirementUpdateData } from "@lastro/shared";
+import { criterionText, type RequirementData, type RequirementUpdateData } from "@lastro/shared";
 import type { Prisma } from "@lastro/database";
 import type { Tx } from "../db";
-import { notFound } from "../errors";
+import { LastroError, notFound } from "../errors";
 
 type Fields = Partial<Omit<RequirementData, "citations" | "criteria" | "code" | "package" | "dependsOn">>;
 
@@ -29,14 +29,24 @@ export async function packageId(tx: Tx, projectId: string, code: string | undefi
   return pkg.id;
 }
 
-export async function replaceCriteria(tx: Tx, requirementId: string, criteria: NonNullable<RequirementUpdateData["criteria"]>) {
-  // A criterion rewritten without its note for another environment keeps the note it had.
-  const notes = new Map((await tx.criterion.findMany({ where: { requirementId }, select: { code: true, elsewhere: true } })).map((c) => [c.code, c.elsewhere]));
+/**
+ * Writes a requirement's criteria anew. A criterion keeps, by its code, the note for another environment it had
+ * (when not sent again) and its approval date; one added to an approved requirement is approved as it is added.
+ */
+export async function replaceCriteria(tx: Tx, requirementId: string, criteria: NonNullable<RequirementUpdateData["criteria"]>, approvedNow = false) {
+  const before = new Map((await tx.criterion.findMany({ where: { requirementId }, select: { code: true, elsewhere: true, approvedAt: true, preexistingDecision: true } })).map((c) => [c.code, c]));
   await tx.criterion.deleteMany({ where: { requirementId } });
   for (const [position, c] of criteria.entries()) {
-    const elsewhere = c.elsewhere === undefined ? (notes.get(c.code) ?? null) : c.elsewhere;
+    const text = criterionText(c);
+    if (!text) throw new LastroError("VALIDATION", `${c.code}: write the criterion as text, or as what is done (does) and what must show (shows)`);
+    const old = before.get(c.code);
+    const elsewhere = c.elsewhere === undefined ? (old?.elsewhere ?? null) : c.elsewhere;
     await tx.criterion.create({
-      data: { requirementId, code: c.code, text: c.text, position, elsewhere, tests: { create: c.tests.map((testRef) => ({ testRef })) } },
+      data: {
+        requirementId, code: c.code, text, does: c.does ?? null, shows: c.shows ?? null, checks: c.checks ?? null, position, elsewhere,
+        approvedAt: old?.approvedAt ?? (approvedNow ? new Date() : null), preexistingDecision: old?.preexistingDecision ?? null,
+        tests: { create: c.tests.map((testRef) => ({ testRef })) },
+      },
     });
   }
 }

@@ -3,7 +3,7 @@ import { criteriaService, decisionsService, glossaryService, incidentsService, l
 import { database } from "@lastro/database";
 import { projectConfigSchema, type RunReportInput } from "@lastro/shared";
 import { resetDatabase } from "../helpers/db";
-import { agent, createBriefSource, createProject, discountRequirement } from "../helpers/fixtures";
+import { agent, createBriefSource, createProject, discountRequirement, lockCriteria } from "../helpers/fixtures";
 
 beforeEach(resetDatabase);
 
@@ -94,6 +94,7 @@ describe("runs and the gate", () => {
 describe("gate rules beyond stages and tests", () => {
   it("fails naming a locked test whose file changed after it was sealed, until it is unlocked", async () => {
     const { project, actor, code } = await building();
+    await lockCriteria(project.id, code);
     const sealed = { ...report(code, "passed"), testFiles: { "tests/discount.test.ts": "sha256:one" } };
     expect((await runsService.record(project.id, agent, sealed)).gates[code]?.pass).toBe(true);
     const edited = await runsService.gate(project.id, { [code]: "sha256:a" }, { testFiles: { "tests/discount.test.ts": "sha256:two" } });

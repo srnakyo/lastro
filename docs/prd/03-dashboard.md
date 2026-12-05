@@ -43,8 +43,9 @@ The global search finds anything by ID, by a passage of the quote or by the test
 | Page | What it shows |
 |---|---|
 | **Home** | One card per project in the workspace: coverage, tests run, passed, failed, gate and last run |
-| **Project overview** | KPI cards (requirements covered by tests, tests run, passed, failed and pending), the result distribution bar, the latest runs, quality per module, the funnel by state, what holds items back, and the open decisions and questions. "Pending" here is only what hasn't been verified |
-| **Requirements** | The filterable list, grouped by package in the requester's numbering. In the detail: the quote side by side with the source passage, the fields, the criteria, each criterion's tests by condition and its check for another environment (`elsewhere`), the evidence by commit, the traceability and QA flow diagrams, the decisions, the questions, the state history and the actions (approve, unlock, drop, answer) in dialogs |
+| **Deliveries** | The project's home: its deliveries, the ones in progress first (detailed below) |
+| **Project overview** | At `/overview`: KPI cards (requirements covered by tests, tests run, passed, failed and pending), the result distribution bar, the latest runs, quality per module, the funnel by state, what holds items back, and the open decisions and questions. "Pending" here is only what hasn't been verified |
+| **Requirements** | The filterable list, grouped by package in the requester's numbering. In the detail: the quote side by side with the source passage, the fields, the criteria, each criterion's tests by condition and its check for another environment (`elsewhere`), the evidence by commit, the traceability and QA flow diagrams, each criterion as its script (do, must show, where), the revisions with their reasons, the decisions, the questions, the state history and the actions (approve, unlock a delivered requirement, drop, answer) in dialogs |
 | **Tests** | The catalog of every test in the project (detailed below) |
 | **Runs** | List and detail of every `lastro verify` and every CI run (detailed below) |
 | **Bugs** | Incidents after delivery, with triage, cause and billing (fix, courtesy or quote) |
@@ -55,6 +56,10 @@ The global search finds anything by ID, by a passage of the quote or by the test
 | **Glossary and design contract** | The terms, the invariants, the allowed components and the reference screens |
 | **Settings** | Visual editor for QA flows, conditions and commands (add, remove and reorder stages and conditions), workspace members and tokens |
 | **Audit** | The append-only log of every change: who made it, when, through which entry point (dashboard, API, CLI or MCP) and what changed |
+
+### The project opens on its deliveries
+
+The project opens on its deliveries: the ones in progress first, each with where it is now and what it still misses. The delivery page shows the line of stages, NOW and MISSING, the waves, the test script and what happened, and follows the agent live. The stages done once (scope, criteria) sit apart from the ones done again on each loop, with the loop number; each stage shows how much of it is done. Moving on, going back, answering the scope, planning the waves, marking the steps of the script and the review's verdict happen there, in dialogs.
 
 ### Tests page
 

@@ -28,10 +28,12 @@ import { Route as AppProjectsKeyBugsRouteImport } from './routes/_app.projects.$
 import { Route as AppProjectsKeyDiagramsRouteImport } from './routes/_app.projects.$key.diagrams'
 import { Route as AppProjectsKeyGlossaryRouteImport } from './routes/_app.projects.$key.glossary'
 import { Route as AppProjectsKeyGuideRouteImport } from './routes/_app.projects.$key.guide'
+import { Route as AppProjectsKeyOverviewRouteImport } from './routes/_app.projects.$key.overview'
 import { Route as AppProjectsKeyRequirementsRouteImport } from './routes/_app.projects.$key.requirements'
 import { Route as AppProjectsKeySettingsRouteImport } from './routes/_app.projects.$key.settings'
 import { Route as AppProjectsKeyTestsRouteImport } from './routes/_app.projects.$key.tests'
 import { Route as ApiProjectsKeySourcesRouteImport } from './routes/api/projects.$key.sources'
+import { Route as AppProjectsKeyDeliveriesCodeRouteImport } from './routes/_app.projects.$key.deliveries.$code'
 import { Route as AppProjectsKeyDocsIndexRouteImport } from './routes/_app.projects.$key.docs.index'
 import { Route as AppProjectsKeyDocsDocRouteImport } from './routes/_app.projects.$key.docs.$doc'
 import { Route as AppProjectsKeyRequirementsIndexRouteImport } from './routes/_app.projects.$key.requirements.index'
@@ -141,6 +143,11 @@ const AppProjectsKeyGuideRoute = AppProjectsKeyGuideRouteImport.update({
   path: '/guide',
   getParentRoute: () => AppProjectsKeyRoute,
 } as any)
+const AppProjectsKeyOverviewRoute = AppProjectsKeyOverviewRouteImport.update({
+  id: '/overview',
+  path: '/overview',
+  getParentRoute: () => AppProjectsKeyRoute,
+} as any)
 const AppProjectsKeyRequirementsRoute =
   AppProjectsKeyRequirementsRouteImport.update({
     id: '/requirements',
@@ -162,6 +169,12 @@ const ApiProjectsKeySourcesRoute = ApiProjectsKeySourcesRouteImport.update({
   path: '/api/projects/$key/sources',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppProjectsKeyDeliveriesCodeRoute =
+  AppProjectsKeyDeliveriesCodeRouteImport.update({
+    id: '/deliveries/$code',
+    path: '/deliveries/$code',
+    getParentRoute: () => AppProjectsKeyRoute,
+  } as any)
 const AppProjectsKeyDocsIndexRoute = AppProjectsKeyDocsIndexRouteImport.update({
   id: '/docs/',
   path: '/docs/',
@@ -259,11 +272,13 @@ export interface FileRoutesByFullPath {
   '/projects/$key/diagrams': typeof AppProjectsKeyDiagramsRoute
   '/projects/$key/glossary': typeof AppProjectsKeyGlossaryRoute
   '/projects/$key/guide': typeof AppProjectsKeyGuideRoute
+  '/projects/$key/overview': typeof AppProjectsKeyOverviewRoute
   '/projects/$key/requirements': typeof AppProjectsKeyRequirementsRouteWithChildren
   '/projects/$key/settings': typeof AppProjectsKeySettingsRoute
   '/projects/$key/tests': typeof AppProjectsKeyTestsRoute
   '/api/projects/$key/sources': typeof ApiProjectsKeySourcesRoute
   '/projects/$key/': typeof AppProjectsKeyIndexRoute
+  '/projects/$key/deliveries/$code': typeof AppProjectsKeyDeliveriesCodeRoute
   '/projects/$key/docs/$doc': typeof AppProjectsKeyDocsDocRoute
   '/projects/$key/requirements/$code': typeof AppProjectsKeyRequirementsCodeRoute
   '/projects/$key/requirements/decisions': typeof AppProjectsKeyRequirementsDecisionsRoute
@@ -296,10 +311,12 @@ export interface FileRoutesByTo {
   '/projects/$key/diagrams': typeof AppProjectsKeyDiagramsRoute
   '/projects/$key/glossary': typeof AppProjectsKeyGlossaryRoute
   '/projects/$key/guide': typeof AppProjectsKeyGuideRoute
+  '/projects/$key/overview': typeof AppProjectsKeyOverviewRoute
   '/projects/$key/settings': typeof AppProjectsKeySettingsRoute
   '/projects/$key/tests': typeof AppProjectsKeyTestsRoute
   '/api/projects/$key/sources': typeof ApiProjectsKeySourcesRoute
   '/projects/$key': typeof AppProjectsKeyIndexRoute
+  '/projects/$key/deliveries/$code': typeof AppProjectsKeyDeliveriesCodeRoute
   '/projects/$key/docs/$doc': typeof AppProjectsKeyDocsDocRoute
   '/projects/$key/requirements/$code': typeof AppProjectsKeyRequirementsCodeRoute
   '/projects/$key/requirements/decisions': typeof AppProjectsKeyRequirementsDecisionsRoute
@@ -335,11 +352,13 @@ export interface FileRoutesById {
   '/_app/projects/$key/diagrams': typeof AppProjectsKeyDiagramsRoute
   '/_app/projects/$key/glossary': typeof AppProjectsKeyGlossaryRoute
   '/_app/projects/$key/guide': typeof AppProjectsKeyGuideRoute
+  '/_app/projects/$key/overview': typeof AppProjectsKeyOverviewRoute
   '/_app/projects/$key/requirements': typeof AppProjectsKeyRequirementsRouteWithChildren
   '/_app/projects/$key/settings': typeof AppProjectsKeySettingsRoute
   '/_app/projects/$key/tests': typeof AppProjectsKeyTestsRoute
   '/api/projects/$key/sources': typeof ApiProjectsKeySourcesRoute
   '/_app/projects/$key/': typeof AppProjectsKeyIndexRoute
+  '/_app/projects/$key/deliveries/$code': typeof AppProjectsKeyDeliveriesCodeRoute
   '/_app/projects/$key/docs/$doc': typeof AppProjectsKeyDocsDocRoute
   '/_app/projects/$key/requirements/$code': typeof AppProjectsKeyRequirementsCodeRoute
   '/_app/projects/$key/requirements/decisions': typeof AppProjectsKeyRequirementsDecisionsRoute
@@ -375,11 +394,13 @@ export interface FileRouteTypes {
     | '/projects/$key/diagrams'
     | '/projects/$key/glossary'
     | '/projects/$key/guide'
+    | '/projects/$key/overview'
     | '/projects/$key/requirements'
     | '/projects/$key/settings'
     | '/projects/$key/tests'
     | '/api/projects/$key/sources'
     | '/projects/$key/'
+    | '/projects/$key/deliveries/$code'
     | '/projects/$key/docs/$doc'
     | '/projects/$key/requirements/$code'
     | '/projects/$key/requirements/decisions'
@@ -412,10 +433,12 @@ export interface FileRouteTypes {
     | '/projects/$key/diagrams'
     | '/projects/$key/glossary'
     | '/projects/$key/guide'
+    | '/projects/$key/overview'
     | '/projects/$key/settings'
     | '/projects/$key/tests'
     | '/api/projects/$key/sources'
     | '/projects/$key'
+    | '/projects/$key/deliveries/$code'
     | '/projects/$key/docs/$doc'
     | '/projects/$key/requirements/$code'
     | '/projects/$key/requirements/decisions'
@@ -450,11 +473,13 @@ export interface FileRouteTypes {
     | '/_app/projects/$key/diagrams'
     | '/_app/projects/$key/glossary'
     | '/_app/projects/$key/guide'
+    | '/_app/projects/$key/overview'
     | '/_app/projects/$key/requirements'
     | '/_app/projects/$key/settings'
     | '/_app/projects/$key/tests'
     | '/api/projects/$key/sources'
     | '/_app/projects/$key/'
+    | '/_app/projects/$key/deliveries/$code'
     | '/_app/projects/$key/docs/$doc'
     | '/_app/projects/$key/requirements/$code'
     | '/_app/projects/$key/requirements/decisions'
@@ -620,6 +645,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProjectsKeyGuideRouteImport
       parentRoute: typeof AppProjectsKeyRoute
     }
+    '/_app/projects/$key/overview': {
+      id: '/_app/projects/$key/overview'
+      path: '/overview'
+      fullPath: '/projects/$key/overview'
+      preLoaderRoute: typeof AppProjectsKeyOverviewRouteImport
+      parentRoute: typeof AppProjectsKeyRoute
+    }
     '/_app/projects/$key/requirements': {
       id: '/_app/projects/$key/requirements'
       path: '/requirements'
@@ -647,6 +679,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/projects/$key/sources'
       preLoaderRoute: typeof ApiProjectsKeySourcesRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/projects/$key/deliveries/$code': {
+      id: '/_app/projects/$key/deliveries/$code'
+      path: '/deliveries/$code'
+      fullPath: '/projects/$key/deliveries/$code'
+      preLoaderRoute: typeof AppProjectsKeyDeliveriesCodeRouteImport
+      parentRoute: typeof AppProjectsKeyRoute
     }
     '/_app/projects/$key/docs/': {
       id: '/_app/projects/$key/docs/'
@@ -781,10 +820,12 @@ interface AppProjectsKeyRouteChildren {
   AppProjectsKeyDiagramsRoute: typeof AppProjectsKeyDiagramsRoute
   AppProjectsKeyGlossaryRoute: typeof AppProjectsKeyGlossaryRoute
   AppProjectsKeyGuideRoute: typeof AppProjectsKeyGuideRoute
+  AppProjectsKeyOverviewRoute: typeof AppProjectsKeyOverviewRoute
   AppProjectsKeyRequirementsRoute: typeof AppProjectsKeyRequirementsRouteWithChildren
   AppProjectsKeySettingsRoute: typeof AppProjectsKeySettingsRoute
   AppProjectsKeyTestsRoute: typeof AppProjectsKeyTestsRoute
   AppProjectsKeyIndexRoute: typeof AppProjectsKeyIndexRoute
+  AppProjectsKeyDeliveriesCodeRoute: typeof AppProjectsKeyDeliveriesCodeRoute
   AppProjectsKeyDocsDocRoute: typeof AppProjectsKeyDocsDocRoute
   AppProjectsKeyRunsIdRoute: typeof AppProjectsKeyRunsIdRoute
   AppProjectsKeySourcesCodeRoute: typeof AppProjectsKeySourcesCodeRoute
@@ -800,10 +841,12 @@ const AppProjectsKeyRouteChildren: AppProjectsKeyRouteChildren = {
   AppProjectsKeyDiagramsRoute: AppProjectsKeyDiagramsRoute,
   AppProjectsKeyGlossaryRoute: AppProjectsKeyGlossaryRoute,
   AppProjectsKeyGuideRoute: AppProjectsKeyGuideRoute,
+  AppProjectsKeyOverviewRoute: AppProjectsKeyOverviewRoute,
   AppProjectsKeyRequirementsRoute: AppProjectsKeyRequirementsRouteWithChildren,
   AppProjectsKeySettingsRoute: AppProjectsKeySettingsRoute,
   AppProjectsKeyTestsRoute: AppProjectsKeyTestsRoute,
   AppProjectsKeyIndexRoute: AppProjectsKeyIndexRoute,
+  AppProjectsKeyDeliveriesCodeRoute: AppProjectsKeyDeliveriesCodeRoute,
   AppProjectsKeyDocsDocRoute: AppProjectsKeyDocsDocRoute,
   AppProjectsKeyRunsIdRoute: AppProjectsKeyRunsIdRoute,
   AppProjectsKeySourcesCodeRoute: AppProjectsKeySourcesCodeRoute,

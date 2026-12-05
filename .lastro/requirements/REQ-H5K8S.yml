@@ -25,20 +25,17 @@ acceptance:
     text: Given a project with no changes between two runs of `lastro export`, then the written files are byte-identical.
     tests:
       - tests/integration/export.test.ts::writes byte-identical files when nothing changed, and this repository's .lastro/ survives import and export unchanged
-    locked: sha256:8862301547f67b8c231cda703fa540bf59211debf350b0559392ae4149b67c72
-    locked_at: 2026-11-27T04:23:24.963Z
+    approved_at: 2026-11-27T04:23:24.963Z
   - id: AC-2
     text: Given this repository's .lastro/ imported into an empty project, when it is exported again, then every file matches the original.
     tests:
       - tests/integration/export.test.ts::writes byte-identical files when nothing changed, and this repository's .lastro/ survives import and export unchanged
-    locked: sha256:c280b78eb2cf31b70c2bc4ef0498a355b7e2a07aa5f8553eb7bffb8b8b169b98
-    locked_at: 2026-11-27T04:23:24.963Z
+    approved_at: 2026-11-27T04:23:24.963Z
   - id: AC-3
     text: Given a snapshot whose only change is an approval, when `lastro import` runs with an agent token, then the requirement is approved and the output lists the approval as applied.
     tests:
       - tests/integration/snapshot.test.ts::applies an approval the snapshot brings, from the agent's import as from a person's
-    locked: sha256:081bb0b5e6012cea3464069f7ef41bf3835c7442aabbf4a14a087a91a67bf37b
-    locked_at: 2026-11-29T17:21:41.784Z
+    approved_at: 2026-11-29T17:21:41.784Z
 decisions:
   - DEC-F2H5P
 questions:

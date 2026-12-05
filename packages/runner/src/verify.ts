@@ -6,7 +6,8 @@ import { commitInfo, fileHashes, fileLines, treeHash } from "./git";
 import { mergeResults, parseJunit, type TestCaseResult } from "./junit";
 import { planStages } from "./plan";
 import { qualityStage, readCoverage } from "./quality";
-import { fillCommand, pickTests, selectionFor, selects } from "./selection";
+import { namedPattern } from "./discover";
+import { fillCommand, pickTests, selectionFor, selects, touchedFor, usesTouched, type Discovered } from "./selection";
 import { testBlocks } from "./test-blocks";
 import { parseSarif, type Finding } from "./sarif";
 
@@ -20,6 +21,8 @@ export interface RequirementToVerify {
   tests?: string[];
   /** The requester's examples, checked against the test files when the project asks. */
   examples?: { given: string; expect: string }[];
+  /** Test files that name it in their tests ("(REQ-… AC-n)") but are not linked yet: they run, and the run links them. */
+  discovered?: string[];
 }
 
 export interface StageRun {
@@ -52,9 +55,13 @@ export interface RunReport {
   testFileLines: Record<string, string[]>;
   /** Line fingerprints of each linked test's own block: its seal covers that test, not the whole file. */
   testBlocks: Record<string, string[]>;
+  /** A review run: the commands' review form, the slow tests, coverage. */
+  review?: boolean;
 }
 
 export interface VerifyRunOptions {
+  /** A review run: each command's `review` form runs (the whole project), and the review-only commands too. */
+  review?: boolean;
   /** Slow tests to leave out, by ref, with how long their last pass took: they are reported skipped, their last pass stands. */
   leaveOut?: Map<string, number>;
   /** Whether coverage counts in this run (tests.strict, CI or asked): commands see LASTRO_COVERAGE=1, else 0. */
@@ -76,25 +83,37 @@ function readReport(cwd: string, path: string | undefined, parse: (text: string)
 }
 
 /** A stage with nothing to run for these requirements: its command selects tests and none of theirs is at its level. */
-const nothingToRun = (name: string, condition: string | null, env: Record<string, string>): Omit<StageRun, "requirement"> => ({
-  stage: name, condition, command: null, exitCode: null, status: "passed", durationMs: 0, output: "no linked test for this stage: not run", results: [], findings: [], env,
+const nothingToRun = (name: string, condition: string | null, env: Record<string, string>, why = "no linked test for this stage: not run"): Omit<StageRun, "requirement"> => ({
+  stage: name, condition, command: null, exitCode: null, status: "passed", durationMs: 0, output: why, results: [], findings: [], env,
 });
+
+/** What a stage runs: its review form in a review run; while building, its own run, on what was touched. */
+function commandLine(cwd: string, command: ProjectConfig["commands"][string], selection: ReturnType<typeof selectionFor> | null, touched: string[], review: boolean): string | null {
+  if (review && command.review) return command.review;
+  const files = usesTouched(command) ? touchedFor(cwd, command, touched) : [];
+  if (usesTouched(command) && files.length === 0) return null;
+  return selection || files.length ? fillCommand(command.run, { ...(selection ?? { files: [], dirs: [], names: [] }), touched: files }) : command.run;
+}
 
 /**
  * Runs one stage, once, for the linked tests of the requirements that need it (when its command selects tests),
  * without the slow ones: those are reported skipped.
  */
-async function runStage(cwd: string, config: ProjectConfig, name: string, condition: string | null, tests: string[], options: VerifyRunOptions = {}): Promise<Omit<StageRun, "requirement">> {
+async function runStage(cwd: string, config: ProjectConfig, name: string, condition: string | null, scope: { tests: string[]; touched: string[]; discovered: Discovered }, options: VerifyRunOptions = {}): Promise<Omit<StageRun, "requirement">> {
   const command = config.commands[name];
   const cond = condition ? config.conditions[condition] : undefined;
   const conditionEnv = cond?.env ?? {};
+  const tests = scope.tests;
   if (!command) return { stage: name, condition, command: null, exitCode: null, status: "error", durationMs: 0, output: `no command named ${name} in lastro.yml`, results: [], findings: [], env: conditionEnv };
+  if (command.when === "review" && !options.review) return nothingToRun(name, condition, conditionEnv, "runs in a review run only (lastro verify --review): not run while building");
   const leave = options.leaveOut ?? new Map<string, number>();
   const slow = selects(command) ? pickTests(command, config.tests.levels, tests).filter((ref) => leave.has(ref)) : [];
   const skipped = slow.map((ref) => leftOut(ref, leave.get(ref) ?? 0));
-  const selection = selects(command) ? selectionFor(command, config.tests.levels, tests.filter((ref) => !leave.has(ref))) : null;
-  if (selection && selection.files.length === 0) return { ...nothingToRun(name, condition, conditionEnv), results: skipped };
-  const line = selection ? fillCommand(command.run, selection) : command.run;
+  const selection = selects(command) ? selectionFor(command, config.tests.levels, tests.filter((ref) => !leave.has(ref)), scope.discovered) : null;
+  const whole = !!(options.review && command.review);
+  if (!whole && selection && selection.files.length === 0) return { ...nothingToRun(name, condition, conditionEnv), results: skipped };
+  const line = commandLine(cwd, command, selection, scope.touched, !!options.review);
+  if (line === null) return nothingToRun(name, condition, conditionEnv, "none of the files this stage checks was touched: not run");
   const where = command.dir ? join(cwd, command.dir) : cwd;
   const env = { ...(command.env ?? {}), ...(cond?.env ?? {}), ...(condition ? { LASTRO_CONDITION: condition } : {}), LASTRO_COVERAGE: options.coverage ? "1" : "0" };
   for (const report of [command.report?.junit, command.report?.sarif]) if (report) rmSync(join(cwd, report), { force: true });
@@ -121,7 +140,7 @@ async function runStage(cwd: string, config: ProjectConfig, name: string, condit
 export function stageFor(stage: Omit<StageRun, "requirement">, req: RequirementToVerify, config?: ProjectConfig): Omit<StageRun, "requirement"> {
   const command = config?.commands[stage.stage];
   // The stage ran for other requirements' tests; this one has none at its level.
-  if (config && command && selects(command) && selectionFor(command, config.tests.levels, req.tests ?? []).files.length === 0) return nothingToRun(stage.stage, stage.condition, stage.env);
+  if (config && command && selects(command) && selectionFor(command, config.tests.levels, req.tests ?? [], discoveredOf([req])).files.length === 0) return nothingToRun(stage.stage, stage.condition, stage.env);
   if (stage.results.length === 0 || !req.tests?.length) return stage;
   const own = new Set(req.tests);
   const reported = new Set(stage.results.map((r) => r.ref));
@@ -130,6 +149,12 @@ export function stageFor(stage: Omit<StageRun, "requirement">, req: RequirementT
   const unbuilt = stage.exitCode !== null && stage.exitCode !== 0 && mine.some((ref) => !reported.has(ref));
   const failed = unbuilt || stage.results.some((r) => own.has(r.ref) && (r.status === "failed" || r.status === "error")) || stage.findings.some((f) => f.level === "error");
   return { ...stage, status: failed ? "failed" : "passed" };
+}
+
+/** The unlinked test files of these requirements, and the name patterns that pick their tests. */
+function discoveredOf(reqs: RequirementToVerify[]): Discovered {
+  const own = reqs.filter((r) => r.discovered?.length);
+  return { files: [...new Set(own.flatMap((r) => r.discovered ?? []))], patterns: own.map((r) => namedPattern(r.code)) };
 }
 
 /** The files a requirement's evidence is bound to: what it touches, or its test files until it touches anything. */
@@ -143,13 +168,14 @@ export async function verify(cwd: string, config: ProjectConfig, requirements: R
   const started = Date.now();
   const plans = requirements.map((req) => ({ req, stages: planStages(config, req.type).filter((s) => s.kind === "command") }));
   const keyOf = (s: { stage: string; condition: string | null }) => `${s.stage}|${s.condition ?? ""}`;
-  const testsOf = (key: string) => plans.filter((p) => p.stages.some((s) => keyOf(s) === key)).flatMap((p) => p.req.tests ?? []);
+  const of = (key: string) => plans.filter((p) => p.stages.some((s) => keyOf(s) === key));
+  const scopeOf = (key: string) => ({ tests: of(key).flatMap((p) => p.req.tests ?? []), touched: of(key).flatMap((p) => [...p.req.touches, ...(p.req.testFiles ?? [])]), discovered: discoveredOf(of(key).map((p) => p.req)) });
   const done = new Map<string, Omit<StageRun, "requirement">>();
   const stages: StageRun[] = [];
   for (const { req, stages: planned } of plans) {
     for (const s of planned) {
       const key = keyOf(s);
-      if (!done.has(key)) done.set(key, await runStage(cwd, config, s.stage, s.condition, testsOf(key), options));
+      if (!done.has(key)) done.set(key, await runStage(cwd, config, s.stage, s.condition, scopeOf(key), options));
       stages.push({ requirement: req.code, ...stageFor(done.get(key) as Omit<StageRun, "requirement">, req, config) });
     }
   }
@@ -165,5 +191,6 @@ export async function verify(cwd: string, config: ProjectConfig, requirements: R
     testFiles: fileHashes(cwd, requirements.flatMap((r) => r.testFiles ?? [])),
     testFileLines: fileLines(cwd, requirements.flatMap((r) => r.testFiles ?? [])),
     testBlocks: testBlocks(cwd, requirements.flatMap((r) => r.tests ?? [])),
+    ...(options.review ? { review: true } : {}),
   };
 }

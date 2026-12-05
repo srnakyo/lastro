@@ -21,3 +21,15 @@ export const INCIDENT_CAUSES = ["spec_gap", "implementation", "regression", "cli
 export const BILLINGS = ["fix", "courtesy", "quote"] as const;
 export const LANGUAGES = ["en", "pt-BR"] as const;
 export type Language = (typeof LANGUAGES)[number];
+
+/** Where a criterion shows, which decides its test: on a screen (browser test), a rule (unit test), data (integration test). */
+export const CRITERION_CHECKS = ["screen", "rule", "data"] as const;
+export type CriterionCheck = (typeof CRITERION_CHECKS)[number];
+
+/** The stages of a delivery: scope and requirements once, then plan to production each loop. */
+export const DELIVERY_STAGES = ["scope", "requirements", "plan", "build", "local_test", "review", "merge", "production", "done"] as const;
+export type DeliveryStage = (typeof DELIVERY_STAGES)[number];
+
+/** The fixed scope questions of a delivery, in order. */
+export const SCOPE_QUESTIONS = ["problem", "scope", "rules", "trust", "size"] as const;
+export type ScopeQuestion = (typeof SCOPE_QUESTIONS)[number];

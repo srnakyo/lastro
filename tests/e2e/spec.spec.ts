@@ -1,13 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { open, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 test.skip(({ isMobile }) => isMobile, "spec flows run once, on desktop");
-
-async function open(page: Page, path: string) {
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
-}
 
 test("the requirements list says what unlocks them, and the requirement says its next step", async ({ page }) => {
   await signIn(page);
@@ -28,17 +23,15 @@ test("a requirement shows its quote next to the source and what holds it back", 
   await expect(page.getByRole("button", { name: "Approve" })).toBeDisabled();
 });
 
-test("a person unlocks and approves from the dashboard as the agent does from the CLI, and approval locks the criteria again", async ({ page }) => {
+test("a requirement shows each criterion as its script, and nothing to unlock before its delivery (REQ-R3V1S, REQ-S8CR1)", async ({ page }) => {
   await signIn(page);
   await open(page, "/projects/e2e-demo/requirements/REQ-E2E03");
-  await page.getByRole("button", { name: "Unlock criteria" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Unlock criteria" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Approve" })).toBeEnabled();
-  await page.getByRole("button", { name: "Approve" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
-  await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("Locked", { exact: true })).toBeVisible();
+  const criteria = page.locator("div").filter({ has: page.getByRole("heading", { name: "Acceptance criteria" }) }).first();
+  await expect(criteria.getByText("Open the PDF of an invoice with 60 seats")).toBeVisible();
+  await expect(criteria.getByText('A line "Volume discount 8%" above the total')).toBeVisible();
+  await expect(criteria.getByText("screen", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unlock criteria" })).toHaveCount(0);
+  await expect(page.getByText("Locked at delivery")).toHaveCount(0);
 });
 
 test("a blocking question holds its requirement until its answer is recorded", async ({ page }) => {

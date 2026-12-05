@@ -3,7 +3,7 @@ import { criteriaService, lifecycleService, requirementsService, sourcesService 
 import { criterionHash } from "@lastro/shared";
 import { database } from "@lastro/database";
 import { resetDatabase } from "../helpers/db";
-import { agent, createBriefSource, createProject, discountRequirement } from "../helpers/fixtures";
+import { agent, createBriefSource, createProject, deliver, discountRequirement } from "../helpers/fixtures";
 
 beforeEach(resetDatabase);
 
@@ -18,16 +18,16 @@ async function specified(tests?: string[]) {
 }
 
 describe("approval", () => {
-  it("approves a complete requirement by itself, on a draft source, and locks its criteria", async () => {
+  it("approves a complete requirement by itself, on a draft source, without locking its criteria (REQ-R3V1S)", async () => {
     const { project, code } = await specified();
     const view = await requirementsService.get(project.id, code);
     expect(view.status).toBe("approved");
-    expect(view.criteria.every((c) => c.lockedHash?.startsWith("sha256:"))).toBe(true);
+    expect(view.criteria.every((c) => c.lockedHash === null && c.approvedAt !== null)).toBe(true);
   });
 
   it("lets the agent approve and mark a source final, as a person can", async () => {
     const { project, source, code } = await specified();
-    await criteriaService.unlock(project.id, agent, code);
+    await asSpecified(project.id, code);
     await lifecycleService.approve(project.id, agent, code);
     expect((await requirementsService.get(project.id, code)).status).toBe("approved");
     expect(await database().stateEvent.count({ where: { toStatus: "approved", actorType: "agent" } })).toBe(1);
@@ -36,51 +36,52 @@ describe("approval", () => {
   });
 });
 
-describe("locks", () => {
-  it("lets the agent add one more test to a locked criterion, sealed into the lock; unlocking needs a new approval", async () => {
+/** A requirement read back as specified (as an import of one brings it), so a person or the agent approves it. */
+const asSpecified = (projectId: string, code: string) => database().requirement.update({ where: { projectId_code: { projectId, code } }, data: { status: "specified" } });
+
+describe("locks, on delivery (REQ-R3V1S)", () => {
+  it("lets the agent add one more test to a delivered criterion, sealed into the lock; unlocking opens a revision", async () => {
     const { project, code } = await specified();
-    await lifecycleService.start(project.id, agent, code, "feat/discount");
+    await deliver(project.id, code);
     const before = await database().criterion.findFirstOrThrow({ where: { code: "AC-1", requirement: { projectId: project.id, code } } });
     await criteriaService.linkTest(project.id, agent, code, "AC-1", "integration/discount.test.ts::60 seats on the invoice");
     const after = await database().criterion.findFirstOrThrow({ where: { id: before.id }, include: { tests: true } });
     expect(after.lockedHash).not.toBe(before.lockedHash);
     expect(after.lockedHash).toBe(await criterionHash(after.text, after.tests.map((t) => t.testRef)));
     expect(after.lockedAt?.toISOString()).toBe(before.lockedAt?.toISOString());
-    expect((await requirementsService.get(project.id, code)).status).toBe("building");
+    expect((await requirementsService.get(project.id, code)).status).toBe("delivered");
     const audit = await database().auditEvent.findFirstOrThrow({ where: { projectId: project.id, action: "criterion.link_test" }, orderBy: { createdAt: "desc" } });
     expect(audit.data).toMatchObject({ criterion: "AC-1", resealed: true });
 
-    await criteriaService.unlock(project.id, agent, code);
-    expect((await requirementsService.get(project.id, code)).status).toBe("specified");
-    await criteriaService.linkTest(project.id, agent, code, "AC-1", "unit/discount.test.ts::60 seats");
+    expect(await criteriaService.unlock(project.id, agent, code, "the rule changed")).toEqual({ revision: 2 });
     const view = await requirementsService.get(project.id, code);
-    expect(view.status).toBe("approved");
-    expect(view.criteria[0]?.tests.map((t) => t.testRef)).toContain("unit/discount.test.ts::60 seats");
-    expect(view.criteria[0]?.lockedHash).toBe(await criterionHash(view.criteria[0]?.text ?? "", view.criteria[0]?.tests.map((t) => t.testRef) ?? []));
+    expect(view.status).toBe("building");
+    expect(view.criteria[0]?.lockedHash).toBeNull();
+    expect(view.revisions[0]).toMatchObject({ number: 2, reason: "the rule changed", fromStatus: "delivered" });
   });
 
-  it("sends an approved requirement back to specified when its spec changes", async () => {
+  it("keeps an approved requirement approved when its spec changes: a revision, not a new approval", async () => {
     const { project, code } = await specified();
     const before = await database().criterion.findFirstOrThrow({ where: { code: "AC-1", requirement: { projectId: project.id, code } } });
-    await requirementsService.update(project.id, agent, code, { statement: "Now it also shows on the e-mail." });
-    const history = (await requirementsService.get(project.id, code)).history.map((h) => [h.toStatus, h.reason]);
-    expect(history).toContainEqual(["specified", "spec changed after approval"]);
-    // Nothing else holds it, so it is approved again at once, with a new lock.
-    expect(history.at(-1)).toEqual(["approved", "approved automatically"]);
+    await requirementsService.update(project.id, agent, code, { statement: "Now it also shows on the e-mail.", reason: "the e-mail too" });
+    const view = await requirementsService.get(project.id, code);
+    expect(view.status).toBe("approved");
+    expect(view.history.map((h) => h.toStatus)).toEqual(["captured", "specified", "approved"]);
+    expect(view.revisions.map((r) => [r.number, r.reason, r.changes])).toEqual([[2, "the e-mail too", ["statement"]]]);
     const after = await database().criterion.findFirstOrThrow({ where: { code: "AC-1", requirement: { projectId: project.id, code } } });
-    expect(after.lockedAt?.getTime()).toBeGreaterThan(before.lockedAt?.getTime() ?? 0);
+    expect(after.approvedAt?.getTime()).toBe(before.approvedAt?.getTime());
   });
 });
 
 describe("transitions", () => {
   it("starts a specified requirement nothing holds, approving it first, and says what holds one that cannot start", async () => {
     const { project, code } = await specified();
-    await criteriaService.unlock(project.id, agent, code);
+    await asSpecified(project.id, code);
     await lifecycleService.start(project.id, agent, code, "feat/discount");
     const view = await requirementsService.get(project.id, code);
     expect(view.status).toBe("building");
     expect(view.history.slice(-2).map((h) => [h.toStatus, h.actorType])).toEqual([["approved", "agent"], ["building", "agent"]]);
-    expect(view.criteria.every((c) => c.lockedHash)).toBe(true);
+    expect(view.criteria.every((c) => c.approvedAt !== null && c.lockedHash === null)).toBe(true);
 
     const input = discountRequirement((await database().source.findFirstOrThrow({ where: { projectId: project.id } })).code);
     const untested = await requirementsService.create(project.id, agent, { ...input, title: "Untested", criteria: input.criteria.map((c) => ({ ...c, tests: [] })) });

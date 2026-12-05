@@ -4,7 +4,7 @@ import { Logo } from "@/components/logo";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { PROJECT_NAV, type NavItem } from "./nav";
+import { isActive, PROJECT_NAV, type NavItem } from "./nav";
 import { useNavBadges, type BadgeCount } from "./nav-badges";
 
 const TONE = { warning: "bg-warning/15 text-warning", danger: "bg-destructive/12 text-destructive" };
@@ -59,7 +59,7 @@ export function Sidebar({ projectKey, collapsed }: { projectKey: string | null; 
               <div className="grid gap-0.5">
                 {group.items.map((item) => {
                   const href = `${base}${item.to}`;
-                  const active = item.exact ? pathname === href : pathname.startsWith(href);
+                  const active = isActive(item, base, pathname);
                   return <Item key={item.to} href={href} item={item} active={active} collapsed={collapsed} badge={item.badge ? badges[item.badge] : undefined} />;
                 })}
               </div>

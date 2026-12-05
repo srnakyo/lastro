@@ -70,3 +70,14 @@ export function stopDecision(gates: Record<string, GateState>, blocksSoFar: numb
     ].join("\n"),
   };
 }
+
+/**
+ * While building, a red gate does not hold the agent: one line for the dev says what is red, once per gate.
+ * It holds the review and the merge of the delivery instead.
+ */
+export function stopWarning(gates: Record<string, GateState>): string | null {
+  const fixable = Object.entries(gates).filter(([, g]) => g.status === "building" && g.agentCanFix.length > 0);
+  if (fixable.length === 0) return null;
+  const items = fixable.map(([code, g]) => `${code}: ${[...new Set(g.agentCanFix)].slice(0, 2).join("; ")}${g.agentCanFix.length > 2 ? "; …" : ""}`);
+  return `Lastro: still red while building (holds the review and the merge, not the work): ${items.join(" | ")}`;
+}

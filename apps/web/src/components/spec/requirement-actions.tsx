@@ -32,8 +32,8 @@ export function RequirementActions({ projectKey, code, status, locked, approveBl
       {status === "delivered" && (
         <ConfirmDialog trigger={<Button><Stamp /> {t("action.accept")}</Button>} title={t("action.accept.title")} description={t("action.accept.body")} confirmLabel={t("action.accept")} reasonLabel={t("action.accept.reference")} onConfirm={act("accept")} />
       )}
-      {locked && (status === "approved" || status === "building") && (
-        <ConfirmDialog trigger={<Button variant="outline"><LockOpen /> {t("action.unlock")}</Button>} title={t("action.unlock.title")} description={t("action.unlock.body")} confirmLabel={t("action.unlock")} onConfirm={act("unlock")} />
+      {locked && (
+        <ConfirmDialog trigger={<Button variant="outline"><LockOpen /> {t("action.unlock")}</Button>} title={t("action.unlock.title")} description={t("action.unlock.body")} confirmLabel={t("action.unlock")} reasonLabel={t("action.unlock.reason")} onConfirm={act("unlock")} />
       )}
       {(status === "captured" || status === "specified" || status === "approved") && (
         <ConfirmDialog trigger={<Button variant="ghost"><Ban /> {t("action.drop")}</Button>} title={t("action.drop.title")} description={t("action.drop.body")} confirmLabel={t("action.drop")} reasonLabel={t("action.drop.reason")} destructive onConfirm={act("drop")} />

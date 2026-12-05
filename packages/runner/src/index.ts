@@ -6,6 +6,7 @@ export { commitInfo, fileHashes, fileLines, treeHash } from "./git";
 export { blockOf, declaredName, lineHash, testBlocks } from "./test-blocks";
 export { boundFiles, verify, type RequirementToVerify, type RunReport, type StageRun, type VerifyRunOptions } from "./verify";
 export { selectionWarnings } from "./selection";
+export { discoverTests } from "./discover";
 export { coverageOf, lineRanges, parseLcov, type FileCoverage } from "./lcov";
 export { coverageFindings, exampleNumbers, examplesFindings, hasNumber, qualityStage } from "./quality";
 export { COVERAGE_MEMORY, CoverageMemory, unionCoverage } from "./quality/coverage-memory";

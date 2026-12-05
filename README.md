@@ -11,7 +11,7 @@
 
 *lastro (pt-BR): the backing that gives something its value.*
 
-![Project overview: where the project stands, what to do now and who does it, then coverage, tests, runs and activity](docs/screenshots/overview.png)
+![The project opens on its deliveries: each one where it is now, its line of stages and what it still misses](docs/screenshots/deliveries.png)
 
 With AI agents, writing code is no longer the bottleneck. The bottleneck is the path between what was asked for and what was delivered:
 
@@ -24,7 +24,7 @@ With AI agents, writing code is no longer the bottleneck. The bottleneck is the 
 Lastro is an open source layer between the requester, the agent that writes the code, and whoever accepts the delivery. A requirement is only done when it has three things:
 
 1. **Origin.** The literal quote from the request, with its anchor: section, paragraph, page, message, minute of the video. Lastro checks the quote against the source.
-2. **Acceptance.** Criteria with the requester's examples and numbers, locked once the requirement is approved, so the agent can't quietly edit them or their tests: changing one takes an unlock, which the audit records.
+2. **Acceptance.** Criteria with the requester's examples and numbers, each written as a script (what to do, what must show, and where: a screen, a rule or the data), which says the test to write. Changing an approved requirement is a revision kept with its reason; once its delivery is merged, its criteria and tests are locked, so the agent can't quietly edit them: changing one takes an unlock, which the audit records.
 3. **Evidence.** A run that Lastro executed itself, under every condition the requirement's type demands, bound to the files it touches. When those files change, the evidence goes stale.
 
 ## How it works
@@ -35,7 +35,7 @@ flowchart LR
   B --> C["Atomic requirements<br/>quote · required fields · criteria"]
   C --> D{"Questions and decisions"}
   D --> T["Tests first<br/>unit · integration · Playwright"]
-  T --> E["approved and locked automatically<br/>(on the first verify)"]
+  T --> E["approved automatically<br/>(on the first verify)"]
   E --> F["Agent implements<br/>(Claude Code, Codex, ...)"]
   F --> G["lastro verify<br/>QA flow by type and condition"]
   G --> H{"Gate"}
@@ -46,7 +46,8 @@ flowchart LR
 
 - **Postgres is the source of truth; git gets the export.** One self-hosted server holds every project. `lastro export` writes a deterministic `.lastro/` snapshot that is reviewed in the same pull request as the code.
 - **No LLM inside.** The agent you already use does the thinking. Lastro stores, enforces and checks. No API key, no token cost, no client data sent anywhere.
-- **Nothing waits for a person.** Lastro approves, locks and starts a requirement by itself on its first verify, once its spec is complete and every criterion has its tests at the levels its type asks; the latest version of a source counts. The agent unlocks, answers, confirms decisions, signs manual stages and records acceptances by itself, with its reason, and the audit keeps who did what for you to review in the dashboard. It asks you only what falls outside the scope or is ambiguous. Only the security of the account (tokens, members, authorizing a login) stays with a person signed in.
+- **Work in deliveries.** Each piece of work asked for is a delivery that goes through scope, criteria, plan in waves, build, local test, review, merge and production, loop by loop: the project opens on them, each showing where it is now and what it still misses, and the agent moves them along while the dashboard follows live. While building, a red gate warns and checks run on the touched files; the review runs everything once, and the merge locks what was delivered.
+- **Nothing waits for a person.** Lastro approves and starts a requirement by itself on its first verify, once its spec is complete and every criterion has its tests; the latest version of a source counts. The agent unlocks, answers, confirms decisions, signs manual stages and records acceptances by itself, with its reason, and the audit keeps who did what for you to review in the dashboard. It asks you only what falls outside the scope or is ambiguous. Only the security of the account (tokens, members, authorizing a login) stays with a person signed in.
 - **Tests that prove something.** Each requirement type says which tests it needs (unit, integration, end to end with Playwright, in every condition) and how much of the code it touches they must run (function and line coverage, read from LCOV). A test must fail on a Lastro run before it passes, and the requester's numbers must be in it. A requirement is not verified until all of that holds. Tests run in the dev environment: what only staging or production can check goes on the criterion as one line for you (`lastro req elsewhere`), and `lastro req work` suggests the tests a requirement still needs, one line each.
 - **Agnostic.** Claude Code first, with a CLI and an MCP server for any agent, on any stack whose tests write JUnit and whose linters write SARIF.
 
@@ -54,8 +55,10 @@ flowchart LR
 
 | | |
 |---|---|
+| ![A delivery: its stages once and per loop, NOW and MISSING, the waves and what happened](docs/screenshots/delivery.png) | ![Project overview: where the project stands, what to do now and who does it, then coverage, tests, runs and activity](docs/screenshots/overview.png) |
+| **Deliveries:** the line of stages, done once and again each loop, what it is doing NOW and what is MISSING, the waves, the test script to check step by step and what happened, followed live | **Overview:** where the project stands, what to do now and who does it, coverage, tests, runs and activity |
 | ![A requirement: the quote next to its source, criteria, QA flow and gate](docs/screenshots/requirement.png) | ![Test catalog with history, flaky and orphan tests](docs/screenshots/tests.png) |
-| **Requirements:** the quote next to the source passage, fields, locked criteria, tests by level, the live QA flow and what still holds it back | **Tests:** every test seen in a run, its history, flaky and orphan tests, criteria without a test |
+| **Requirements:** the quote next to the source passage, fields, criteria as scripts, revisions, tests by level, the live QA flow and what still holds it back | **Tests:** every test seen in a run, its history, flaky and orphan tests, criteria without a test |
 | ![A run with its stages per condition and the failing test](docs/screenshots/run.png) | ![Diagrams: QA flow, traceability, module map and lifecycle](docs/screenshots/diagrams.png) |
 | **Runs:** stages per condition, test results, SARIF findings, output and the comparison with the previous run | **Diagrams:** QA flows per type, traceability from source to test, module map and lifecycle, generated from the data |
 | ![Visual editor of the QA flows](docs/screenshots/flow-editor.png) | ![Agent sessions with refused actions and held stops](docs/screenshots/agents.png) |

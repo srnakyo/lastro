@@ -49,6 +49,10 @@ erDiagram
   INCIDENT }o--|| REQUIREMENT : reabre
   INCIDENT ||--o| TEST : "gera regressão"
   GLOSSARY ||--o{ INVARIANT : contém
+  REQUIREMENT ||--o{ REVISION : "mudado por"
+  DELIVERY ||--o{ REQUIREMENT : "constrói, em ondas"
+  DELIVERY ||--o{ CHECK : "passos do roteiro conferidos"
+  DELIVERY ||--o{ DELIVERY_EVENT : "avanços e voltas"
 ```
 
 ### Fonte (`sources/SRC-xxxxx.yml`)
@@ -128,13 +132,14 @@ examples:
     expect: "linha 'Desconto por volume 8%' de R$ 960,00 e total de R$ 11.040,00"
 acceptance:
   - id: AC-1
-    text: >
-      Dado um plano anual de R$ 12.000 com 60 licenças e a faixa de 8% a partir de 50,
-      quando a fatura é emitida,
-      então a tela e o PDF mostram "Desconto por volume 8%" de R$ 960,00 e total de R$ 11.040,00.
+    text: "Plano anual de R$ 12.000 com 60 licenças → 'Desconto por volume 8%' de R$ 960,00, total R$ 11.040,00"   # vira "does → shows" quando fica de fora
+    does: "Emitir a fatura de um plano anual de R$ 12.000 com 60 licenças (faixa de 8% a partir de 50)"
+    shows: "A tela e o PDF mostram 'Desconto por volume 8%' de R$ 960,00 e total de R$ 11.040,00"
+    checks: screen     # screen | rule | data: diz o teste (navegador, unitário, integração)
     tests: ["unit/billing/volume-discount.test.ts::annual plan 60 seats",
             "e2e/invoices/detail.spec.ts::discount line"]
-    locked: sha256:41aa...   # preenchido pelo `lastro lock`
+    approved_at: 2026-11-27T10:00:00Z   # o vermelho primeiro conta a partir daqui
+    locked: sha256:41aa...   # preenchido no merge da entrega
     elsewhere: "homologação: a mesma fatura com a tabela de preços real"   # opcional: a conferência do dev fora do dev; não trava nada
 decisions: [DEC-3F9TA]
 questions: []
@@ -157,10 +162,10 @@ Os demais campos são **obrigatórios por tipo**, conforme o `lastro.yml`. Exemp
 
 ### Critério de aceite (dentro do requisito)
 
-- Escrito no formato **Dado / quando / então**, ou no formato de quem pediu ("como está, como deve ficar, como conferir").
+- Escrito como roteiro: `does` (o que a pessoa ou o sistema faz), `shows` (o que deve aparecer) e `checks` (onde aparece: `screen`, `rule` ou `data`), que diz o teste a escrever. Os critérios escritos antes mantêm o `text`, no formato **Dado / quando / então** ou no de quem pediu.
 - Usa os exemplos e números de quem pediu sempre que existirem.
 - Aponta para um ou mais testes (`tests`) ou para uma etapa manual do fluxo.
-- `lastro lock` grava o hash do texto do critério e dos testes ligados. A partir daí, mudar critério ou teste exige `lastro unlock`, rodado pelo agente com o motivo ou por uma pessoa, e registrado na auditoria (ver [Como obrigar o agente a seguir](06-enforcement.md)).
+- Aprovar grava `approved_at` e não trava nada: uma mudança depois da aprovação é uma revisão com o motivo. O merge da entrega grava o hash do critério e dos testes dele; a partir daí, mudar exige `lastro unlock` com o motivo, uma revisão registrada na auditoria (ver [Como obrigar o agente a seguir](06-enforcement.md)).
 - Os testes rodam no ambiente de dev. O que só homologação ou produção conferem vai em `elsewhere`, uma linha para o desenvolvedor (ver [Testes no ambiente de dev](05-lifecycle-and-gates.md#testes-no-ambiente-de-dev)).
 
 ### Decisão (`decisions/DEC-xxxxx.yml`)
@@ -376,14 +381,15 @@ O servidor lê a URL do Postgres (`LASTRO_DATABASE_URL`) e o bucket de artefatos
 | Acesso | `Workspace`, `Membership`, as tabelas do login, `ApiToken` |
 | Projeto | `Project` (chave, nome, repositório, idioma, configuração) |
 | Fontes | `Source`, `SourceVersion`, `Passage` |
-| Spec | `Package`, `Requirement`, `Citation`, `Criterion`, `CriterionTest`, `Decision`, `Question`, `Incident` |
+| Spec | `Package`, `Requirement`, `RequirementRevision`, `Citation`, `Criterion`, `CriterionTest`, `Decision`, `Question`, `Incident` |
+| Entregas | `Delivery`, `DeliveryAnswer`, `DeliveryItem` (o requisito e a onda dele), `DeliveryCheck` (um passo do roteiro, por volta e etapa), `DeliveryEvent` |
 | Qualidade | `GlossaryTerm`, `Invariant`, `DesignContract` |
 | Execução | `Test`, `Run`, `RunStage`, `TestResult`, `Finding` (SARIF), `Artifact`, `Evidence` |
 | Histórico | `StateEvent`, `AgentSession`, `AgentEvent`, `AuditEvent`, `DocBuild` |
 
 - As migrações são versionadas e rodam no serviço `migrate` do compose antes do `web`.
 - Toda tabela de projeto tem `projectId`, e todo serviço do núcleo recebe o projeto. Não existe consulta sem projeto.
-- `Criterion` guarda o hash da trava. `Citation` guarda se a citação foi encontrada e em qual `Passage`.
+- `Criterion` guarda quando foi aprovado e, depois de entregue, o hash da trava. `Citation` guarda se a citação foi encontrada e em qual `Passage`.
 - `AuditEvent` é só de inclusão: um trigger no Postgres recusa alteração e exclusão.
 - Os tokens de API e MCP ficam guardados como hash SHA-256, com um prefixo visível para reconhecer cada um.
 

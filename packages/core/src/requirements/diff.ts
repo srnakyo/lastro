@@ -1,8 +1,8 @@
-import type { RequirementUpdateData } from "@lastro/shared";
+import { criterionText, type RequirementUpdateData } from "@lastro/shared";
 import type { RequirementGraph } from "./graph";
 
 /** The spec of a stored requirement, in the shape of an update, so both can be compared field by field. */
-function current(graph: RequirementGraph & { dependsOn?: { dependsOn: { code: string } }[] }) {
+export function currentSpec(graph: RequirementGraph & { dependsOn?: { dependsOn: { code: string } }[] }) {
   return {
     title: graph.title,
     type: graph.type,
@@ -18,7 +18,7 @@ function current(graph: RequirementGraph & { dependsOn?: { dependsOn: { code: st
     visualRefs: graph.visualRefs,
     dependsOn: graph.dependsOn?.map((d) => d.dependsOn.code).sort(),
     citations: graph.citations.map((c) => ({ source: c.source.code, anchor: c.anchor, label: c.label ?? undefined, quote: c.quote })),
-    criteria: graph.criteria.map((c) => ({ code: c.code, text: c.text, tests: testSet(c.tests.map((t) => t.testRef)) })),
+    criteria: graph.criteria.map((c) => ({ code: c.code, text: c.text, does: c.does ?? undefined, shows: c.shows ?? undefined, checks: c.checks ?? undefined, tests: testSet(c.tests.map((t) => t.testRef)) })),
   };
 }
 
@@ -36,14 +36,15 @@ const testSet = (tests: string[]) => [...new Set(tests)].sort();
 function comparable(key: string, value: unknown): unknown {
   if (key === "dependsOn") return [...(value as string[])].sort();
   // The note for another environment (elsewhere) is not the spec: changing it reopens nothing.
-  if (key === "criteria") return (value as { code: string; text: string; tests?: string[] }[]).map((c) => ({ code: c.code, text: c.text, tests: testSet(c.tests ?? []) }));
+  if (key === "criteria") return (value as { code: string; text?: string; does?: string; shows?: string; checks?: string; tests?: string[] }[]).map((c) => ({ code: c.code, text: criterionText(c) ?? undefined, does: c.does, shows: c.shows, checks: c.checks, tests: testSet(c.tests ?? []) }));
   return value;
 }
 
 /** The fields of an update that differ from what is stored. An empty list means the update changes nothing. */
 export function changedFields(graph: RequirementGraph, input: RequirementUpdateData): string[] {
-  const now = current(graph) as Record<string, unknown>;
+  const now = currentSpec(graph) as Record<string, unknown>;
   return Object.entries(input)
-    .filter(([key, value]) => value !== undefined && stable(comparable(key, value)) !== stable(now[key]))
+    // The reason of a change is about the change, not the spec.
+    .filter(([key, value]) => key !== "reason" && value !== undefined && stable(comparable(key, value)) !== stable(now[key]))
     .map(([key]) => key);
 }

@@ -13,7 +13,7 @@ export interface TestSummary {
 }
 
 /**
- * One line per test of the project, computed in the database over all its results: the latest result, whether
+ * One line per test of the project, computed in the database: the latest result (kept on the test), whether
  * it is flaky (both outcomes on the same fingerprint of the covered files, or the same commit, within its last
  * results) and whether a criterion links it today. Cheap enough for thousands of tests and hundreds of thousands
  * of results, where loading every result would freeze the page.
@@ -28,7 +28,6 @@ export async function testSummaries(projectId: string): Promise<TestSummary[]> {
       join "Run" r on r.id = rs."runId"
       where r."projectId" = ${projectId}::uuid and not r.proof
     ),
-    latest as (select "testId", status from ranked where n = 1),
     flaky as (
       select distinct "testId" from ranked where n <= ${HISTORY} group by "testId", fingerprint
       having bool_or(status = 'passed') and bool_or(status in ('failed', 'error'))
@@ -39,9 +38,8 @@ export async function testSummaries(projectId: string): Promise<TestSummary[]> {
       join "Requirement" q on q.id = c."requirementId"
       where q."projectId" = ${projectId}::uuid and q.status <> 'dropped'
     )
-    select t.id, t.ref, latest.status as last, flaky."testId" is not null as flaky, covered."testRef" is not null as covered
+    select t.id, t.ref, t."lastStatus"::text as last, flaky."testId" is not null as flaky, covered."testRef" is not null as covered
     from "Test" t
-    left join latest on latest."testId" = t.id
     left join flaky on flaky."testId" = t.id
     left join covered on covered."testRef" = t.ref
     where t."projectId" = ${projectId}::uuid

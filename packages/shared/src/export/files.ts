@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { codeSchema } from "../codes";
 import { projectConfigSchema } from "../config";
-import { BILLINGS, DECISION_KINDS, DECISION_STATUSES, INCIDENT_CAUSES, REQUIREMENT_STATUSES, ROLES, SOURCE_KINDS, TRIAGES } from "../enums";
+import { BILLINGS, CRITERION_CHECKS, DECISION_KINDS, DECISION_STATUSES, INCIDENT_CAUSES, REQUIREMENT_STATUSES, ROLES, SOURCE_KINDS, TRIAGES } from "../enums";
 
 /** The contracts of the .lastro/ export files, as written (snake_case keys). One JSON Schema is published per file. */
 
@@ -40,7 +40,18 @@ export const requirementFileSchema = z.object({
   visual_ref: z.array(z.string()).optional(),
   when_missing: z.string().optional(),
   examples: z.array(z.object({ given: z.string(), expect: z.string() })).default([]),
-  acceptance: z.array(z.object({ id: z.string().regex(/^AC-\d+$/), text: z.string().min(1), tests: z.array(z.string()).default([]), locked: z.string().nullable().optional(), locked_at: z.string().datetime().nullable().optional(), elsewhere: z.string().nullable().optional() })).min(1),
+  acceptance: z.array(z.object({
+    id: z.string().regex(/^AC-\d+$/),
+    text: z.string().min(1),
+    does: z.string().optional(),
+    shows: z.string().optional(),
+    checks: z.enum(CRITERION_CHECKS).optional(),
+    tests: z.array(z.string()).default([]),
+    approved_at: z.string().datetime().nullable().optional(),
+    locked: z.string().nullable().optional(),
+    locked_at: z.string().datetime().nullable().optional(),
+    elsewhere: z.string().nullable().optional(),
+  })).min(1),
   decisions: codes("DEC"),
   questions: codes("Q"),
   depends_on: codes("REQ"),

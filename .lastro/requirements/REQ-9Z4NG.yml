@@ -20,15 +20,13 @@ acceptance:
     tests:
       - tests/integration/escaped-refs.test.ts::is read, linked and repaired as the name written in the test file
       - tests/unit/runner.test.ts::reads Vitest, Jest, Playwright, pytest and PHPUnit reports as file::test name
-    locked: sha256:41caee63f077208695c55338a3768b9cd22fe5d48e42e9eaa96b1f996ae062d9
-    locked_at: 2026-11-30T15:30:32.181Z
+    approved_at: 2026-11-30T15:30:32.181Z
   - id: AC-2
     text: Given a SARIF 2.1.0 report with errors, when the stage is evaluated, then it fails and lists file, line and rule for each error.
     tests:
       - tests/unit/runner.test.ts::fails a stage on 2 SARIF errors and still counts its 5 warnings (REQ-9Z4NG)
       - tests/unit/runner.test.ts::fails a stage with SARIF errors and keeps file, line and rule of each
-    locked: sha256:109e6c6d25eb970409bfa39fe939ae0acdd113a5203d71deeec1a8668ef83e06
-    locked_at: 2026-11-27T04:23:38.153Z
+    approved_at: 2026-11-27T04:23:38.153Z
 decisions: []
 questions: []
 depends_on: []

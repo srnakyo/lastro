@@ -41,7 +41,10 @@ function readRequirement(raw: Raw) {
     decisions: raw.decisions ?? [],
     questions: raw.questions ?? [],
     citations: asList(raw.sources).map((c: Raw) => ({ source: c.ref, anchor: c.anchor, label: c.label, quote: c.quote })),
-    criteria: asList(raw.acceptance).map((a: Raw) => ({ code: a.id, text: a.text, tests: a.tests ?? [], locked: a.locked ?? null, lockedAt: a.locked_at ?? null, elsewhere: a.elsewhere ?? null })),
+    criteria: asList(raw.acceptance).map((a: Raw) => ({
+      code: a.id, text: a.text, does: a.does, shows: a.shows, checks: a.checks, tests: a.tests ?? [],
+      approvedAt: a.approved_at ?? null, locked: a.locked ?? null, lockedAt: a.locked_at ?? null, elsewhere: a.elsewhere ?? null,
+    })),
   };
 }
 

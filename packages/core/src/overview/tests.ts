@@ -1,5 +1,4 @@
 import { db } from "../db";
-import { testSummaries } from "../runs/test-summaries";
 
 export interface TestTotals {
   tests: number;
@@ -11,9 +10,20 @@ export interface TestTotals {
 /**
  * The latest result of each test a criterion links today. A test taken out of its requirement (unlinked, or the
  * requirement dropped) is no longer run by Lastro: its last result, red or green, does not count in the numbers.
+ * Reads the result kept on each test (keepLatestResults), one row per test, never the whole history.
  */
-export async function linkedTestResults(projectId: string) {
-  return (await testSummaries(projectId)).filter((s) => s.covered && s.last !== null);
+export async function linkedTestResults(projectId: string): Promise<{ ref: string; last: string }[]> {
+  return db().$queryRaw<{ ref: string; last: string }[]>`
+    select t.ref, t."lastStatus"::text as last
+    from "Test" t
+    where t."projectId" = ${projectId}::uuid and t."lastStatus" is not null
+      and exists (
+        select 1 from "CriterionTest" ct
+        join "Criterion" c on c.id = ct."criterionId"
+        join "Requirement" q on q.id = c."requirementId"
+        where q."projectId" = ${projectId}::uuid and q.status <> 'dropped' and ct."testRef" = t.ref
+      )
+    order by t.ref`;
 }
 
 export function totals(latest: { last: string | null }[]): TestTotals {

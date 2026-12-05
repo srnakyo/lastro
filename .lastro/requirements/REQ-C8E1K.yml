@@ -1,28 +1,27 @@
 id: REQ-C8E1K
-title: Locked criteria and tests change only through an unlock
+title: Criteria and tests locked at delivery change only through an unlock
 type: behavior
 status: approved
 package: PKG-M7V0P
 sources:
   - ref: SRC-P4RD7
     anchor: "@04-domain-model.md#critério-de-aceite-dentro-do-requisito"
-    quote: "`lastro lock` grava o hash do texto do critério e dos testes ligados."
+    quote: O merge da entrega grava o hash do critério e dos testes dele
 statement: |
-  Approving a requirement locks its acceptance criteria: the hash of each criterion text and of each linked test is stored in the Criterion and exported to .lastro/. A changed hash makes the gate fail with 'locked criterion changed' until `lastro unlock` runs (the agent's or a person's, in the audit) and the criteria are approved again.
+  The merge of a requirement's delivery locks its acceptance criteria: the hash of each criterion text and of each linked test is stored in the Criterion and exported to .lastro/. A changed hash makes the gate fail with 'locked criterion changed' until `lastro unlock` runs with its reason (the agent's or a person's, in the audit), which opens a revision and sends the requirement back to building.
 where: lastro lock, lastro unlock, lastro gate
 examples:
-  - given: approved requirement; linked test body edited
+  - given: delivered requirement; linked test body edited
     expect: "gate fails: 'locked test changed: unit/x.test.ts::case'"
-  - given: the agent runs lastro unlock, then the next verify approves and locks again
-    expect: gate evaluates normally with the new hash
+  - given: the agent runs lastro unlock --reason "the rule changed"
+    expect: revision 2 with that reason; the requirement is back in building and the gate evaluates without the lock
 acceptance:
   - id: AC-1
-    text: Given an approved requirement, when a linked test is edited, then the gate fails naming the test until `lastro unlock` and a new lock are recorded.
+    text: Given a delivered requirement, when a linked test is edited, then the gate fails naming the test until `lastro unlock` opens a revision.
     tests:
       - tests/integration/cli.test.ts::runs offline from the export with --ci and checks the locked criteria and the test levels (REQ-A2C7H AC-3)
       - tests/integration/runs.test.ts::fails naming a locked test whose file changed after it was sealed, until it is unlocked
-    locked: sha256:b165ebfe985cd34954b5eddefc4b58c0fa13a855eb755e977596d749d1086096
-    locked_at: 2026-11-29T17:21:41.737Z
+    approved_at: 2026-12-04T23:38:51.402Z
 decisions: []
 questions: []
 depends_on: []

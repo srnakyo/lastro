@@ -1,0 +1,46 @@
+id: REQ-B0ARD
+title: The project opens on its deliveries, each followed live on its page
+type: ui
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#o-projeto-abre-nas-entregas"
+    quote: "O projeto abre nas entregas: as em andamento primeiro, cada uma com onde está agora e o que ainda falta"
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#o-projeto-abre-nas-entregas"
+    quote: A página da entrega mostra a linha de etapas, AGORA e FALTA, as ondas, o roteiro de teste e o que aconteceu, e acompanha o agente ao vivo
+statement: |
+  The project's home is its deliveries: the open ones first, each card with its loop, a line of its stages, the stage it is in NOW and the first things it MISSES; the overview moves to /overview. The delivery page shows the stages done once apart from the ones done each loop, with the loop number and each stage's progress, NOW and MISSING with the moves (on, back, the next loop, the merge), the waves, the test script with its steps to mark, the review and what happened, read again every few seconds.
+where: /projects/<key> and /projects/<key>/deliveries/<DLV>
+examples:
+  - given: a delivery in its local test with one step to check
+    expect: the board says NOW Local test, MISSING 'REQ-… AC-1 checked on the local build'; the page has Passed and Failed on the step
+acceptance:
+  - id: AC-1
+    text: Open a project → Its deliveries in progress, each with the stage it is in now and the first things it misses
+    does: Open a project
+    shows: Its deliveries in progress, each with the stage it is in now and the first things it misses
+    checks: screen
+    tests:
+      - "tests/e2e/deliveries.spec.ts::the project opens on its deliveries: each one where it is now and what it still misses (REQ-B0ARD)"
+      - tests/integration/deliveries.test.ts::lists open deliveries first, each with its stage and what it misses
+    approved_at: 2026-12-04T23:38:06.866Z
+  - id: AC-2
+    text: Open a delivery → The stages once and per loop with the loop number, NOW and MISSING, and the test script as steps to mark
+    does: Open a delivery
+    shows: The stages once and per loop with the loop number, NOW and MISSING, and the test script as steps to mark
+    checks: screen
+    tests:
+      - tests/e2e/deliveries.spec.ts::a delivery shows its line once and per loop, NOW and MISSING, and its test script as steps (REQ-D3PV1)
+    approved_at: 2026-12-04T23:38:06.866Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - apps/web/src/components/deliveries/delivery-card.tsx
+  - apps/web/src/components/deliveries/delivery-stepper.tsx
+  - apps/web/src/components/deliveries/now-card.tsx
+  - apps/web/src/components/deliveries/test-script.tsx
+  - apps/web/src/routes/_app.projects.$key.deliveries.$code.tsx
+  - apps/web/src/routes/_app.projects.$key.index.tsx

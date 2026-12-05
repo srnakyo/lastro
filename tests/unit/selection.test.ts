@@ -20,6 +20,7 @@ describe("the tests a command runs for the requirements being verified", () => {
       files: ["integracao/credenciais/credenciais_test.go", "integracao/wabas/wabas_test.go"],
       dirs: ["./integracao/credenciais", "./integracao/wabas"],
       names: ["TestExcessoRecebe429", "TestWabaRepetida"],
+      patterns: [],
     });
   });
 

@@ -21,8 +21,7 @@ acceptance:
     tests:
       - tests/integration/decisions.test.ts::holds what was built on it until the replacement is named, then moves its requirements there
       - tests/integration/decisions.test.ts::records agent assumptions as proposed and reopens what was built on an overturned one
-    locked: sha256:90418437e0f490afe9079243d01127a4dd0d052a7811a2e27465f6591d892916
-    locked_at: 2026-11-29T18:02:53.342Z
+    approved_at: 2026-11-29T18:02:53.342Z
 decisions: []
 questions: []
 depends_on: []

@@ -3,6 +3,7 @@ import type { VerifiedToken } from "@lastro/core";
 import type { z } from "zod";
 import { assertMermaid } from "../mermaid-check";
 import { TOOLS, type ToolName } from "./catalog";
+import { DELIVERY_HANDLERS } from "./delivery-tools";
 
 interface Scope {
   token: VerifiedToken;
@@ -44,10 +45,7 @@ const HANDLERS: Handlers = {
     await lifecycleService.approve(s.projectId, s.token.actor, a.code);
     return { ok: true };
   },
-  lastro_unlock: async (a, s) => {
-    await criteriaService.unlock(s.projectId, s.token.actor, a.code);
-    return { ok: true };
-  },
+  lastro_unlock: async (a, s) => criteriaService.unlock(s.projectId, s.token.actor, a.code, a.reason),
   lastro_decision: async (a, s) => {
     if (a.action === "confirm") await decisionsService.confirm(s.projectId, s.token.actor, a.decision);
     else await decisionsService.overturn(s.projectId, s.token.actor, a.decision, a.reason ?? "overturned", a.replacedBy ?? null);
@@ -87,6 +85,7 @@ const HANDLERS: Handlers = {
     const term = a.term?.toLowerCase();
     return { terms: term ? g.terms.filter((t) => t.term.toLowerCase().includes(term)) : g.terms, invariants: g.invariants };
   },
+  ...DELIVERY_HANDLERS,
 };
 
 /** Validates the arguments with the tool's schema and runs it for the token, inside its project. */

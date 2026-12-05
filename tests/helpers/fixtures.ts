@@ -1,6 +1,6 @@
 import { database } from "@lastro/database";
 import { markdownPassages, projectsService, sourcesService, workspacesService } from "@lastro/core";
-import { projectConfigSchema, type Actor } from "@lastro/shared";
+import { criterionHash, projectConfigSchema, type Actor } from "@lastro/shared";
 
 export const person = (id: string): Actor => ({ type: "user", id });
 export const agent: Actor = { type: "agent", id: "claude-code" };
@@ -54,3 +54,22 @@ export const discountRequirement = (source: string) => ({
   citations: [{ source, anchor: "@brief.md#volume-discount", quote: "The volume discount has to show on the invoice, including the annual plan." }],
   criteria: [{ code: "AC-1", text: "Given 60 seats, then the invoice shows an 8% discount line.", tests: ["tests/discount.test.ts::shows the 8% line for 60 seats"] }],
 });
+
+/**
+ * Delivers a verified requirement as a merge does (a delivery's merge in the product): delivered, its criteria
+ * locked with their tests.
+ */
+export async function deliver(projectId: string, code: string) {
+  const id = await lockCriteria(projectId, code);
+  await database().requirement.update({ where: { id }, data: { status: "delivered" } });
+}
+
+/**
+ * Locks a requirement's criteria with their tests as its delivery did, keeping its status: a requirement that was
+ * delivered and that an incident reopened is built again with its criteria locked, and its tests seal.
+ */
+export async function lockCriteria(projectId: string, code: string): Promise<string> {
+  const r = await database().requirement.findUniqueOrThrow({ where: { projectId_code: { projectId, code } }, include: { criteria: { include: { tests: true } } } });
+  for (const c of r.criteria) await database().criterion.update({ where: { id: c.id }, data: { lockedHash: await criterionHash(c.text, c.tests.map((t) => t.testRef)), lockedAt: new Date() } });
+  return r.id;
+}

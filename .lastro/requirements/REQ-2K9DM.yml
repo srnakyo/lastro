@@ -22,8 +22,7 @@ acceptance:
       - tests/unit/codes.test.ts::are INV-XXXXX like every other entity, and older INV-1 codes stay valid
       - tests/unit/codes.test.ts::generates Crockford base32 codes that the schema accepts
       - tests/unit/codes.test.ts::gives up after repeated collisions
-    locked: sha256:dd01b4a973446ed0a70ef08a4d88585108b95cbea027c4a817bb63e31a3c7b26
-    locked_at: 2026-11-27T04:23:38.060Z
+    approved_at: 2026-11-27T04:23:38.060Z
 decisions: []
 questions: []
 depends_on: []

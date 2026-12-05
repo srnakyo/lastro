@@ -5,10 +5,11 @@ import { LastroError, notFound } from "../errors";
 import { criterionHash } from "../lifecycle/lock";
 import { noteElsewhere } from "./elsewhere";
 import { markPreexisting } from "./preexisting";
-import { recordTransition } from "../lifecycle/record";
+import { unlockCriteria } from "../lifecycle/lock";
 import { reevaluate } from "../requirements/evaluate";
+import { loadGraph } from "../requirements/graph";
+import { recordRevision } from "../requirements/revise";
 import { findRequirement } from "../requirements/service";
-import { systemActor } from "../scope/actor";
 import { loadScope, type ProjectScope } from "../scope/project-scope";
 
 async function findCriterion(tx: Tx, requirementId: string, code: string) {
@@ -68,25 +69,28 @@ export const criteriaService = {
   noteElsewhere,
 
   /**
-   * Links a test ("file::test name") to a criterion. On a locked criterion one more test only makes it stricter:
-   * Lastro seals the lock again with it. Changing the text needs `lastro unlock` first.
+   * Links a test ("file::test name") to a criterion. On a locked (delivered) criterion one more test only makes
+   * it stricter: Lastro seals the lock again with it.
    */
   async linkTest(projectId: string, actor: Actor, requirementCode: string, criterionCode: string, testRef: string) {
     return transaction(async (tx) => linkTestTx(tx, await loadScope(tx, projectId), actor, requirementCode, criterionCode, testRef));
   },
 
-  /** Unlocking criteria sends an approved requirement back to specified: it needs a new approval. */
-  async unlock(projectId: string, actor: Actor, requirementCode: string) {
+  /**
+   * Opens a revision of a delivered requirement so its criteria and tests can change: they were locked when it
+   * was merged. Before delivery nothing is locked and this changes nothing: change the spec directly.
+   */
+  async unlock(projectId: string, actor: Actor, requirementCode: string, reason = "criteria unlocked") {
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
       const requirement = await findRequirement(tx, projectId, requirementCode);
-      await tx.criterion.updateMany({ where: { requirementId: requirement.id }, data: { lockedHash: null, lockedAt: null, lockedById: null } });
-      // The sealed test files go too: the next approval seals them again on the first run.
-      await tx.criterionTest.updateMany({ where: { criterion: { requirementId: requirement.id } }, data: { lockedHash: null } });
-      if (requirement.status === "approved" || requirement.status === "building") {
-        await recordTransition(tx, scope, requirement, "specified", systemActor, "criteria unlocked");
-      }
-      await auditService.record(tx, { workspaceId: scope.workspaceId, projectId, actor, action: "criterion.unlock", entity: "requirement", entityId: requirementCode });
+      const graph = await loadGraph(tx, requirement.id);
+      const locked = graph.criteria.some((c) => c.lockedHash !== null || c.tests.some((t) => t.lockedHash !== null));
+      if (!locked) return { revision: null };
+      const revision = await recordRevision(tx, scope, { graph, changes: ["locks"], reason, actor });
+      // Whatever its status (delivered, or reopened by an incident and built again), the locks go.
+      await unlockCriteria(tx, requirement.id);
+      return { revision };
     });
   },
 

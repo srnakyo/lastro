@@ -130,7 +130,7 @@ function blockVerdict(t: Sealed, block: string[], fileNow: string[] | undefined,
 }
 
 /**
- * Rule 4: a locked test's file is sealed once the test has proven itself, on its first pass. Afterwards a
+ * Rule 4 (delivered requirements, locked when merged): a locked test's file is sealed once the test has proven itself, on its first pass. Afterwards a
  * changed or removed line fails the gate; a file that only grew (another test added to it) keeps the seal,
  * renewed. Until that first pass the agent may still fix its own test, so a seal put on a test that never
  * passed is lifted. A seal from before line fingerprints is renewed once, on a passing run.
@@ -236,12 +236,12 @@ export async function evaluateGate(tx: Tx, config: ProjectConfig, requirementId:
   }
   await lockedTests(tx, graph, { hashes: ctx.testFiles ?? {}, lines: ctx.testFileLines ?? {}, blocks: ctx.testBlocks ?? {} }, latest, fix);
   if (config.tests.red_first) {
-    // Only tests locked after the rule was turned on must have failed first, and not those of a behavior that
+    // Only tests approved after the rule was turned on must have failed first, and not those of a behavior that
     // already existed (recorded as a decision the dev may overturn).
     const on = config.tests.red_first_since ? new Date(config.tests.red_first_since) : null;
-    const asked = graph.criteria.filter((c) => !c.preexistingDecision && c.lockedAt && (!on || c.lockedAt >= on));
-    const locked = asked.flatMap((c) => c.tests.map((t) => ({ ref: t.testRef, since: c.lockedAt as Date })));
-    for (const test of await neverRed(tx, graph.projectId, locked)) (config.tests.strict ? fix : advice).push({ kind: "never_red", test });
+    const asked = graph.criteria.filter((c) => !c.preexistingDecision && c.approvedAt && (!on || c.approvedAt >= on));
+    const approved = asked.flatMap((c) => c.tests.map((t) => ({ ref: t.testRef, since: c.approvedAt as Date })));
+    for (const test of await neverRed(tx, graph.projectId, approved)) (config.tests.strict ? fix : advice).push({ kind: "never_red", test });
   }
   const holding = blocksStep(computeBlockers({ ...toBlockerInput(graph), hasEvidence: true }, config), "verified").filter((b) => b.kind !== "criterion_without_test");
   // Only a question waits for the dev; the rest of the spec (a field, a quote, a transcript) is the agent's to fix.

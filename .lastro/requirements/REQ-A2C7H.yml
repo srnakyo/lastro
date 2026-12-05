@@ -23,21 +23,18 @@ acceptance:
     text: Given a requirement whose criterion AC-2 has no linked test, when `lastro gate` runs, then it exits with code 1 and lists AC-2 under what the agent can fix.
     tests:
       - tests/integration/cli.test.ts::exits 1 and lists a linked test that has not run under what the agent can fix (REQ-A2C7H)
-    locked: sha256:17e37949f24c1965573c2996c0faf52394f632a4d802675a94c7ebf4fb879c91
-    locked_at: 2026-11-29T17:25:49.265Z
+    approved_at: 2026-11-29T17:25:49.265Z
   - id: AC-2
     text: Given a requirement whose only missing stage is a manual preview, then the gate exits with code 1 and lists the preview under what the agent fixes, until it is signed.
     tests:
       - "tests/integration/runs.test.ts::asks the dev only a blocking question: everything else is the agent's to fix"
       - tests/integration/runs.test.ts::holds a manual stage until it is signed, by the agent after checking it as by a person
-    locked: sha256:467749e63943c6d00cb0f4df57ee1c4b6bb4165af3970c59245d525f03db34a1
-    locked_at: 2026-11-29T17:25:49.266Z
+    approved_at: 2026-11-29T17:25:49.266Z
   - id: AC-3
     text: Given a repository with a .lastro/ export and no server configured, when `lastro gate --ci` runs, then it evaluates the locked criteria from the export with runs it performs itself and exits 0 only if they pass.
     tests:
       - tests/integration/cli.test.ts::runs offline from the export with --ci and checks the locked criteria and the test levels (REQ-A2C7H AC-3)
-    locked: sha256:76b9647c0adf3cb559ab021fc9c192997aedab6f9228dabbf6205e65590d9e2b
-    locked_at: 2026-11-29T17:25:49.266Z
+    approved_at: 2026-11-29T17:25:49.266Z
 decisions:
   - DEC-Q0MW8
 questions: []

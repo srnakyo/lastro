@@ -24,22 +24,19 @@ acceptance:
     tests:
       - tests/integration/requirements.test.ts::stays captured with an invented quote or a missing field, and says why
       - tests/unit/text.test.ts::rejects a quote with one word changed and points at the closest passage
-    locked: sha256:693cf7fdb9d7c454dfb1170aac82449caef2737342ea16a444c5c5296f83f967
-    locked_at: 2026-11-27T04:23:38.091Z
+    approved_at: 2026-11-27T04:23:38.091Z
   - id: AC-2
     text: Given a quote that differs only by line breaks or ** markers, when the requirement is evaluated, then the quote is accepted.
     tests:
       - tests/integration/requirements.test.ts::becomes specified when every required field and quote is in place
       - tests/unit/text.test.ts::finds a quote under a section anchor, ignoring emphasis, code marks and line breaks
-    locked: sha256:678c08e9c3c427e36a466ded2009f50e12952c75ffef3696e5aeae7ecc2752e9
-    locked_at: 2026-11-27T04:23:38.092Z
+    approved_at: 2026-11-27T04:23:38.092Z
   - id: AC-3
     text: Given a quote anchored to a section (@file#slug) that appears in its third paragraph, when the requirement is evaluated, then the quote is accepted and the Citation points to the passage @file#slug/p3.
     tests:
       - tests/integration/requirements.test.ts::goes back to captured when a new source version drops the quoted text
       - tests/unit/text.test.ts::accepts a quote in the third paragraph of a section anchor and points at /p3
-    locked: sha256:c3b7df9e2c012bd08511f6be6a1222134036981f127172e43e15e6f87d12e087
-    locked_at: 2026-11-27T04:23:38.092Z
+    approved_at: 2026-11-27T04:23:38.092Z
 decisions: []
 questions: []
 depends_on: []

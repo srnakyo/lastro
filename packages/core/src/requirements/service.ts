@@ -3,29 +3,19 @@ import { auditService } from "../audit/service";
 import { newCode } from "../codes/generate";
 import { db, transaction, type Tx } from "../db";
 import { LastroError, notFound } from "../errors";
-import { recordTransition } from "../lifecycle/record";
-import { systemActor } from "../scope/actor";
-import { loadScope, type ProjectScope } from "../scope/project-scope";
+import { loadScope } from "../scope/project-scope";
 import { resolveCitations } from "./citations";
 import { changedFields } from "./diff";
 import { reevaluate } from "./evaluate";
 import { graphInclude, loadGraph } from "./graph";
 import { toView } from "./view";
+import { assertChangeable, isRevision, recordRevision } from "./revise";
 import { packageId, replaceCriteria, replaceDependencies, scalarData } from "./write";
-
-const FROZEN: RequirementStatus[] = ["verified", "previewed", "delivered", "accepted", "dropped"];
 
 async function findId(tx: Tx, projectId: string, code: string) {
   const found = await tx.requirement.findUnique({ where: { projectId_code: { projectId, code } }, select: { id: true, code: true, status: true } });
   if (!found) throw notFound(`requirement ${code}`);
   return found;
-}
-
-/** A spec change after approval needs a new approval: locks are cleared and the item goes back to specified. */
-async function invalidateApproval(tx: Tx, scope: ProjectScope, target: { id: string; code: string; status: RequirementStatus }) {
-  if (target.status !== "approved" && target.status !== "building") return;
-  await tx.criterion.updateMany({ where: { requirementId: target.id }, data: { lockedHash: null, lockedAt: null, lockedById: null } });
-  await recordTransition(tx, scope, target, "specified", systemActor, "spec changed after approval");
 }
 
 export const requirementsService = {
@@ -54,17 +44,21 @@ export const requirementsService = {
     });
   },
 
+  /**
+   * Changes the spec. Before approval it is part of writing it. After, it is a revision with its reason: the work
+   * goes on where it was (approved and building stay; verified or delivered go back to building), nothing to
+   * unlock or approve again, and the revision keeps what the requirement was.
+   */
   async update(projectId: string, actor: Actor, code: string, raw: RequirementUpdate) {
     const input = requirementUpdateSchema.parse(raw);
     return transaction(async (tx) => {
       const scope = await loadScope(tx, projectId);
       const target = await findId(tx, projectId, code);
-      const changed = changedFields(await loadGraph(tx, target.id), input);
-      // Re-sending the same spec (an import of an unchanged export, a retry) changes nothing and keeps the approval.
-      if (changed.length === 0) return toView(await loadGraph(tx, target.id), scope.config);
-      if (FROZEN.includes(target.status)) {
-        throw new LastroError("INVALID_TRANSITION", `${code} is ${target.status}; report an incident to change what was delivered`);
-      }
+      const before = await loadGraph(tx, target.id);
+      const changed = changedFields(before, input);
+      // Re-sending the same spec (an import of an unchanged export, a retry) changes nothing.
+      if (changed.length === 0) return toView(before, scope.config);
+      assertChangeable(code, target.status);
       await tx.requirement.update({
         where: { id: target.id },
         data: { ...scalarData(input), ...(input.package !== undefined ? { packageId: await packageId(tx, projectId, input.package) } : {}) },
@@ -73,10 +67,10 @@ export const requirementsService = {
         await tx.citation.deleteMany({ where: { requirementId: target.id } });
         await tx.citation.createMany({ data: (await resolveCitations(tx, projectId, input.citations)).map((c) => ({ ...c, requirementId: target.id })) });
       }
-      if (input.criteria) await replaceCriteria(tx, target.id, input.criteria);
+      if (input.criteria) await replaceCriteria(tx, target.id, input.criteria, isRevision(target.status));
       if (input.dependsOn) await replaceDependencies(tx, projectId, target.id, input.dependsOn);
-      await invalidateApproval(tx, scope, target);
-      await auditService.record(tx, { workspaceId: scope.workspaceId, projectId, actor, action: "requirement.update", entity: "requirement", entityId: code, data: { fields: changed } });
+      if (isRevision(target.status)) await recordRevision(tx, scope, { graph: before, changes: changed, reason: input.reason ?? null, actor });
+      await auditService.record(tx, { workspaceId: scope.workspaceId, projectId, actor, action: "requirement.update", entity: "requirement", entityId: code, data: { fields: changed, ...(input.reason ? { reason: input.reason } : {}) } });
       await reevaluate(tx, scope, target.id);
       return toView(await loadGraph(tx, target.id), scope.config);
     });
@@ -100,8 +94,11 @@ export const requirementsService = {
   async get(projectId: string, code: string) {
     const scope = await loadScope(db(), projectId);
     const target = await findId(db(), projectId, code);
-    const history = await db().stateEvent.findMany({ where: { requirementId: target.id }, orderBy: { createdAt: "asc" } });
-    return { ...toView(await loadGraph(db(), target.id), scope.config), history };
+    const [history, revisions] = await Promise.all([
+      db().stateEvent.findMany({ where: { requirementId: target.id }, orderBy: { createdAt: "asc" } }),
+      db().requirementRevision.findMany({ where: { requirementId: target.id }, orderBy: { number: "desc" } }),
+    ]);
+    return { ...toView(await loadGraph(db(), target.id), scope.config), history, revisions };
   },
 };
 

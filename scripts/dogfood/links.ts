@@ -110,8 +110,42 @@ export const LINKS: Record<string, Record<string, string[]>> = {
   "REQ-P0V3Y": { "AC-1": [i("docs", "starts every document with the commit and the date, and groups requirements by package (REQ-P0V3Y)")] },
   "REQ-Q3W6Z": {
     "AC-1": [i("runs", "flags a test that failed and passed on two commits when its files did not change, and not when they did")],
-    "AC-2": [i("runs", "builds the test catalog with flaky and orphan tests and compares a run with the previous one"), i("linked-tests", "leaves out a test no criterion links, and one taken out of its requirement, red or not"), e("quality", "the test catalog shows flaky and orphan tests and the criteria without a test")],
+    "AC-2": [i("runs", "builds the test catalog with flaky and orphan tests and compares a run with the previous one"), i("linked-tests", "leaves out a test no criterion links, and one taken out of its requirement, red or not"), i("linked-tests", "takes the newest run's result, keeps it when an older run is sent later, and ignores a proof run"), e("quality", "the test catalog shows flaky and orphan tests and the criteria without a test")],
   },
   "REQ-R6Y9A": { "AC-1": [u("diagrams", "colors each stage and condition by its latest result (REQ-R6Y9A)"), e("diagrams", "the QA flow of a requirement colors each stage by its latest result (REQ-R6Y9A)")] },
   "REQ-S9A2B": { "AC-1": [i("runs", "lists the tests that started failing and those passing again in separate lists (REQ-S9A2B)"), e("runs", "a run says which tests passed again since the previous run, and links to it (REQ-S9A2B)")] },
+  "REQ-R3V1S": {
+    "AC-1": [i("revisions", "keeps an approved or building requirement where it is, as a revision with its reason and what it was"), i("revisions", "quotes another passage of the source as a revision, the old quote kept in it"), i("lifecycle", "keeps an approved requirement approved when its spec changes: a revision, not a new approval"), i("autonomy", "lets the agent change an approved requirement by itself, as a revision recorded as the agent's")],
+    "AC-2": [i("revisions", "approves without locking, and records when it was approved"), i("revisions", "is not a revision while the spec is still written, and nothing for an unlock before delivery"), i("deliveries", "goes from the scope to production, opening a new loop when the local test fails, and the merge delivers and locks")],
+    "AC-3": [i("revisions", "sends a verified requirement back to building, and a delivered one unlocked"), i("revisions", "opens a revision of a delivered requirement on unlock"), i("lifecycle", "lets the agent add one more test to a delivered criterion, sealed into the lock; unlocking opens a revision")],
+  },
+  "REQ-F4ST2": {
+    "AC-1": [u("build-verify", "lints only the requirement's touched files that still exist, as its globs keep them"), u("build-verify", "does not run a command on touched files when none of them is kept"), u("build-verify", "runs each command's review form and the review-only ones in a review run, and says it is one"), u("build-verify", "keeps only the touched files under the command's folder, relative to it")],
+    "AC-2": [u("offline-cli", "blocks a push only to a merge branch"), u("offline-cli", "tells the dev in one line what is red in the requirement being built"), i("deliveries", "holds the agent's stop only for requirements whose delivery is in review or merge"), u("starter-config", "says a red gate while building and holds it at the merge (REQ-F4ST2)")],
+  },
+  "REQ-W0RK4": {
+    "AC-1": [u("build-verify", "finds the test files that name a requirement's criteria, tracked or new"), u("build-verify", "adds those files to the command and picks their tests by the requirement's code"), u("build-verify", "runs a requirement with no linked test yet through its named test files")],
+    "AC-2": [u("snapshot-files", "keeps the local lastro.yml that says something else, and writes it when asked or when it is the same"), u("snapshot-files", "keeps a lastro.yml that does not parse: it is someone's work in progress")],
+    "AC-3": [u("cli-client", "says the server is down, and how to have the CLI start a local one"), u("cli-client", "starts the local server it was told how to start, waits for it and sends the call again"), u("cli-client", "only starts it from a hook, saying so, and starts it once per process"), u("cli-client", "never starts a server on another machine, and reads only real URLs as local"), u("cli-client", "sends the token, reads JSON, and names the server's error with its code"), u("cli-client", "refuses an answer that is not the Lastro API, instead of saying it worked"), u("cli-client", "uploads a file, downloads a document, and passes MCP messages with their session"), u("offline-cli", "knows a refused connection from an answer, and a local server from a remote one"), u("offline-cli", "runs with the last plan it got, and keeps the run until the server answers, then sends it"), u("offline-cli", "judges a run kept here by its stages")],
+  },
+  "REQ-S8CR1": {
+    "AC-1": [u("test-suggestions", "says which test, where and with which name, from where the criterion shows"), u("test-suggestions", "maps where it shows to the levels lastro.yml gives"), u("test-suggestions", "asks the criterion's level even when it has tests at another one, and nothing once it has one there"), u("test-suggestions", "does not ask the type's levels of a criterion that says where it shows")],
+    "AC-2": [u("starter-config", "asks each criterion's test by where it shows, no level per type, red first as advice, coverage measured (REQ-S8CR1)")],
+    "AC-3": [e("spec", "a requirement shows each criterion as its script, and nothing to unlock before its delivery (REQ-R3V1S, REQ-S8CR1)"), i("revisions", "writes a criterion from its script when it has no text, and refuses one with neither")],
+  },
+  "REQ-D3PV1": {
+    "AC-1": [
+      i("deliveries", "goes from the scope to production, opening a new loop when the local test fails, and the merge delivers and locks"),
+      i("deliveries", "adds and takes out requirements, refuses one unknown or dropped, plans only its own, and orders the board"),
+      u("delivery-conditions", "asks the five scope questions"), u("delivery-conditions", "asks requirements approved, with every criterion written as a script"), u("delivery-conditions", "asks every requirement in a wave, then built"),
+      u("delivery-conditions", "asks each step of the script checked, and a failed one rejects the stage"), u("delivery-conditions", "asks a passing review run of every requirement and an approving verdict; changes asked reject it"),
+      u("delivery-conditions", "asks every requirement built and the review approved before the merge"), u("delivery-stages", "goes stage by stage and stays done at the end"),
+    ],
+    "AC-2": [i("deliveries", "opens the next loop when the review asks for changes, sending the requirements back to building"), i("deliveries", "goes back with a reason, and refuses a check outside the test stages"), u("delivery-stages", "opens the next loop when going back from the build on, not while the spec is written"), e("delivery-loop", "a failed step opens the next loop from the plan (REQ-D3PV1)")],
+    "AC-3": [u("hooks", "shows each criterion as its script and each delivery where it is (REQ-D3PV1)")],
+  },
+  "REQ-B0ARD": {
+    "AC-1": [e("deliveries", "the project opens on its deliveries: each one where it is now and what it still misses (REQ-B0ARD)"), i("deliveries", "lists open deliveries first, each with its stage and what it misses")],
+    "AC-2": [e("deliveries", "a delivery shows its line once and per loop, NOW and MISSING, and its test script as steps (REQ-D3PV1)")],
+  },
 };

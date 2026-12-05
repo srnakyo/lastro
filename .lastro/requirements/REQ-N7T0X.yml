@@ -20,8 +20,7 @@ acceptance:
       - tests/e2e/diagrams.spec.ts::the lifecycle diagram counts the requirements in each state and marks a blocked move with its reasons (REQ-N7T0X)
       - tests/unit/diagrams.test.ts::marks the transition to approved as blocked with the reason, and shows the counts (REQ-N7T0X)
       - tests/unit/diagrams.test.ts::shows 15 specified requirements of a package and the move to approved blocked by criteria without tests (REQ-N7T0X)
-    locked: sha256:809f090aa5c048be535a6e5e9795974ddcf9564c17eecbf5355c50a7392bb8c3
-    locked_at: 2026-11-29T17:21:41.823Z
+    approved_at: 2026-11-29T17:21:41.823Z
 decisions: []
 questions: []
 depends_on: []

@@ -1,4 +1,4 @@
-import { Activity, BookOpen, Bot, Bug, FileText, FlaskConical, GitBranch, LayoutDashboard, ListChecks, Quote, ScrollText, Settings } from "lucide-react";
+import { Activity, BookOpen, Bot, Bug, FileText, FlaskConical, GitBranch, LayoutDashboard, ListChecks, Milestone, Quote, ScrollText, Settings } from "lucide-react";
 import type { MessageKey } from "@/lib/i18n";
 
 /** What a nav item counts for the person: items waiting for them, or failing tests. */
@@ -9,7 +9,16 @@ export interface NavItem {
   label: MessageKey;
   icon: typeof LayoutDashboard;
   exact?: boolean;
+  /** Other paths under the project (relative, like "/deliveries") where this item is the active one too. */
+  also?: string[];
   badge?: NavBadge;
+}
+
+/** Whether a nav item is the active one for the path: its own page, the pages under it, or the paths it also covers. */
+export function isActive(item: NavItem, base: string, pathname: string): boolean {
+  const href = `${base}${item.to}`;
+  if (item.also?.some((p) => pathname.startsWith(`${base}${p}`))) return true;
+  return item.exact ? pathname === href : pathname.startsWith(href);
 }
 
 export interface NavGroup {
@@ -19,7 +28,12 @@ export interface NavGroup {
 
 /** Project navigation, in the order the work happens. Paths are relative to /projects/$key. */
 export const PROJECT_NAV: NavGroup[] = [
-  { items: [{ to: "", label: "nav.overview", icon: LayoutDashboard, exact: true }] },
+  {
+    items: [
+      { to: "", label: "nav.deliveries", icon: Milestone, exact: true, also: ["/deliveries"] },
+      { to: "/overview", label: "nav.overview", icon: LayoutDashboard },
+    ],
+  },
   {
     label: "nav.group.request",
     items: [

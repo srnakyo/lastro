@@ -1,11 +1,12 @@
 /**
  * Recreates, in the dev workspace: "e2e-demo" (a known source; a requirement waiting for its tests, one held by
- * a question, one approved by itself), "e2e-auto" (a requirement still missing its end-to-end
+ * a question, one approved by itself; a delivery in its local test, one in its scope), "e2e-auto" (a requirement still missing its end-to-end
  * test) and "shop-demo" (with runs).
  */
 import { markdownPassages, projectsService, questionsService, requirementsService, sourcesService, workspacesService } from "@lastro/core";
 import { database } from "@lastro/database";
 import { projectConfigSchema } from "@lastro/shared";
+import { seedDeliveries } from "./demo/seed-deliveries";
 import { seedShop } from "./demo/seed-shop";
 
 const BRIEF = `# Invoices\n\n## Volume discount\n\nThe volume discount has to show on the invoice, including the **annual plan**.\n\nAbove 50 seats the discount is 8%.\n`;
@@ -36,8 +37,17 @@ await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E01"
 // Held by a blocking question before it has its tests; once answered and tested, Lastro approves it.
 await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E02", title: "Discount on the annual plan", criteria: base.criteria.map((c) => ({ ...c, tests: [] })) });
 await questionsService.ask(project.id, actor, { code: "Q-E2E01", text: "Does the discount show on the billing e-mail?", blocks: true, askedTo: "client", requirements: ["REQ-E2E02"] });
-// Complete, with its test: Lastro approves it as it is created.
-await requirementsService.create(project.id, actor, { ...base, code: "REQ-E2E03", title: "Discount line on the PDF" });
+// Complete, with its test and its criterion as a script: Lastro approves it as it is created.
+await requirementsService.create(project.id, actor, {
+  ...base, code: "REQ-E2E03", title: "Discount line on the PDF",
+  criteria: base.criteria.map((c) => ({ ...c, does: "Open the PDF of an invoice with 60 seats", shows: "A line \"Volume discount 8%\" above the total", checks: "screen" })),
+});
+// The same, for the delivery an end-to-end test sends to a second loop.
+await requirementsService.create(project.id, actor, {
+  ...base, code: "REQ-E2E04", title: "Discount line on the annual PDF",
+  criteria: base.criteria.map((c) => ({ ...c, does: "Open the PDF of an annual invoice with 60 seats", shows: "A line \"Volume discount 8%\" above the total", checks: "screen" })),
+});
+await seedDeliveries(project.id, actor);
 await seedAuto();
 await seedShop(workspace.id, actor);
 console.log(`e2e projects ready: ${source.code}, shop-demo`);

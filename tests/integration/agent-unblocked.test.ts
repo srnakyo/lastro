@@ -5,13 +5,16 @@ import { criterionHash } from "@lastro/shared";
 import { database } from "@lastro/database";
 import { projectConfigSchema, type RunReportInput } from "@lastro/shared";
 import { resetDatabase } from "../helpers/db";
-import { agent, createBriefSource, createProject, discountRequirement } from "../helpers/fixtures";
+import { agent, createBriefSource, createProject, discountRequirement, lockCriteria } from "../helpers/fixtures";
 
 beforeEach(resetDatabase);
 
 const TEST_REF = "tests/discount.test.ts::60 seats";
 
-/** A requirement in building whose criterion is locked, in a project that asks tests to fail first. */
+/**
+ * A requirement in building whose criterion is locked (it was delivered, and an incident reopened it), in a
+ * project that asks tests to fail first.
+ */
 async function building(code?: string) {
   const ctx = await createProject();
   const config = projectConfigSchema.parse({
@@ -27,6 +30,7 @@ async function building(code?: string) {
   await sourcesService.markFinal(ctx.project.id, ctx.actor, source.code).catch(() => undefined);
   await lifecycleService.approve(ctx.project.id, ctx.actor, req.code);
   await lifecycleService.start(ctx.project.id, agent, req.code, null);
+  await lockCriteria(ctx.project.id, req.code);
   return { ...ctx, code: req.code };
 }
 

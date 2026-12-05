@@ -1,12 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { open, signIn } from "./helpers";
 
 test.skip(({ isMobile }) => isMobile, "runs once, on desktop");
-
-async function open(page: Page, path: string) {
-  await page.goto(path);
-  await page.waitForLoadState("networkidle");
-}
 
 test("a run says which tests passed again since the previous run, and links to it (REQ-S9A2B)", async ({ page }) => {
   await signIn(page);

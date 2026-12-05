@@ -1,0 +1,68 @@
+id: REQ-D3PV1
+title: Deliveries follow the work stage by stage, loop by loop
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#entregas"
+    quote: "Uma entrega acompanha um trabalho pedido pelas suas etapas: escopo, critérios, plano em ondas, construção, teste local, revisão, merge e produção"
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#etapas-e-voltas"
+    quote: Um passo que falha ou uma revisão que pede mudanças abre a próxima volta, a partir do plano
+statement: |
+  A delivery has stages (scope, criteria, plan in waves, build, local test, review, merge, production), each with the conditions it needs before moving on; scope and criteria are done once, the rest each loop. A failed step of the script or a review that asks for changes opens the next loop from the plan, sending the requirements involved back to building. The merge delivers the requirements and locks their criteria; every step passed in production closes it. The agent moves it with lastro dlv and the lastro_delivery tools, and its session context lists each delivery in progress with what it misses.
+where: lastro dlv, lastro_delivery tools, the session context
+examples:
+  - given: a delivery in its local test whose AC-1 fails
+    expect: moving on opens loop 2 at the plan, and its requirement goes back to building
+acceptance:
+  - id: AC-1
+    text: Take a delivery from the scope to production → Each stage moves on only when its conditions are met; the merge delivers and locks; production closes it
+    does: Take a delivery from the scope to production
+    shows: Each stage moves on only when its conditions are met; the merge delivers and locks; production closes it
+    checks: data
+    tests:
+      - tests/integration/deliveries.test.ts::adds and takes out requirements, refuses one unknown or dropped, plans only its own, and orders the board
+      - tests/integration/deliveries.test.ts::goes from the scope to production, opening a new loop when the local test fails, and the merge delivers and locks
+      - tests/unit/delivery-conditions.test.ts::asks a passing review run of every requirement and an approving verdict; changes asked reject it
+      - tests/unit/delivery-conditions.test.ts::asks each step of the script checked, and a failed one rejects the stage
+      - tests/unit/delivery-conditions.test.ts::asks every requirement built and the review approved before the merge
+      - tests/unit/delivery-conditions.test.ts::asks every requirement in a wave, then built
+      - tests/unit/delivery-conditions.test.ts::asks requirements approved, with every criterion written as a script
+      - tests/unit/delivery-conditions.test.ts::asks the five scope questions
+      - tests/unit/delivery-stages.test.ts::goes stage by stage and stays done at the end
+    approved_at: 2026-12-04T23:38:06.838Z
+  - id: AC-2
+    text: Fail a step of the script, or ask for changes in the review → Moving on opens loop 2 from the plan, and its requirements go back to building
+    does: Fail a step of the script, or ask for changes in the review
+    shows: Moving on opens loop 2 from the plan, and its requirements go back to building
+    checks: data
+    tests:
+      - tests/e2e/delivery-loop.spec.ts::a failed step opens the next loop from the plan (REQ-D3PV1)
+      - tests/integration/deliveries.test.ts::goes back with a reason, and refuses a check outside the test stages
+      - tests/integration/deliveries.test.ts::opens the next loop when the review asks for changes, sending the requirements back to building
+      - tests/unit/delivery-stages.test.ts::opens the next loop when going back from the build on, not while the spec is written
+    approved_at: 2026-12-04T23:38:06.838Z
+  - id: AC-3
+    text: Start an agent session in a project with deliveries → Each delivery in progress with its stage, loop, wave and what it misses
+    does: Start an agent session in a project with deliveries
+    shows: Each delivery in progress with its stage, loop, wave and what it misses
+    checks: rule
+    tests:
+      - tests/unit/hooks.test.ts::shows each criterion as its script and each delivery where it is (REQ-D3PV1)
+    approved_at: 2026-12-04T23:38:06.838Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/cli/src/commands/delivery.ts
+  - packages/core/src/deliveries/advance.ts
+  - packages/core/src/deliveries/checks.ts
+  - packages/core/src/deliveries/conditions.ts
+  - packages/core/src/deliveries/items.ts
+  - packages/core/src/deliveries/loop.ts
+  - packages/core/src/deliveries/merge.ts
+  - packages/core/src/deliveries/service.ts
+  - packages/core/src/deliveries/stages.ts
+  - packages/core/src/deliveries/view.ts

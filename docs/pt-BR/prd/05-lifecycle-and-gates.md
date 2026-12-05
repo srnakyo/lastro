@@ -48,10 +48,34 @@ stateDiagram-v2
 
 ### `specified` → `approved`
 
-- O Lastro aprova sozinho, no primeiro `lastro verify` do requisito, quando nada o segura e todo critério tem seus testes nos níveis que o tipo pede. A mesma execução liga os testes pelo nome, registra o vermelho deles e inicia o requisito.
+- O Lastro aprova sozinho, no primeiro `lastro verify` do requisito, quando nada o segura e todo critério tem seus testes (nos níveis que o tipo pede, quando `tests.strict` está ligado). A mesma execução liga os testes pelo nome, registra o vermelho deles e inicia o requisito.
 - `lastro approve REQ-K7Q2M`, ou o pacote inteiro (`lastro approve PKG-2R8XW`), faz isso à mão: o agente ou uma pessoa, com registro na auditoria (ver [Como obrigar o agente a seguir](06-enforcement.md)).
 - Vale a versão mais recente de cada fonte citada: a fonte não precisa estar marcada como final.
-- Aprovar trava os critérios de aceite (`lastro lock` automático).
+- Aprovar não trava nada. Registra quando cada critério foi aprovado: o vermelho primeiro conta a partir dessa data.
+
+### Critérios como roteiro
+
+Cada critério é escrito como um roteiro: o que a pessoa ou o sistema faz, o que deve aparecer e onde aparece: numa tela, numa regra ou nos dados. O lugar diz o teste: uma tela se prova com um teste no navegador, uma regra com um teste unitário, dados com um teste de integração (`tests.by_check` no `lastro.yml` muda essa correspondência).
+
+```yaml
+acceptance:
+  - id: AC-1
+    does: "Emitir a fatura de um plano anual com 60 licenças"
+    shows: "A linha 'Desconto por volume 8%' de R$ 960,00 e total de R$ 11.040,00"
+    checks: screen
+```
+
+O `text` continua valendo para os critérios escritos antes. Sem `does` e `shows` o critério ainda não é roteiro, e a etapa de critérios da entrega diz isso. `lastro req work REQ-K7Q2M` diz, para cada critério sem teste, qual teste escrever, em que pasta e com que nome.
+
+Para o teste de um critério rodar qualquer que seja o tipo do requisito, os comandos de teste ficam no `global_flow` e nomeiam seus testes (`{files}`, `{names}`) com o `level` deles: para cada requisito um comando roda só os testes que ele tem naquele nível, e é pulado quando não tem nenhum. Um comportamento que aparece numa tela tem o teste de navegador rodado, e uma regra não custa navegador.
+
+### Mudar um requisito: revisões
+
+Mudar um requisito aprovado é uma revisão: a mudança fica guardada com o motivo e o trabalho continua, sem nova aprovação. `lastro req update REQ-K7Q2M <patch> --reason "…"` (ou `lastro_update_requirement` com `reason`) grava a revisão N+1 com os campos que mudaram e como eram. Um requisito aprovado ou em construção fica onde está; um verificado volta para construção, porque a evidência dele não cobre mais a spec nova.
+
+### Travas, na entrega
+
+Critérios e testes só travam quando a entrega deles tem o merge. A partir daí o gate segura um critério ou um teste que mudou, e um teste entregue fica selado nas próprias linhas: o agente acrescenta testes, não reescreve esses. Mudar um requisito entregue destrava com o motivo (`lastro unlock REQ-K7Q2M --reason "…"`): uma revisão, e o requisito volta para construção.
 
 ### `building` → `verified` (o gate)
 
@@ -60,7 +84,7 @@ O gate de um requisito passa quando, **no commit atual**:
 1. Cada critério de aceite tem pelo menos um teste ligado, e todos os testes ligados passaram numa execução feita pelo Lastro.
 2. Cada etapa do fluxo de QA do tipo passou, em cada condição que a etapa exige.
 3. Os comandos globais do projeto passaram (typecheck, lint, testes unitários), conforme o `lastro.yml`.
-4. Nenhum critério ou teste travado mudou desde o `lock`.
+4. Nenhum critério ou teste travado na entrega mudou desde o merge.
 5. Os testes de regressão de incidentes ligados ao requisito passaram.
 6. As invariantes com testes que tocam os mesmos arquivos passaram.
 7. Nenhuma decisão ligada está `overturned`.
@@ -93,6 +117,18 @@ Um verify precisa ser rápido, senão o processo perde o sentido, então ele rod
 - **Uma execução por vez.** Chamadas de lastro_verify de um agente e dos subagentes dele que chegam juntas, ou enquanto uma roda, vão numa execução só: cada etapa uma vez para todos os requisitos delas.
 
 Um verify roda só os testes dos seus requisitos. A cobertura dos arquivos tocados conta o que as execuções anteriores na mesma máquina mediram em cada arquivo cujo conteúdo não mudou desde então: um arquivo dividido com outros requisitos mantém o que os testes deles rodaram nele, e ninguém precisa rodar a suíte inteira para mantê-lo coberto. Um arquivo que mudou é medido de novo. A memória é local (`.lastro/.out/coverage-memory.json`); o CI, num checkout limpo, mede tudo de novo.
+
+### Rápido enquanto constrói
+
+Enquanto constrói, o typecheck e o lint rodam só nos arquivos que o agente tocou; a rodada completa é a da revisão. Um comando diz quais arquivos confere (`match`, globs) e recebe os tocados em `{touched}`; um comando marcado `when: review` espera a revisão. `lastro verify --review DLV-…` roda tudo uma vez: todos os testes dos requisitos da entrega, os lentos e a cobertura.
+
+Um gate vermelho avisa enquanto constrói e segura só a revisão, o merge e um push na branch principal. O hook de fim de resposta diz o que ainda está vermelho e deixa o agente seguir (`gate.block_agent_stop: true` segura, como antes); o hook de pre-push segura só um push para uma branch de `gate.merge_branches`.
+
+### O que o agente não precisa contornar
+
+- Um teste com o nome do critério se liga sozinho e roda pelo nome, sem lista para manter: `… (REQ-K7Q2M AC-1)` no nome de um teste o liga no primeiro verify, e o verify o roda por esse nome.
+- O `lastro export` mantém um lastro.yml alterado no repositório, e avisa; `lastro export --config` grava o do servidor.
+- Com o servidor fora do ar, a CLI continua trabalhando com o último plano e guarda as execuções para mandar depois. Um servidor local volta a subir sozinho (`lastro autostart "<comando>"`); `lastro sync` manda o que ficou guardado.
 
 ### `verified` → `previewed`
 
@@ -162,7 +198,8 @@ types:
 global_flow: [typecheck, lint]   # roda no gate de qualquer requisito
 
 gate:
-  block_agent_stop: true         # hook de fim de resposta no Claude Code
+  block_agent_stop: false        # true: o hook de fim de resposta segura o agente com o gate vermelho
+  merge_branches: [main, master] # um push nestas precisa do gate verde
   stale_on_change: true          # evidência vence quando um arquivo tocado muda
   ci: required                   # o check do CI é obrigatório na branch principal
 
@@ -189,6 +226,27 @@ lastro flow show calculation
 lastro flow add-stage visual --check preview --manual --by client
 lastro condition add zoom-150 --env E2E_ZOOM=1.5
 ```
+
+## Entregas
+
+Uma entrega acompanha um trabalho pedido pelas suas etapas: escopo, critérios, plano em ondas, construção, teste local, revisão, merge e produção. Quem trabalha nela vê onde está e o que ainda falta; o agente avança (`lastro dlv`, as ferramentas `lastro_delivery_*`) e o painel acompanha ao vivo.
+
+### Etapas e voltas
+
+| Etapa | Pronta quando | Quando |
+|---|---|---|
+| Escopo | As cinco perguntas têm resposta: o problema, o que entra e o que fica de fora, as regras, como vamos saber que funciona, o tamanho | Uma vez |
+| Critérios | A entrega tem requisitos, cada um aprovado, cada critério um roteiro | Uma vez |
+| Plano em ondas | Todo requisito está numa onda; a onda 1 é construída primeiro | A cada volta |
+| Construção | Todo requisito está verificado | A cada volta |
+| Teste local | Todo passo do roteiro passou no build local | A cada volta |
+| Revisão | A rodada de revisão (`lastro verify --review DLV-…`) passa em todo requisito, e a revisão aprova | A cada volta |
+| Merge | Continua verificado e aprovado. Avançar entrega os requisitos e trava os critérios com os testes deles | A cada volta |
+| Produção | Todo passo do roteiro passou em produção | A cada volta |
+
+Um passo que falha ou uma revisão que pede mudanças abre a próxima volta, a partir do plano: os requisitos envolvidos voltam para construção e o número da volta sobe. `lastro dlv back DLV-… --reason "…"` volta à mão; a partir da construção, isso também é uma volta nova. Quando todo passo passa em produção, a entrega está concluída.
+
+O roteiro de teste são os critérios dos requisitos da entrega, em ordem: para cada um, o que fazer e o que deve aparecer. Uma pessoa segue o roteiro e marca cada passo (`lastro dlv check DLV-… REQ-… AC-1 --pass`, ou `--fail --note "…"`); o agente faz o mesmo quando um teste automatizado conferiu (`--via`).
 
 ## Pacotes e o relatório item a item
 

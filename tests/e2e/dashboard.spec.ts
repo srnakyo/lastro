@@ -20,7 +20,7 @@ test("a wrong password says so under the field and stays on sign-in", async ({ p
 
 test("the overview shows the implementation progress, the KPI cards, distribution, runs and progress per module", async ({ page }) => {
   await signIn(page);
-  await page.goto("/projects/lastro");
+  await page.goto("/projects/lastro/overview");
   for (const name of ["Covered by tests", "Tests run", "Passed", "Failed"]) await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Test results" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Latest runs" })).toBeVisible();
@@ -64,7 +64,7 @@ test("a project outside the person's workspaces answers as not found (REQ-J8M1T)
 
 test("the overview says where the project stands and each next step opens the place where it is done", async ({ page }) => {
   await signIn(page);
-  await page.goto("/projects/shop-demo");
+  await page.goto("/projects/shop-demo/overview");
   await expect(page.getByRole("heading", { name: "What to do now" })).toBeVisible();
   const steps = page.getByRole("list", { name: "What to do now" }).getByRole("link");
   await expect(steps.first()).toBeVisible();
@@ -74,7 +74,7 @@ test("the overview says where the project stands and each next step opens the pl
 
 test("the guide explains the path, the words and how to connect a terminal, and opens inside the project", async ({ page }) => {
   await signIn(page);
-  await page.goto("/projects/shop-demo");
+  await page.goto("/projects/shop-demo/overview");
   await page.getByRole("link", { name: "How Lastro works" }).click();
   await expect(page).toHaveURL(/\/projects\/shop-demo\/guide$/);
   await expect(page.getByRole("heading", { name: "How Lastro works", level: 1 })).toBeVisible();
@@ -86,7 +86,7 @@ test("the guide explains the path, the words and how to connect a terminal, and 
 
 test("the language switch in the top bar changes every page, and back", async ({ page, isMobile }) => {
   await signIn(page);
-  await page.goto("/projects/shop-demo");
+  await page.goto("/projects/shop-demo/overview");
   await page.waitForLoadState("networkidle");
   await page.getByRole("radio", { name: "Português (Brasil)" }).click();
   await expect(page.getByRole("heading", { name: "O que fazer agora" })).toBeVisible();

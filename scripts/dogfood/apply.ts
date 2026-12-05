@@ -7,7 +7,7 @@
 import { fileURLToPath } from "node:url";
 import { decisionsService, exportSnapshot, projectsService, requirementsService, snapshotService, workspacesService } from "@lastro/core";
 import { database } from "@lastro/database";
-import type { Actor } from "@lastro/shared";
+import type { Actor, CriterionCheck } from "@lastro/shared";
 import { readSnapshot, writeSnapshot } from "@lastro/snapshot";
 import { DECISIONS } from "./decisions";
 import { missingTests } from "./check-links";
@@ -38,8 +38,8 @@ await snapshotService.import(project.id, person, { ...snapshot, config });
 
 for (const [code, criteria] of Object.entries(LINKS)) {
   const view = await requirementsService.get(project.id, code);
-  const next = view.criteria.map((c) => ({ code: c.code, text: c.text, tests: criteria[c.code] ?? c.tests.map((t) => t.testRef) }));
-  await requirementsService.update(project.id, agent, code, { criteria: next });
+  const next = view.criteria.map((c) => ({ code: c.code, text: c.text, does: c.does, shows: c.shows, checks: c.checks as CriterionCheck | null, tests: criteria[c.code] ?? c.tests.map((t) => t.testRef) }));
+  await requirementsService.update(project.id, agent, code, { criteria: next, reason: "the tests that check each criterion (scripts/dogfood/links.ts)" });
 }
 for (const [code, touches] of Object.entries(TOUCHES)) await db.requirement.update({ where: { projectId_code: { projectId: project.id, code } }, data: { touches: [...touches].sort() } });
 const existing = new Set((await db.decision.findMany({ where: { projectId: project.id } })).map((d) => d.text));

@@ -28,7 +28,7 @@ test("a project's own token is made in its settings, shown once with the command
 
 test("an empty project starts with connecting the repository, which opens the workspace tokens with the login command", async ({ page }) => {
   await signIn(page);
-  await page.goto("/projects/billing-demo");
+  await page.goto("/projects/billing-demo/overview");
   await page.waitForLoadState("networkidle");
   const first = page.getByRole("link", { name: /Connect the repository/ });
   await expect(first).toBeVisible();

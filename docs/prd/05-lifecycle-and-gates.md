@@ -48,10 +48,34 @@ stateDiagram-v2
 
 ### `specified` → `approved`
 
-- Lastro approves by itself, on the requirement's first `lastro verify`, once nothing holds it and every criterion has its tests at the levels its type asks. The same run links the tests by their names, records their red and starts the requirement.
+- Lastro approves by itself, on the requirement's first `lastro verify`, once nothing holds it and every criterion has its tests (at the levels its type asks, when `tests.strict` is on). The same run links the tests by their names, records their red and starts the requirement.
 - `lastro approve REQ-K7Q2M`, or the whole package (`lastro approve PKG-2R8XW`), does it by hand: the agent or a person, recorded in the audit (see [Making the agent comply](06-enforcement.md)).
 - The latest version of each cited source counts: a source doesn't have to be marked final.
-- Approving locks the acceptance criteria (automatic `lastro lock`).
+- Approving locks nothing. It records when each criterion was approved: red first counts from that date.
+
+### Criteria as a script
+
+Each criterion is written as a script: what the person or the system does, what must show, and where it shows: on a screen, in a rule or in the data. The place says the test: a screen is proven by a browser test, a rule by a unit test, data by an integration test (`tests.by_check` in `lastro.yml` changes the mapping).
+
+```yaml
+acceptance:
+  - id: AC-1
+    does: "Issue the invoice of an annual plan with 60 seats"
+    shows: "The line 'Volume discount 8%' of R$ 960.00 and a total of R$ 11,040.00"
+    checks: screen
+```
+
+`text` stays for criteria written before. Without `does` and `shows` the criterion is not a script yet, and the criteria stage of its delivery says so. `lastro req work REQ-K7Q2M` says, for each criterion without a test, which test to write, in which folder and with which name.
+
+So that a criterion's test runs whatever the requirement's type, the test commands go in `global_flow` and name their tests (`{files}`, `{names}`) with their `level`: for each requirement a command runs only the tests it has at its level, and is skipped when it has none. A behaviour that shows on a screen gets its browser test run, and a rule costs no browser.
+
+### Changing a requirement: revisions
+
+Changing an approved requirement is a revision: the change is kept with its reason and the work goes on, with no new approval. `lastro req update REQ-K7Q2M <patch> --reason "…"` (or `lastro_update_requirement` with `reason`) records revision N+1 with the fields it changed and what they were. An approved or building requirement stays where it is; a verified one goes back to building, because its evidence no longer covers the new spec.
+
+### Locks, at delivery
+
+Criteria and their tests lock only when their delivery is merged. From then on the gate holds a criterion or a test that changed, and a delivered test is sealed on its own lines: the agent adds tests, it does not rewrite them. Changing a delivered requirement unlocks it with the reason (`lastro unlock REQ-K7Q2M --reason "…"`): a revision, and the requirement goes back to building.
 
 ### `building` → `verified` (the gate)
 
@@ -60,7 +84,7 @@ A requirement's gate passes when, **on the current commit**:
 1. Each acceptance criterion has at least one linked test, and all linked tests passed in a run performed by Lastro.
 2. Each stage of the type's QA flow passed, under each condition the stage requires.
 3. The project's global commands passed (typecheck, lint, unit tests), as set in `lastro.yml`.
-4. No locked criterion or test changed since the `lock`.
+4. No criterion or test locked at its delivery changed since the merge.
 5. The regression tests from incidents linked to the requirement passed.
 6. The invariants whose tests touch the same files passed.
 7. No linked decision is `overturned`.
@@ -93,6 +117,18 @@ A verify has to be fast, or the process loses its point, so it runs as little as
 - **One run at a time.** Calls of lastro_verify from an agent and its subagents that arrive together, or while one runs, go in one run: each stage once for all their requirements.
 
 A verify runs only the tests of its requirements. The coverage of the touched files counts what earlier runs on the same machine measured on each file whose content did not change since: a file shared with other requirements keeps what their tests ran on it, so nobody runs the whole suite to keep it covered. A file that changed is measured again. The memory is local (`.lastro/.out/coverage-memory.json`); CI, from a fresh checkout, measures everything again.
+
+### Fast while building
+
+While building, the typecheck and the lint run only on the files the agent touched; the full run is the review's. A command says which files it checks (`match`, globs) and receives the touched ones in `{touched}`; a command marked `when: review` waits for the review. `lastro verify --review DLV-…` runs everything once: every test of the delivery's requirements, the slow ones and the coverage.
+
+A red gate warns while building and holds only the review, the merge and a push to the main branch. The end-of-response hook says what is still red and lets the agent go on (`gate.block_agent_stop: true` holds it, as before); the pre-push hook holds only a push to a branch in `gate.merge_branches`.
+
+### What the agent does not work around
+
+- A test named after its criterion links itself and runs by its name, with no list to keep: `… (REQ-K7Q2M AC-1)` in the name of a test links it on the first verify, and the verify runs it by that name.
+- `lastro export` keeps a lastro.yml changed in the repository, and says so; `lastro export --config` writes the server's.
+- When the server is down, the CLI keeps working from its last plan and keeps the runs to send them later. A local server is started again by itself (`lastro autostart "<command>"`); `lastro sync` sends what was kept.
 
 ### `verified` → `previewed`
 
@@ -162,7 +198,8 @@ types:
 global_flow: [typecheck, lint]   # runs in the gate of every requirement
 
 gate:
-  block_agent_stop: true         # end-of-response hook in Claude Code
+  block_agent_stop: false        # true: the end-of-response hook holds the agent while the gate is red
+  merge_branches: [main, master] # a push to these needs the gate green
   stale_on_change: true          # evidence goes stale when a touched file changes
   ci: required                   # the CI check is required on the main branch
 
@@ -189,6 +226,27 @@ lastro flow show calculation
 lastro flow add-stage visual --check preview --manual --by client
 lastro condition add zoom-150 --env E2E_ZOOM=1.5
 ```
+
+## Deliveries
+
+A delivery follows a piece of work asked for through its stages: scope, criteria, plan in waves, build, local test, review, merge and production. Whoever works on it sees where it is and what is still missing; the agent moves it along (`lastro dlv`, the `lastro_delivery_*` tools) and the dashboard follows it live.
+
+### Stages and loops
+
+| Stage | Done when | When |
+|---|---|---|
+| Scope | The five questions are answered: the problem, what is in and out, the rules, how we will know it works, the size | Once |
+| Criteria | The delivery has requirements, each approved, each criterion a script | Once |
+| Plan in waves | Every requirement is in a wave; wave 1 is built first | Each loop |
+| Build | Every requirement is verified | Each loop |
+| Local test | Every step of the script passed on the local build | Each loop |
+| Review | The review run (`lastro verify --review DLV-…`) passes for every requirement, and the review approves | Each loop |
+| Merge | Still verified and approved. Moving on delivers the requirements and locks their criteria with their tests | Each loop |
+| Production | Every step of the script passed in production | Each loop |
+
+A failed step or a review that asks for changes opens the next loop, from the plan: the requirements involved go back to building and the loop number goes up. `lastro dlv back DLV-… --reason "…"` goes back by hand; from the build on, that is a new loop too. When every step passes in production, the delivery is done.
+
+The test script is the criteria of the delivery's requirements, in order: for each, what to do and what must show. A person follows it and marks each step (`lastro dlv check DLV-… REQ-… AC-1 --pass`, or `--fail --note "…"`); the agent does the same when an automated test checked it (`--via`).
 
 ## Packages and the item-by-item report
 

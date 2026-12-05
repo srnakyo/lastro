@@ -2,7 +2,14 @@ import { describe, expect, it } from "bun:test";
 import { starterProjectConfig, type ProjectConfig } from "@lastro/shared";
 import { loosenings } from "../../packages/core/src/projects/loosening";
 
-const base = () => starterProjectConfig("waship");
+/** A project as configured before 0.17: red first on, the stop held, the ui type asking unit and e2e tests. */
+const base = () => {
+  const c = starterProjectConfig("waship");
+  c.tests.red_first = true;
+  c.gate.block_agent_stop = true;
+  type(c, "ui").tests.levels = ["unit", "e2e"];
+  return c;
+};
 /** A type of the config, which the starter always has. */
 function type(c: ProjectConfig, name: string) {
   const t = c.types[name];

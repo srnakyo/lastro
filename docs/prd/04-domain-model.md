@@ -49,6 +49,10 @@ erDiagram
   INCIDENT }o--|| REQUIREMENT : reopens
   INCIDENT ||--o| TEST : "creates regression test"
   GLOSSARY ||--o{ INVARIANT : contains
+  REQUIREMENT ||--o{ REVISION : "changed by"
+  DELIVERY ||--o{ REQUIREMENT : "builds, in waves"
+  DELIVERY ||--o{ CHECK : "script steps checked"
+  DELIVERY ||--o{ DELIVERY_EVENT : "moves and loops"
 ```
 
 ### Source (`sources/SRC-xxxxx.yml`)
@@ -128,13 +132,14 @@ examples:
     expect: "line 'Volume discount 8%' of R$ 960.00 and a total of R$ 11,040.00"
 acceptance:
   - id: AC-1
-    text: >
-      Given an annual plan of R$ 12,000 with 60 licenses and the 8% tier starting at 50,
-      when the invoice is issued,
-      then the screen and the PDF show "Volume discount 8%" of R$ 960.00 and a total of R$ 11,040.00.
+    text: "Annual plan of R$ 12,000 with 60 licenses → 'Volume discount 8%' of R$ 960.00, total R$ 11,040.00"   # written as "does → shows" when left out
+    does: "Issue the invoice of an annual plan of R$ 12,000 with 60 licenses (8% tier from 50)"
+    shows: "The screen and the PDF show 'Volume discount 8%' of R$ 960.00 and a total of R$ 11,040.00"
+    checks: screen     # screen | rule | data: says the test (browser, unit, integration)
     tests: ["unit/billing/volume-discount.test.ts::annual plan 60 seats",
             "e2e/invoices/detail.spec.ts::discount line"]
-    locked: sha256:41aa...   # filled in by `lastro lock`
+    approved_at: 2026-11-27T10:00:00Z   # red first counts from it
+    locked: sha256:41aa...   # filled in when its delivery is merged
     elsewhere: "staging: the same invoice with the real price table"   # optional: the developer's check outside dev; holds nothing
 decisions: [DEC-3F9TA]
 questions: []
@@ -157,10 +162,10 @@ The other fields are **required by type**, as set in `lastro.yml`. Starting exam
 
 ### Acceptance criterion (inside the requirement)
 
-- Written in the **Given / when / then** format, or in the requester's own format ("how it is, how it should be, how to check").
+- Written as a script: `does` (what the person or the system does), `shows` (what must show) and `checks` (where it shows: `screen`, `rule` or `data`), which says the test to write. Criteria written before keep their `text`, in the **Given / when / then** format or in the requester's own.
 - Uses the requester's examples and numbers whenever they exist.
 - Points to one or more tests (`tests`) or to a manual stage of the flow.
-- `lastro lock` records the hash of the criterion text and of the linked tests. From then on, changing a criterion or a test requires `lastro unlock`, run by the agent with its reason or by a person, and recorded in the audit (see [Making the agent comply](06-enforcement.md)).
+- Approving records `approved_at` and locks nothing: a change after approval is a revision with its reason. The merge of its delivery records the hash of the criterion and of its tests; from then on, changing it requires `lastro unlock` with the reason, a revision recorded in the audit (see [Making the agent comply](06-enforcement.md)).
 - Tests run in the dev environment. What only staging or production can check goes in `elsewhere`, one line for the developer (see [Tests in the dev environment](05-lifecycle-and-gates.md#tests-in-the-dev-environment)).
 
 ### Decision (`decisions/DEC-xxxxx.yml`)
@@ -376,14 +381,15 @@ The server reads the Postgres URL (`LASTRO_DATABASE_URL`) and the artifact bucke
 | Access | `Workspace`, `Membership`, the sign-in tables, `ApiToken` |
 | Project | `Project` (key, name, repository, language, configuration) |
 | Sources | `Source`, `SourceVersion`, `Passage` |
-| Spec | `Package`, `Requirement`, `Citation`, `Criterion`, `CriterionTest`, `Decision`, `Question`, `Incident` |
+| Spec | `Package`, `Requirement`, `RequirementRevision`, `Citation`, `Criterion`, `CriterionTest`, `Decision`, `Question`, `Incident` |
+| Deliveries | `Delivery`, `DeliveryAnswer`, `DeliveryItem` (the requirement and its wave), `DeliveryCheck` (a step of the script, per loop and stage), `DeliveryEvent` |
 | Quality | `GlossaryTerm`, `Invariant`, `DesignContract` |
 | Execution | `Test`, `Run`, `RunStage`, `TestResult`, `Finding` (SARIF), `Artifact`, `Evidence` |
 | History | `StateEvent`, `AgentSession`, `AgentEvent`, `AuditEvent`, `DocBuild` |
 
 - Migrations are versioned and run in the compose `migrate` service before `web` starts.
 - Every project table has `projectId`, and every core service receives the project. There is no query without a project.
-- `Criterion` stores the lock hash. `Citation` stores whether the quote was found and in which `Passage`.
+- `Criterion` stores when it was approved and, once delivered, the lock hash. `Citation` stores whether the quote was found and in which `Passage`.
 - `AuditEvent` is append-only: a Postgres trigger refuses updates and deletes.
 - API and MCP tokens are stored as SHA-256 hashes, with a visible prefix to recognize each one.
 

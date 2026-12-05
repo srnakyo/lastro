@@ -32,14 +32,18 @@ async function approve(code: string) {
 
 /** The decisions of the work: the agent runs them itself, and the audit records who did each. */
 export function workflowCommands(program: Command) {
-  program.command("approve").description("approve a requirement, or every requirement of a package: its criteria and tests get locked").argument("<REQ-or-PKG>")
+  program.command("approve").description("approve a requirement, or every requirement of a package (nothing locks: criteria lock when delivered)").argument("<REQ-or-PKG>")
     .action((code: string) => approve(code));
 
   program.command("accept").description("record the requester's acceptance of a delivered requirement").argument("<code>").requiredOption("--ref <reference>", "where it was accepted")
     .action(async (code: string, o: { ref: string }) => { await post(`/requirements/${code}/accept`, { reference: o.ref }); console.log(`${code} accepted`); });
 
-  program.command("unlock").description("unlock the criteria of a requirement to change them; it goes back to specified and is approved again").argument("<code>")
-    .action(async (code: string) => { await post(`/requirements/${code}/unlock`); console.log(`${code} unlocked`); });
+  program.command("unlock").description("open a revision of a delivered requirement, whose criteria and tests locked when merged (before delivery nothing is locked)").argument("<code>")
+    .option("--reason <reason>", "why it changes")
+    .action(async (code: string, o: { reason?: string }) => {
+      const res = (await post(`/requirements/${code}/unlock`, o.reason ? { reason: o.reason } : {})) as { revision: number | null };
+      console.log(res.revision ? `${code} unlocked: revision ${res.revision}` : `${code} is not locked: change it directly (lastro req update), with --reason after approval`);
+    });
 
   program.command("drop").description("drop a requirement, with the reason").argument("<code>").requiredOption("--reason <reason>")
     .action(async (code: string, o: { reason: string }) => { await post(`/requirements/${code}/drop`, { reason: o.reason }); console.log(`${code} dropped`); });

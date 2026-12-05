@@ -1,5 +1,6 @@
 import type { RunReportData } from "@lastro/shared";
 import type { Tx } from "../db";
+import { keepLatestResults } from "./latest-results";
 
 /** Writes the run, its stages, the test catalog and every result and finding. Returns the stage ids per requirement. */
 export async function writeRun(tx: Tx, projectId: string, report: RunReportData) {
@@ -7,7 +8,7 @@ export async function writeRun(tx: Tx, projectId: string, report: RunReportData)
   const run = await tx.run.create({
     data: {
       projectId, trigger: report.trigger, commit: report.commit, branch: report.branch, dirty: report.dirty, environment: report.environment,
-      status: failed ? "failed" : "passed", proof: !!report.proof, startedAt: report.startedAt, finishedAt: new Date(report.startedAt.getTime() + report.durationMs), durationMs: report.durationMs,
+      status: failed ? "failed" : "passed", proof: !!report.proof, review: report.review, startedAt: report.startedAt, finishedAt: new Date(report.startedAt.getTime() + report.durationMs), durationMs: report.durationMs,
     },
   });
   const requirements = await tx.requirement.findMany({ where: { projectId, code: { in: report.stages.map((s) => s.requirement).filter((c): c is string => !!c) } }, select: { id: true, code: true } });
@@ -38,5 +39,6 @@ export async function writeRun(tx: Tx, projectId: string, report: RunReportData)
       await tx.testResult.create({ data: { runStageId: stage.id, testId: test.id, status: r.status, durationMs: r.durationMs, message: r.message } });
     }
   }
+  await keepLatestResults(tx, run.id);
   return run;
 }

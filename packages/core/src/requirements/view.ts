@@ -8,7 +8,7 @@ export function toView(graph: RequirementGraph, config: ProjectConfig) {
   const blockers = computeBlockers(toBlockerInput(graph), config);
   const hallmark = computeHallmark(
     blockers,
-    graph.criteria.map((c) => ({ tests: c.tests.length, locked: c.lockedHash !== null })),
+    graph.criteria.map((c) => ({ tests: c.tests.length })),
   );
   return { ...graph, blockers, hallmark };
 }

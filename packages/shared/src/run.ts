@@ -56,6 +56,8 @@ export const runReportSchema = z.object({
    * settles no gate.
    */
   proof: z.object({ requirement: z.string(), criterion: z.string().nullable().default(null), at: z.string(), without: z.array(z.string()).default([]) }).optional(),
+  /** A review run: the commands' review form, the slow tests, coverage. A delivery's review asks one on its commit. */
+  review: z.boolean().default(false),
 });
 
 export type RunReportInput = z.input<typeof runReportSchema>;
