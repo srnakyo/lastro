@@ -13,7 +13,7 @@ FROM build AS migrate
 WORKDIR /repo/packages/database
 CMD ["bunx", "prisma", "migrate", "deploy"]
 
-FROM node:22-bookworm-slim AS web
+FROM node:26-bookworm-slim AS web
 ENV NODE_ENV=production \
     PORT=4317 \
     HOST=0.0.0.0 \
