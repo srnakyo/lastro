@@ -1,5 +1,5 @@
 import { deliveriesService } from "@lastro/core";
-import { deliveryAnswerSchema, deliveryBackSchema, deliveryCheckSchema, deliveryInputSchema, deliveryItemsSchema, deliveryNextSchema, deliveryPlanSchema, deliveryVerdictSchema } from "@lastro/shared";
+import { deliveryAnswerSchema, deliveryBackSchema, deliveryCheckSchema, deliveryInputSchema, deliveryItemsSchema, deliveryMergeOkSchema, deliveryNextSchema, deliveryPlanSchema, deliveryVerdictSchema } from "@lastro/shared";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireProject } from "./context.server";
@@ -25,7 +25,10 @@ export const createDelivery = createServerFn({ method: "POST" })
     return { code: view.code };
   });
 
-/** What a person does on a delivery from the panel: the same the agent does from the CLI, audited with who did it. */
+/**
+ * What a person does on a delivery from the panel: the same the agent does from the CLI, audited with who did it,
+ * and the OK to merge, which only a person gives.
+ */
 const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("next"), input: deliveryNextSchema }),
   z.object({ action: z.literal("back"), input: deliveryBackSchema }),
@@ -34,6 +37,7 @@ const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("answer"), input: deliveryAnswerSchema }),
   z.object({ action: z.literal("items"), input: deliveryItemsSchema }),
   z.object({ action: z.literal("plan"), input: deliveryPlanSchema }),
+  z.object({ action: z.literal("merge_ok"), input: deliveryMergeOkSchema }),
 ]);
 
 export type DeliveryAction = z.infer<typeof actionSchema>;
@@ -51,6 +55,7 @@ export const deliveryAction = createServerFn({ method: "POST" })
       case "answer": await deliveriesService.answer(id, actor, data.code, data.input); break;
       case "items": await deliveriesService.items(id, actor, data.code, data.input); break;
       case "plan": await deliveriesService.plan(id, actor, data.code, data.input); break;
+      case "merge_ok": await deliveriesService.mergeOk(id, actor, data.code, data.input); break;
     }
     return { ok: true };
   });

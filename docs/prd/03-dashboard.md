@@ -67,6 +67,16 @@ Each project carries the same numbers as its own overview. They are read for the
 
 The project opens on its deliveries: the ones in progress first, each with where it is now and what it still misses. The delivery page shows the line of stages, NOW and MISSING, the waves, the test script and what happened, and follows the agent live. The stages done once (scope, criteria) sit apart from the ones done again on each loop, with the loop number; each stage shows how much of it is done. Moving on, going back, answering the scope, planning the waves, marking the steps of the script and the review's verdict happen there, in dialogs.
 
+Above the line, the delivery says how far it is as a whole: every stage weighs the same, the stages done count whole and the current one by the share of its conditions met, with the stage it is on of eight. The board's cards show the same number. The scope reads as a ladder of five gates: an answered question closes its gate, the first open one is in question and the ones after it wait for it, and the last gate approves the scope once the delivery moves on.
+
+Each wave says when it starts (with the build, or when the wave before it ends) and how many steps it has, and each of its requirements opens to its criteria, each marked by its tests: passing, in progress (a test red or not run) or no test yet. In the test script, each requirement shows how many of its steps were checked, how long the tests of the steps still ahead took the last time they ran, and OPEN, which opens its screen on the local build.
+
+### What runs now
+
+The projects with an agent at work float as tabs at the bottom right of every screen, the latest at the right and the others stacking to the left. A green dot pulses while the agent works; an amber one says it ended its turn and waits for the person. A tab opens to the project's current delivery (the one that moved last): its stage, how far it is, what it misses, the machine the agent runs on, and links to the delivery and the project. Its cross hides the tab until the agents of that project move again.
+
+An agent counts as at work for 15 minutes after its last sign of life (a prompt, a tool call, a heartbeat at most once a minute) and as waiting for 10 minutes after its turn ends; a session that closes leaves at once. The machines card, on the delivery page, shows each machine heard from in the last 30 minutes: its agent slots in use and free (`LASTRO_AGENT_SLOTS` on that machine, 4 by default), its memory and its load.
+
 ### Tests page
 
 - Every test in the project, identified as `file::test name`, with the criteria and requirements it covers.

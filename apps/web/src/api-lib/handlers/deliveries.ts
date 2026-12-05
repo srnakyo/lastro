@@ -1,5 +1,5 @@
 import { deliveriesService } from "@lastro/core";
-import { deliveryAnswerSchema, deliveryBackSchema, deliveryCheckAllSchema, deliveryCheckSchema, deliveryInputSchema, deliveryItemsSchema, deliveryNextSchema, deliveryPlanSchema, deliveryVerdictSchema } from "@lastro/shared";
+import { deliveryAnswerSchema, deliveryBackSchema, deliveryCheckAllSchema, deliveryCheckSchema, deliveryCritiqueSchema, deliveryInputSchema, deliveryItemsSchema, deliveryNextSchema, deliveryPlanSchema, deliveryProductionSchema, deliveryPullRequestSchema, deliveryVerdictSchema } from "@lastro/shared";
 import { z } from "zod";
 import { body } from "../http";
 import type { ApiRouter } from "../router";
@@ -21,6 +21,9 @@ export function deliveryRoutes(router: ApiRouter) {
     .on("POST", "/projects/:key/deliveries/:code/check", async ({ token, params, request }) => deliveriesService.check(await project(token, params.key), token.actor, params.code ?? "", deliveryCheckSchema.parse(await body(request))))
     .on("POST", "/projects/:key/deliveries/:code/check-all", async ({ token, params, request }) => deliveriesService.checkAll(await project(token, params.key), token.actor, params.code ?? "", deliveryCheckAllSchema.parse(await body(request))))
     .on("POST", "/projects/:key/deliveries/:code/verdict", async ({ token, params, request }) => deliveriesService.verdict(await project(token, params.key), token.actor, params.code ?? "", deliveryVerdictSchema.parse(await body(request))))
+    .on("POST", "/projects/:key/deliveries/:code/critique", async ({ token, params, request }) => deliveriesService.critique(await project(token, params.key), token.actor, params.code ?? "", deliveryCritiqueSchema.parse(await body(request))))
+    .on("POST", "/projects/:key/deliveries/:code/pull-request", async ({ token, params, request }) => deliveriesService.pullRequest(await project(token, params.key), token.actor, params.code ?? "", deliveryPullRequestSchema.parse(await body(request))))
+    .on("POST", "/projects/:key/deliveries/:code/production", async ({ token, params, request }) => deliveriesService.production(await project(token, params.key), token.actor, params.code ?? "", deliveryProductionSchema.parse(await body(request))))
     .on("POST", "/projects/:key/deliveries-order", async ({ token, params, request }) => {
       const { codes } = z.object({ codes: z.array(z.string()) }).parse(await body(request));
       await deliveriesService.reorder(await project(token, params.key), codes);

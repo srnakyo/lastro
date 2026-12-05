@@ -7,7 +7,7 @@ import { conditionLabel } from "./labels";
 type Condition = DeliveryDetail["conditions"][number];
 
 /** One condition: done, failed, or still missing. */
-function ConditionLine({ condition }: { condition: Condition }) {
+export function ConditionLine({ condition }: { condition: Condition }) {
   const { t } = useI18n();
   const Icon = condition.failed ? X : condition.done ? Check : Circle;
   return (

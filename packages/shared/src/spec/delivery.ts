@@ -52,3 +52,53 @@ export type DeliveryNextInput = z.input<typeof deliveryNextSchema>;
 /** Going back, with the reason: from the plan on, it opens the next loop. */
 export const deliveryBackSchema = z.object({ reason: text(2000), to: z.enum(DELIVERY_STAGES).optional() });
 export type DeliveryBackInput = z.input<typeof deliveryBackSchema>;
+
+const sha = z.string().trim().regex(/^[0-9a-f]{7,64}$/i, "a commit SHA");
+const step = z.object({ requirement: requirementCode, criterion: criterionCodeSchema });
+
+/** What a critic (an agent with a clean context, a person) said of a stage: still reading, ok, or changes asked. */
+export const CRITIQUE_VERDICTS = ["running", "ok", "changes"] as const;
+export type CritiqueVerdict = (typeof CRITIQUE_VERDICTS)[number];
+export const deliveryCritiqueSchema = z.object({
+  critic: text(80),
+  verdict: z.enum(CRITIQUE_VERDICTS),
+  note: text(500).optional(),
+  /** The stage it is about: the delivery's current one when not said. */
+  stage: z.enum(DELIVERY_STAGES).optional(),
+});
+export type DeliveryCritiqueInput = z.input<typeof deliveryCritiqueSchema>;
+
+/** The pull request of the loop: where it is, its head SHA, whether it merges clean, its CI, and how to roll it back. */
+export const PR_MERGEABLE = ["clean", "conflict", "unknown"] as const;
+export const PR_CI = ["passed", "failed", "pending", "none"] as const;
+export const deliveryPullRequestSchema = z.object({
+  url: z.string().trim().url().max(500),
+  number: z.number().int().positive().optional(),
+  head: sha,
+  base: z.string().trim().min(1).max(200).optional(),
+  mergeable: z.enum(PR_MERGEABLE).default("unknown"),
+  ci: z.enum(PR_CI).default("none"),
+  rollback: text(4000).optional(),
+});
+export type DeliveryPullRequestInput = z.input<typeof deliveryPullRequestSchema>;
+
+/** A person's OK to merge, for one SHA: a new SHA needs a new OK. */
+export const deliveryMergeOkSchema = z.object({ commit: sha });
+export type DeliveryMergeOkInput = z.input<typeof deliveryMergeOkSchema>;
+
+/**
+ * The automated check in production: it starts (where, with which test account, at which commit, and the steps
+ * it runs; by default every step a screen shows that has a test) and ends. Each step's result comes as a check.
+ */
+export const deliveryProductionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("start"),
+    url: z.string().trim().url().max(500).optional(),
+    account: text(120).optional(),
+    commit: sha.optional(),
+    auto: z.array(step).max(500).optional(),
+  }),
+  z.object({ action: z.literal("end") }),
+]);
+export type DeliveryProductionInput = z.input<typeof deliveryProductionSchema>;
+

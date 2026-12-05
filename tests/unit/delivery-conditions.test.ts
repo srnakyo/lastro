@@ -6,7 +6,8 @@ type Criteria = DeliveryState["items"][number]["criteria"];
 const item = (code: string, status: string, wave = 0, criteria: Criteria = [{ code: "AC-1", shows: "the line", checks: "screen" }]) => ({ code, status, wave, criteria, review: null });
 
 const base = (over: Partial<DeliveryState> = {}): DeliveryState => ({
-  stage: "scope", loop: 1, answers: [], items: [item("REQ-AAAAA", "approved", 1)], checks: [], verdict: null, ...over,
+  stage: "scope", loop: 1, answers: [], items: [item("REQ-AAAAA", "approved", 1)], checks: [], verdict: null, critiques: [],
+  merge: { pullRequest: null, reviewed: null, headReviewed: false, ok: false }, ...over,
 });
 
 describe("the stages of a delivery and what each needs (REQ-D3PV1)", () => {

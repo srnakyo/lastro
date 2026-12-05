@@ -19,5 +19,8 @@ export const DELIVERY_HANDLERS: { [K in Name]: (args: Args<K>, scope: Scope) => 
   lastro_delivery_next: async (a, s) => deliveriesService.next(s.projectId, s.token.actor, ...split(a)),
   lastro_delivery_back: async (a, s) => deliveriesService.back(s.projectId, s.token.actor, ...split(a)),
   lastro_delivery_check: async (a, s) => deliveriesService.check(s.projectId, s.token.actor, ...split(a)),
+  lastro_delivery_critique: async (a, s) => deliveriesService.critique(s.projectId, s.token.actor, ...split(a)),
+  lastro_delivery_pull_request: async (a, s) => deliveriesService.pullRequest(s.projectId, s.token.actor, ...split(a)),
+  lastro_delivery_production: async (a, s) => deliveriesService.production(s.projectId, s.token.actor, ...split(a)),
   lastro_delivery_verdict: async (a, s) => deliveriesService.verdict(s.projectId, s.token.actor, ...split(a)),
 };

@@ -1,61 +1,11 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 import { deliveriesService, lifecycleService, requirementsService, runsService, verifyPlan } from "@lastro/core";
 import { database } from "@lastro/database";
-import { projectConfigSchema, type RunReportInput } from "@lastro/shared";
 import { resetDatabase } from "../helpers/db";
-import { agent, createBriefSource, createProject, discountRequirement } from "../helpers/fixtures";
+import { ANSWERS, TEST, ready, report, scopeToBuild, type View } from "../helpers/deliveries";
+import { agent, createBriefSource, discountRequirement } from "../helpers/fixtures";
 
 beforeEach(resetDatabase);
-
-const TEST = "tests/e2e/invoice.spec.ts::the 8% discount line (REQ-AAAAA AC-1)";
-
-/** A project with one approved requirement whose criterion is a script, ready to be delivered. */
-async function ready() {
-  const ctx = await createProject();
-  const config = projectConfigSchema.parse({ project: "billing", commands: { e2e: { run: "bunx playwright test", report: { junit: "junit.xml" } } }, types: { calculation: { required: [], flow: ["e2e"] } } });
-  await database().project.update({ where: { id: ctx.project.id }, data: { config } });
-  const source = await createBriefSource(ctx.project.id, ctx.actor, true);
-  const input = discountRequirement(source.code);
-  const req = await requirementsService.create(ctx.project.id, ctx.actor, {
-    ...input,
-    criteria: [{ code: "AC-1", does: "open the annual invoice of 60 seats", shows: "the 8% discount line", checks: "screen", tests: [TEST] }],
-  });
-  return { ...ctx, code: req.code };
-}
-
-const report = (code: string, status: "passed" | "failed", review = false): RunReportInput => ({
-  trigger: "agent", commit: "abc1234", branch: "feat/discount", dirty: false, environment: {}, startedAt: new Date().toISOString(), durationMs: 10, trees: { [code]: "sha256:a" }, review,
-  stages: [{ requirement: code, stage: "e2e", condition: null, command: "bunx playwright test", exitCode: status === "passed" ? 0 : 1, status, durationMs: 9, output: "", results: [{ ref: TEST, file: "tests/e2e/invoice.spec.ts", name: "the 8% discount line (REQ-AAAAA AC-1)", status, durationMs: 5, message: null }], findings: [] }],
-});
-
-const ANSWERS = [
-  { question: "problem", answer: "Annual customers do not see their discount and call support." },
-  { question: "scope", answer: "The invoice screen; not the PDF." },
-  { question: "rules", answer: "8% above 50 seats." },
-  { question: "trust", answer: "Only the account owner sees invoices." },
-  { question: "size", answer: "One screen, one rule." },
-] as const;
-
-type View = Awaited<ReturnType<typeof deliveriesService.get>>;
-
-/** From a new delivery to its build: the scope answered, the criteria approved, one wave planned. */
-async function scopeToBuild(p: string, code: string): Promise<View> {
-  let d = await deliveriesService.create(p, agent, { title: "Discount on the annual invoice", goal: "Customers see their discount", requirements: [code] });
-  expect(d).toMatchObject({ stage: "scope", loop: 1, ready: false });
-  expect(d.missing.map((m) => m.key)).toEqual(["scope.problem", "scope.scope", "scope.rules", "scope.trust", "scope.size"]);
-  await expect(deliveriesService.next(p, agent, d.code)).rejects.toMatchObject({ code: "BLOCKED" });
-
-  for (const a of ANSWERS) d = await deliveriesService.answer(p, agent, d.code, a);
-  expect(d.ready).toBe(true);
-  d = await deliveriesService.next(p, agent, d.code);
-  expect(d.stage).toBe("requirements");
-  d = await deliveriesService.next(p, agent, d.code);
-  expect(d.stage).toBe("plan");
-  d = await deliveriesService.plan(p, agent, d.code, { waves: [[code]] });
-  d = await deliveriesService.next(p, agent, d.code);
-  expect(d).toMatchObject({ stage: "build", now: { stage: "build", wave: 1, items: [code] }, waves: [{ wave: 1, items: [code], built: 0, total: 1 }] });
-  return d;
-}
 
 /** The local test fails a step: the next loop starts from the plan, and the work goes back to building. */
 async function failedLocalTest(p: string, d: View, code: string): Promise<View> {

@@ -89,6 +89,26 @@ model Workspace {
   projects    Project[]
   tokens      ApiToken[]
   cliLogins   CliLogin[]
+  machines    Machine[]
+}
+
+/// A machine where agents of the workspace run, as its last heartbeat told: how many agents it takes at once,
+/// its memory and its load. The agents running on it are the sessions with its name.
+model Machine {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  workspaceId String    @db.Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  cpus        Int
+  memoryMb    Int
+  freeMb      Int
+  /// The one-minute load average.
+  load        Float
+  /// How many agents may run at once here.
+  slots       Int
+  seenAt      DateTime  @default(now())
+
+  @@unique([workspaceId, name])
 }
 
 model Membership {
@@ -660,6 +680,8 @@ model Test {
   /// When the run of that result started, and its stage: a run sent later with an older start does not replace it.
   lastRunAt   DateTime?
   lastStageAt DateTime?
+  /// How long that result took: what is left of a test script is estimated from it.
+  lastDurationMs Int?
 
   @@unique([projectId, ref])
 }
@@ -818,9 +840,15 @@ model AgentSession {
   externalId String
   startedAt  DateTime     @default(now())
   endedAt    DateTime?
+  /// The machine it runs on, when its hook says so.
+  host       String?
+  /// Its latest event: when and what, so what is running now reads one row per session.
+  lastEventAt DateTime?
+  lastKind   String?
   events     AgentEvent[]
 
   @@unique([projectId, externalId])
+  @@index([lastEventAt])
 }
 
 model AgentEvent {
@@ -982,7 +1010,7 @@ model DeliveryEvent {
   deliveryId String         @db.Uuid
   delivery   Delivery       @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
   loop       Int
-  /// stage, approve, plan, verdict, merge_ok, merged, back, closed.
+  /// created, answer, items, plan, stage, loop, verdict, critique, pull_request, merge_ok, merged, production.
   kind       String
   fromStage  DeliveryStage?
   toStage    DeliveryStage?

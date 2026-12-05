@@ -1,6 +1,6 @@
 {
   "name": "lastro",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Keeps Claude Code on the requirements: context after every compaction, no edits to locked tests, nothing waiting on a person, and no 'done' while the Lastro gate is red.",
   "author": { "name": "Lastro" },
   "homepage": "https://github.com/srnakyo/lastro",

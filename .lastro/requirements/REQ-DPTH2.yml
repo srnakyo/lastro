@@ -1,0 +1,130 @@
+id: REQ-DPTH2
+title: A delivery in depth, from its scope as gates to the check in production, live
+type: ui
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#o-projeto-abre-nas-entregas/p2"
+    quote: "Acima da linha, a entrega diz quanto já andou no todo: toda etapa pesa igual, as etapas prontas contam inteiras e a atual pela parte das condições cumpridas"
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#o-projeto-abre-nas-entregas/p2"
+    quote: "O escopo aparece como uma escada de cinco portões: uma pergunta respondida fecha o seu portão, o primeiro aberto fica em pergunta e os seguintes esperam por ele"
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#o-projeto-abre-nas-entregas/p3"
+    quote: Cada onda diz quando começa (com a construção, ou quando a onda anterior terminar) e quantos passos tem, e cada requisito dela abre nos seus critérios, cada um marcado pelos testes
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#o-projeto-abre-nas-entregas/p3"
+    quote: No roteiro de teste, cada requisito mostra quantos passos já foram conferidos, quanto tempo os testes dos passos que faltam levaram da última vez, e ABRIR, que abre a tela dele no build local
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#críticos/p1"
+    quote: Cada crítico que leu uma etapa segura a etapa até o último parecer dele ser ok
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#o-pull-request-e-o-ok-para-o-merge/p1"
+    quote: Com um pull request, o merge também pede que o head seja o commit que a revisão leu, sem conflito, CI nem vermelho nem rodando, e o OK de uma pessoa para aquele head
+  - ref: SRC-P4RD7
+    anchor: "@05-lifecycle-and-gates.md#a-conferência-em-produção-ao-vivo/p1"
+    quote: A página da entrega mostra onde roda, com ENTRAR, a conta de teste, o commit, cada passo automatizado que passou, falhou, está rodando ou pendente
+statement: |
+  The delivery page and the board say how far a delivery is as a whole (every stage weighs the same, the current one by its share of conditions met). The scope reads as a ladder of five gates closed in order. Each wave says when it starts and opens to its requirements' criteria, each marked by its tests (passing, in progress, no test). The test script shows per requirement the steps checked, how long the tests of the steps ahead took the last time, and OPEN at the requirement's address on app.local_url. Critics record their verdict on a stage (lastro dlv critic, lastro_delivery_critique) and hold it until their latest is ok. With a pull request recorded (lastro dlv pr, lastro_delivery_pull_request), the merge also needs the head reviewed, no conflict, CI not red or running and a person's OK for that head, given only in the dashboard; the merge card shows the commands to merge at that head, to record it and to roll it back. The check in production (lastro dlv prod, lastro_delivery_production) shows where it runs, as which account, at which commit, each automated step and what is left, then the steps by hand.
+where: The delivery page (/projects/<key>/deliveries/<code>), the board, lastro dlv critic|pr|prod, the lastro_delivery tools
+examples:
+  - given: a delivery at the merge, reviewed at abc1234, with pull request 42 at head abc1234def, clean and CI green
+    expect: CAN MERGE stays off until a person gives the OK for abc1234def; a new head needs a new OK
+acceptance:
+  - id: AC-1
+    text: Open a delivery → How far the whole delivery is, its scope as a ladder of gates, and each wave with when it starts and its criteria marked by their tests
+    does: Open a delivery
+    shows: How far the whole delivery is, its scope as a ladder of gates, and each wave with when it starts and its criteria marked by their tests
+    checks: screen
+    tests:
+      - tests/e2e/delivery-depth.spec.ts::a delivery shows how far it is overall and its scope as gates, closed one by one (REQ-DPTH2)
+      - tests/e2e/delivery-depth.spec.ts::the waves say when they start and open to each criterion; the script opens the screen (REQ-DPTH2)
+      - tests/integration/delivery-depth.test.ts::says how far the whole delivery is, when each wave starts, where each step opens and how long its tests take
+      - "tests/unit/delivery-depth.test.ts::closes the scope gates in order: answered closed, the first open one asked, the rest waiting"
+      - tests/unit/delivery-depth.test.ts::weighs every stage the same for the overall progress, the current one by its share
+    approved_at: 2026-12-05T02:28:10.666Z
+  - id: AC-2
+    text: Follow the test script → Each requirement with its steps checked, how long the steps ahead take, and OPEN at its screen on the local build
+    does: Follow the test script
+    shows: Each requirement with its steps checked, how long the steps ahead take, and OPEN at its screen on the local build
+    checks: screen
+    tests:
+      - tests/e2e/delivery-depth.spec.ts::the waves say when they start and open to each criterion; the script opens the screen (REQ-DPTH2)
+      - tests/integration/delivery-depth.test.ts::says how far the whole delivery is, when each wave starts, where each step opens and how long its tests take
+      - tests/unit/delivery-depth.test.ts::opens a step at the address its where writes, else its path on the app, else the app's home
+    approved_at: 2026-12-05T02:28:10.666Z
+  - id: AC-3
+    text: Have a critic read a stage and ask for changes → The stage holds until the critic's latest verdict is ok, and the critic reads as having come back
+    does: Have a critic read a stage and ask for changes
+    shows: The stage holds until the critic's latest verdict is ok, and the critic reads as having come back
+    checks: rule
+    tests:
+      - tests/integration/delivery-depth.test.ts::holds a stage while a critic reads it or asks for changes, and says when one came back to ok
+      - tests/unit/delivery-depth.test.ts::holds a stage until each of its critics says ok
+      - tests/unit/delivery-depth.test.ts::keeps each critic's latest verdict on a stage of this loop, and that it came back after asking for changes
+    approved_at: 2026-12-05T02:28:10.666Z
+  - id: AC-4
+    text: Record the pull request and give the OK at the merge → It merges only at the head reviewed, clean, CI not red or running, with a person's OK for that head; an agent cannot give it
+    does: Record the pull request and give the OK at the merge
+    shows: It merges only at the head reviewed, clean, CI not red or running, with a person's OK for that head; an agent cannot give it
+    checks: rule
+    tests:
+      - tests/e2e/delivery-depth.spec.ts::at the merge, a person gives the OK for the head reviewed and the delivery can merge (REQ-DPTH2)
+      - tests/integration/delivery-depth.test.ts::with a pull request, merges only at the head reviewed, clean, CI green and with a person's OK for that head
+      - tests/unit/delivery-depth.test.ts::asks a pull request's merge for the head reviewed, no conflict, CI not red or running, and the OK
+      - tests/unit/delivery-depth.test.ts::takes a short SHA and the full one as the same commit
+    approved_at: 2026-12-05T02:28:10.666Z
+  - id: AC-5
+    text: Start the check in production → Where it runs, as which account, at which commit, each automated step and what is left, then the steps by hand
+    does: Start the check in production
+    shows: Where it runs, as which account, at which commit, each automated step and what is left, then the steps by hand
+    checks: screen
+    tests:
+      - "tests/e2e/delivery-depth.spec.ts::the check in production runs live: where, as which account, each automated step (REQ-DPTH2)"
+      - "tests/integration/delivery-depth.test.ts::shows the check in production live: where, as whom, each automated step and what is left, then the steps by hand"
+    approved_at: 2026-12-05T02:28:10.666Z
+decisions: []
+questions: []
+depends_on:
+  - REQ-B0ARD
+  - REQ-D3PV1
+touches:
+  - apps/web/src/api-lib/handlers/deliveries.ts
+  - apps/web/src/api-lib/mcp/delivery-catalog.ts
+  - apps/web/src/api-lib/mcp/delivery-tools.ts
+  - apps/web/src/components/deliveries/copy-block.tsx
+  - apps/web/src/components/deliveries/criterion-state.tsx
+  - apps/web/src/components/deliveries/critic-verdict.tsx
+  - apps/web/src/components/deliveries/critics-card.tsx
+  - apps/web/src/components/deliveries/delivery-card.tsx
+  - apps/web/src/components/deliveries/delivery-events.tsx
+  - apps/web/src/components/deliveries/delivery-stepper.tsx
+  - apps/web/src/components/deliveries/gates.ts
+  - apps/web/src/components/deliveries/merge-card.tsx
+  - apps/web/src/components/deliveries/overall-progress.tsx
+  - apps/web/src/components/deliveries/plan-waves.tsx
+  - apps/web/src/components/deliveries/production-card.tsx
+  - apps/web/src/components/deliveries/scope-answers.tsx
+  - apps/web/src/components/deliveries/script-group-head.tsx
+  - apps/web/src/components/deliveries/test-script.tsx
+  - apps/web/src/components/deliveries/wave-requirement.tsx
+  - apps/web/src/fns/deliveries.ts
+  - apps/web/src/routes/_app.projects.$key.deliveries.$code.tsx
+  - packages/cli/src/commands/delivery-print.ts
+  - packages/cli/src/commands/delivery-records.ts
+  - packages/core/src/deliveries/conditions.ts
+  - packages/core/src/deliveries/critiques.ts
+  - packages/core/src/deliveries/load.ts
+  - packages/core/src/deliveries/merge-view.ts
+  - packages/core/src/deliveries/open-link.ts
+  - packages/core/src/deliveries/production-view.ts
+  - packages/core/src/deliveries/production.ts
+  - packages/core/src/deliveries/progress.ts
+  - packages/core/src/deliveries/pull-request.ts
+  - packages/core/src/deliveries/script.ts
+  - packages/core/src/deliveries/service.ts
+  - packages/core/src/deliveries/view.ts
+  - packages/core/src/runs/latest-results.ts
+  - packages/shared/src/config.ts
+  - packages/shared/src/spec/delivery.ts

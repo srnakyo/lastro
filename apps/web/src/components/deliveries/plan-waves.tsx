@@ -1,7 +1,6 @@
 import { CalendarRange } from "lucide-react";
 import { useState } from "react";
 import { FormDialog } from "@/components/common/form-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -11,8 +10,9 @@ import { useDeliveryAction } from "@/hooks/use-delivery-action";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { percentOf } from "./labels";
+import { WaveRequirement } from "./wave-requirement";
 
-type Plan = Pick<DeliveryDetail, "code" | "items" | "waves" | "now" | "closedAt">;
+type Plan = Pick<DeliveryDetail, "code" | "items" | "waves" | "now" | "closedAt" | "script">;
 
 /** The waves as the plan asks them: the requirements grouped by their wave number, in order. */
 function wavesOf(numbers: Record<string, string>): string[][] {
@@ -47,11 +47,15 @@ function PlanDialog({ projectKey, delivery }: { projectKey: string; delivery: Pl
   );
 }
 
-/** The plan in waves: each wave, how much of it is built, and its requirements. */
+/**
+ * The plan in waves: each wave, when it starts, how much of it is built, its steps, and its requirements, each
+ * opening to its criteria and how far they are.
+ */
 export function PlanWaves({ projectKey, delivery }: { projectKey: string; delivery: Plan }) {
   const { t } = useI18n();
   const unplanned = delivery.items.filter((i) => i.wave === 0);
-  const built = new Set(delivery.items.filter((i) => i.built).map((i) => i.code));
+  const itemOf = new Map(delivery.items.map((i) => [i.code, i]));
+  const stepsOf = (code: string) => delivery.script.filter((s) => s.requirement === code);
   return (
     <Card>
       <CardHeader>
@@ -64,14 +68,17 @@ export function PlanWaves({ projectKey, delivery }: { projectKey: string; delive
           const building = delivery.now.wave === w.wave;
           return (
             <section key={w.wave} className={cn("grid gap-2 rounded-lg", building && "-mx-2 bg-primary/6 p-2 ring-1 ring-primary/30")}>
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-[13px] font-semibold">{t("dlv.waves.wave", { n: w.wave })}</h3>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <h3 className="text-[13px] font-semibold">
+                  {t("dlv.waves.wave", { n: w.wave })} <span className="font-normal text-muted-foreground">· {t("dlv.waves.steps", { n: w.items.reduce((n, c) => n + stepsOf(c).length, 0) })}</span>
+                </h3>
                 <span className="text-[12px] tabular-nums text-muted-foreground">{t("dlv.waves.built", { built: w.built, total: w.total })}</span>
               </div>
+              <p className="text-[12px] text-muted-foreground">{w.after === null ? t("dlv.waves.first") : t("dlv.waves.after", { n: w.after })}</p>
               <Progress value={percentOf({ done: w.built, total: w.total })} tone={w.built === w.total ? "success" : "primary"} />
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid gap-1.5">
                 {w.items.map((c) => (
-                  <Badge key={c} tone={built.has(c) ? "success" : building ? "primary" : "neutral"} className="font-mono">{c}</Badge>
+                  <WaveRequirement key={c} code={c} title={itemOf.get(c)?.title ?? ""} built={!!itemOf.get(c)?.built} steps={stepsOf(c)} />
                 ))}
               </div>
             </section>

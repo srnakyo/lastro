@@ -109,6 +109,15 @@ export class HookState {
     else rmSync(f, { force: true });
   }
 
+  /** Whether this session's sign of life is due (one a minute at most); when it is, the time is kept as sent. */
+  heartbeatDue(session: string, now = Date.now(), everyMs = 60_000): boolean {
+    const f = this.file(`alive-${session.replace(/[^\w-]/g, "")}.json`);
+    const last = existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as { at: number }).at : 0;
+    if (now - last < everyMs) return false;
+    writeFileSync(f, JSON.stringify({ at: now }));
+    return true;
+  }
+
   pause(reason: string) {
     writeFileSync(this.file("pause.json"), JSON.stringify({ reason, at: Date.now() }));
   }

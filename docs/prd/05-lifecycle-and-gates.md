@@ -241,12 +241,34 @@ A delivery follows a piece of work asked for through its stages: scope, criteria
 | Build | Every requirement is verified | Each loop |
 | Local test | Every step of the script passed on the local build | Each loop |
 | Review | The review run (`lastro verify --review DLV-…`) passes for every requirement, and the review approves | Each loop |
-| Merge | Still verified and approved. Moving on delivers the requirements and locks their criteria with their tests | Each loop |
+| Merge | Still verified and approved; with a pull request, also at the commit reviewed, clean, CI green or none, and a person's OK for that head. Moving on delivers the requirements and locks their criteria with their tests | Each loop |
 | Production | Every step of the script passed in production | Each loop |
 
 A failed step or a review that asks for changes opens the next loop, from the plan: the requirements involved go back to building and the loop number goes up. `lastro dlv back DLV-… --reason "…"` goes back by hand; from the build on, that is a new loop too. When every step passes in production, the delivery is done.
 
 The test script is the criteria of the delivery's requirements, in order: for each, what to do and what must show. A person follows it and marks each step (`lastro dlv check DLV-… REQ-… AC-1 --pass`, or `--fail --note "…"`); the agent does the same when an automated test checked it (`--via`).
+
+### Critics
+
+A critic is an agent with a clean context, or a person, that reads a stage and says what it finds: still reading, ok, or changes with what to change (`lastro dlv critic DLV-… <critic> --ok`, the tool `lastro_delivery_critique`). Each critic who read a stage holds it until its latest verdict is ok. The line shows how many critics said ok on each stage, and the delivery page lists them with their notes; one that asked for changes and then said ok reads as "came back · ok".
+
+### The pull request and the OK to merge
+
+The agent records the loop's pull request (`lastro dlv pr DLV-… <url> --head <sha>`, the tool `lastro_delivery_pull_request`): its number, its head, whether it merges clean, its CI and how to roll it back, again whenever any of it changes. With a pull request, the merge also needs its head to be the commit the review read, no conflict, CI not red or running, and a person's OK for that head. The OK is given in the dashboard, never by an agent, and holds for that SHA only: a new commit on the pull request needs a new OK.
+
+The merge card shows CAN MERGE when every condition holds, the pull request with its head and the commit reviewed, the conditions one by one, the command that merges it at that head (`gh pr merge … --match-head-commit <sha>`), the one that records the merge, and how to roll it back.
+
+### The check in production, live
+
+The agent starts the automated check in production (`lastro dlv prod start DLV-… --account <test account>`, the tool `lastro_delivery_production`), records each step as its test runs (`lastro dlv check … --via <test>`) and ends it. The delivery page shows where it runs, with ENTER, the test account, the commit, each automated step passed, failed, running or pending, what is left by how long those tests took the last time, and the steps a person walks by hand.
+
+```yaml
+app:
+  local_url: http://localhost:5173          # OPEN, on the test script, opens the requirement's screen here
+  production_url: https://app.example.com   # where the check in production runs, unless the agent names another
+```
+
+A path in the requirement's `where` ("Invoices (/invoices)") opens that page; without one, OPEN opens the app's home.
 
 ## Packages and the item-by-item report
 

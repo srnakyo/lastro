@@ -8,11 +8,14 @@ import { changedByCommand, dirtyFingerprints } from "./changed-files";
 import { contextText, type AgentContext } from "./context-text";
 import { declaredRequirement } from "./declared";
 import { guardToolCall, touchedFile, type LockedFile, type ToolCall } from "./guard";
+import { machineReport } from "./machine";
 import { HookState } from "./state";
 import { gateKey, gatesForStop, stopDecision, stopWarning } from "./stop";
 
 interface HookInput extends Partial<ToolCall> {
   session_id?: string;
+  /** Why a session ended (SessionEnd). */
+  reason?: string;
   /** Set when a subagent made the call; absent for the main agent. */
   agent_id?: string;
   tool_use_id?: string;
@@ -68,12 +71,23 @@ async function sessionStart(c: Ctx, input: HookInput) {
   }
   // Runs kept while the server was down are sent now.
   await new Outbox(c.root).flush(c.client).catch(() => undefined);
-  await event(c, "session.start", { source: input.source ?? "startup" });
+  await event(c, "session.start", { source: input.source ?? "startup", machine: machineReport() });
   print({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: contextText(ctx) } });
 }
 
+/** The person sent a prompt: the agent is at work again, on this machine. */
+async function promptSubmit(c: Ctx) {
+  new HookState(c.root).heartbeatDue(c.session);
+  await event(c, "session.prompt", { machine: machineReport() });
+}
+
+/** The session closed: the agent is gone from what runs now. */
+const sessionEnd = (c: Ctx, input: HookInput) => event(c, "session.end", { reason: input.reason ?? null });
+
 async function preToolUse(c: Ctx, input: HookInput) {
   const call = { tool_name: input.tool_name ?? "", tool_input: input.tool_input ?? {}, cwd: input.cwd ?? process.cwd() };
+  // A sign of life a minute at most, so a long turn stays among what runs now.
+  if (new HookState(c.root).heartbeatDue(c.session)) await event(c, "session.alive", { machine: machineReport() });
   if (call.tool_name === "Bash") new HookState(c.root).keepSnapshot(input.tool_use_id ?? c.session, dirtyFingerprints(c.root));
   const needsLocks = call.tool_name !== "Bash";
   const locked = needsLocks ? await c.client.get<LockedFile[]>(`/projects/${c.project}/locked-tests`) : [];
@@ -152,6 +166,8 @@ const HANDLERS: Record<string, (c: Ctx, input: HookInput) => Promise<void>> = {
   "pre-tool-use": preToolUse,
   "post-tool-use": postToolUse,
   stop: (c) => stop(c),
+  "prompt-submit": (c) => promptSubmit(c),
+  "session-end": async (c, input) => void (await sessionEnd(c, input)),
 };
 
 export const HOOK_EVENTS = Object.keys(HANDLERS);

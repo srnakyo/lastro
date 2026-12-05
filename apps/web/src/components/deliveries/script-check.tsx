@@ -22,8 +22,8 @@ export function CheckResult({ label, result }: { label: string; result: Result }
       <span className={cn("inline-flex items-center gap-1 font-medium", tone)}>
         {Icon && <Icon className="size-3.5" strokeWidth={3} />}
         {!result ? t("dlv.script.pending") : result.passed ? t("dlv.script.passed") : t("dlv.script.failed")}
-        {result && <span className="font-normal text-muted-foreground">· {byLabel(t, result.actorType)}</span>}
       </span>
+      {result && <span className="text-[11.5px] text-muted-foreground">{byLabel(t, result.actorType)}</span>}
       {result?.note && <span className="text-muted-foreground">{result.note}</span>}
     </div>
   );

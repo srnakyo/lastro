@@ -37,7 +37,13 @@ export function DeliveryCard({ projectKey, delivery }: { projectKey: string; del
           </div>
           <Badge tone={delivery.loop > 1 ? "warning" : "neutral"}>{t("dlv.loop", { n: delivery.loop })}</Badge>
         </div>
-        <MiniLine delivery={delivery} />
+        <div className="grid gap-1">
+          <MiniLine delivery={delivery} />
+          <p className="flex justify-between text-[11.5px] tabular-nums text-muted-foreground">
+            <span>{t("dlv.overall.step", delivery.progress)}</span>
+            <span className="font-semibold text-foreground">{delivery.progress.percent}%</span>
+          </p>
+        </div>
         <div className="grid gap-1">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">{t("dlv.now")}</p>
           <p className="flex items-baseline justify-between gap-2 text-[13.5px] font-medium">

@@ -73,6 +73,9 @@ O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo
 | `lastro dlv back <DLV> --reason "<motivo>" [--to <etapa>]` | Volta para uma etapa anterior; a partir da construção, uma volta nova |
 | `lastro dlv check <DLV> <REQ> <AC> --pass\|--fail [--note "<texto>"] [--via <teste>]` | Marca um passo do roteiro no teste local ou em produção; `--all` marca todos os passos como aprovados |
 | `lastro dlv verdict <DLV> --approve\|--changes [--note "<texto>"]` | O parecer da revisão sobre a volta |
+| `lastro dlv critic <DLV> <crítico> --running\|--ok\|--changes [--note "<texto>"] [--stage <etapa>]` | O que um crítico com contexto limpo disse de uma etapa; enquanto não disser ok, segura a etapa |
+| `lastro dlv pr <DLV> <url> --head <sha> [--number <n>] [--mergeable clean\|conflict] [--ci passed\|failed\|pending\|none] [--rollback "<texto>"]` | O pull request da volta, enviado de novo quando o head, o CI ou os conflitos mudam |
+| `lastro dlv prod start\|end <DLV> [--account <nome>] [--url <url>] [--step <REQ:AC>...]` | Começa e termina a conferência automatizada em produção |
 
 ### Servidor, documentação e exportação
 
@@ -116,6 +119,7 @@ Ferramentas para o agente. Nenhuma delas aprova, aceita, destrava ou assina etap
 | `lastro_delivery_create`, `_answer`, `_items`, `_plan` | Começar uma entrega, responder o escopo, pôr ou tirar requisitos, planejar as ondas |
 | `lastro_delivery_next`, `_back` | Avançar (ou abrir a próxima volta depois de uma falha), voltar com um motivo |
 | `lastro_delivery_check`, `_verdict` | Marcar um passo do roteiro, dar o parecer da revisão |
+| `lastro_delivery_critique`, `_pull_request`, `_production` | O parecer de um crítico sobre uma etapa, o pull request da volta, o começo e o fim da conferência em produção. O OK para o merge não é ferramenta: uma pessoa dá no painel |
 
 Recursos MCP: `lastro://glossary`, `lastro://design`, `lastro://config`, `lastro://package/<id>`.
 

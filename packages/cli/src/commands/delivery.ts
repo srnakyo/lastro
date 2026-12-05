@@ -2,6 +2,7 @@ import type { Command } from "commander";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
 import { deliveryPanel, deliveryRow, deliveryScript, type DeliveryShown } from "./delivery-print";
+import { deliveryRecordCommands } from "./delivery-records";
 
 const project = () => linkedProject(findRoot());
 const path = (code: string, action = "") => `/projects/${project()}/deliveries/${code.toUpperCase()}${action ? `/${action}` : ""}`;
@@ -48,4 +49,5 @@ export function deliveryCommands(program: Command) {
       if (o.approve === o.changes) throw new Error("say --approve or --changes");
       show(await post(code, "verdict", { approved: !!o.approve, note: o.note, commit: o.commit }));
     });
+  deliveryRecordCommands(dlv);
 }

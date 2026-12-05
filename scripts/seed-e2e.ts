@@ -21,7 +21,7 @@ await database().project.deleteMany({ where: { workspaceId: workspace.id, key: "
 const project = await projectsService.create(workspace.id, actor, {
   key: "e2e-demo",
   name: "E2E demo",
-  config: projectConfigSchema.parse({ project: "e2e-demo", types: { calculation: { required: ["data_source"] } } }),
+  config: projectConfigSchema.parse({ project: "e2e-demo", types: { calculation: { required: ["data_source"] } }, app: { local_url: "http://localhost:5173", production_url: "https://billing.example.com" } }),
 });
 const source = await sourcesService.create(project.id, actor, {
   kind: "text", title: "brief.md", from: "client", hash: "sha256:e2e-brief", final: false, machineTranscript: false,
@@ -47,6 +47,13 @@ await requirementsService.create(project.id, actor, {
   ...base, code: "REQ-E2E04", title: "Discount line on the annual PDF",
   criteria: base.criteria.map((c) => ({ ...c, does: "Open the PDF of an annual invoice with 60 seats", shows: "A line \"Volume discount 8%\" above the total", checks: "screen" })),
 });
+// Taken to the merge and to production by the seed, for the merge and the live check in production.
+for (const [code, title, where] of [["REQ-E2E05", "Discount line on the monthly PDF", "Billing › Invoices (/invoices/monthly)"], ["REQ-E2E06", "Discount line on the quarterly PDF", "Billing › Invoices (/invoices/quarterly)"]] as const) {
+  await requirementsService.create(project.id, actor, {
+    ...base, code, title, where,
+    criteria: base.criteria.map((c) => ({ ...c, does: "Open the PDF of an invoice with 60 seats", shows: "A line \"Volume discount 8%\" above the total", checks: "screen" })),
+  });
+}
 await seedDeliveries(project.id, actor);
 await seedAuto();
 await seedShop(workspace.id, actor);
