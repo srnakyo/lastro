@@ -1,0 +1,79 @@
+id: REQ-RNW0K
+title: The projects running now float as tabs, with their delivery and the machines
+type: ui
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#o-que-está-rodando-agora/p1"
+    quote: Os projetos com um agente trabalhando flutuam como abas no canto inferior direito de toda tela, o mais recente à direita e os outros se empilhando para a esquerda
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#o-que-está-rodando-agora/p1"
+    quote: O X esconde a aba até os agentes daquele projeto mexerem de novo
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#o-que-está-rodando-agora/p2"
+    quote: Um agente conta como trabalhando por 15 minutos depois do último sinal de vida (um prompt, uma ferramenta, uma batida no máximo a cada minuto) e como esperando por 10 minutos depois que o turno termina; uma sessão que fecha sai na hora
+  - ref: SRC-P4RD7
+    anchor: "@03-dashboard.md#o-que-está-rodando-agora/p2"
+    quote: O cartão de máquinas, na página da entrega, mostra cada máquina que deu sinal nos últimos 30 minutos
+statement: |
+  The agent hooks say when a prompt is sent, when a tool runs (a heartbeat at most once a minute per session, not kept as an event) and when the session ends, each with the machine (its name, CPUs, memory, load and LASTRO_AGENT_SLOTS, 4 by default). A session is at work for 15 minutes after its last sign, waiting for 10 after its turn ends, gone once it ends. Every screen shows the projects running now as tabs at the bottom right, the latest at the right, each with its state and its current delivery (the open one that moved last): stage, progress, what it misses, the machines, links. A tab hidden stays hidden until the project's agents move again. The delivery page lists the machines heard from in the last 30 minutes with their slots in use.
+where: Every screen of the dashboard (bottom right), the delivery page's machines card, the Claude Code hooks
+examples:
+  - given: an agent sends a prompt on e2e-runner with 3 slots, then ends its turn
+    expect: the project shows as at work with 1 of 3 slots in use, then as waiting for you, and leaves once the session ends
+acceptance:
+  - id: AC-1
+    text: Let an agent work, end its turn, then close its session → Its project runs now, then waits for the person, then leaves
+    does: Let an agent work, end its turn, then close its session
+    shows: Its project runs now, then waits for the person, then leaves
+    checks: rule
+    tests:
+      - tests/integration/running-now.test.ts::shows a project while its agent works, with its delivery and machine, then waiting, then gone
+      - tests/unit/running-now.test.ts::counts a session at work for 15 minutes after its last sign, waiting for 10 after its turn, gone once it ends
+      - tests/unit/running-now.test.ts::says a project runs when any of its agents runs, else waits when any waits
+    approved_at: 2026-12-05T02:28:10.688Z
+  - id: AC-2
+    text: Send prompts and tool calls through the hooks → The machine with its slots reaches the server, and the sign of life goes a minute at most
+    does: Send prompts and tool calls through the hooks
+    shows: The machine with its slots reaches the server, and the sign of life goes a minute at most
+    checks: data
+    tests:
+      - tests/integration/running-now.test.ts::takes the machine from the hook's event and the delivery records from the API and MCP
+      - tests/unit/running-now.test.ts::reports the machine with its slots from LASTRO_AGENT_SLOTS (4 when unset or wrong) and a name of its own
+      - tests/unit/running-now.test.ts::sends the sign of life a minute at most, per session
+    approved_at: 2026-12-05T02:28:10.688Z
+  - id: AC-3
+    text: Open any screen while agents work → Tabs at the bottom right, the latest at the right, each opening its current delivery; a hidden one returns when its agents move again
+    does: Open any screen while agents work
+    shows: Tabs at the bottom right, the latest at the right, each opening its current delivery; a hidden one returns when its agents move again
+    checks: screen
+    tests:
+      - tests/e2e/running-dock.spec.ts::a project hidden from the dock stays hidden until its agents move again (REQ-RNW0K)
+      - tests/e2e/running-dock.spec.ts::the projects running now float at the bottom right, each opening its delivery now (REQ-RNW0K)
+    approved_at: 2026-12-05T02:28:10.688Z
+decisions: []
+questions: []
+depends_on:
+  - REQ-D3PV1
+touches:
+  - apps/web/src/components/running/ago.ts
+  - apps/web/src/components/running/dock-panel.tsx
+  - apps/web/src/components/running/dock-tab.tsx
+  - apps/web/src/components/running/machines-card.tsx
+  - apps/web/src/components/running/running-dock.tsx
+  - apps/web/src/components/running/state-dot.tsx
+  - apps/web/src/components/running/use-dismissed.ts
+  - apps/web/src/components/shell/app-shell.tsx
+  - apps/web/src/fns/running.ts
+  - apps/web/src/hooks/running-queries.ts
+  - apps/web/src/routes/_app.tsx
+  - packages/cli/src/hooks/machine.ts
+  - packages/cli/src/hooks/run.ts
+  - packages/cli/src/hooks/state.ts
+  - packages/core/src/agent/events.ts
+  - packages/core/src/agent/machines.ts
+  - packages/core/src/agent/running.ts
+  - packages/core/src/deliveries/current.ts
+  - packages/core/src/overview/running-now.ts
+  - packages/shared/src/spec/agent.ts

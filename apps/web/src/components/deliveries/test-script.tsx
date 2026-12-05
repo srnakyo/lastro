@@ -2,7 +2,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import type { DeliveryDetail, ScriptStep } from "@/hooks/delivery-queries";
 import { useI18n, type MessageKey } from "@/lib/i18n";
+import { CriterionState } from "./criterion-state";
 import { CheckButtons, CheckResult } from "./script-check";
+import { ScriptGroupHead } from "./script-group-head";
 
 /** The stage whose checks a person marks now, if any. */
 const checking = (stage: string) => (stage === "local_test" || stage === "production" ? stage : null);
@@ -29,6 +31,7 @@ function StepRow({ projectKey, code, step, stage }: { projectKey: string; code: 
     <li className="grid gap-3 py-4 lg:grid-cols-[minmax(0,1fr)_220px]">
       <div className="grid min-w-0 gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
+          <CriterionState state={step.state} />
           <span className="font-mono text-[12px] font-semibold">{step.criterion}</span>
           {step.checks && <Badge tone="info">{t(`dlv.script.check.${step.checks}` as MessageKey)}</Badge>}
           <span className="text-[11.5px] text-muted-foreground">{step.tests.length === 0 ? t("dlv.script.noTest") : step.tests.length === 1 ? t("dlv.script.test") : t("dlv.script.tests", { n: step.tests.length })}</span>
@@ -47,7 +50,7 @@ function StepRow({ projectKey, code, step, stage }: { projectKey: string; code: 
   );
 }
 
-/** The test script of the delivery: each criterion as a step to follow, grouped by requirement. */
+/** The test script of the delivery: each criterion as a step to follow, grouped by requirement, each with OPEN. */
 export function TestScript({ projectKey, delivery }: { projectKey: string; delivery: Pick<DeliveryDetail, "code" | "stage" | "script"> }) {
   const { t } = useI18n();
   const groups = [...new Set(delivery.script.map((s) => s.requirement))].map((req) => delivery.script.filter((s) => s.requirement === req));
@@ -60,9 +63,7 @@ export function TestScript({ projectKey, delivery }: { projectKey: string; deliv
       {groups.length === 0 && <p className="px-5 py-4 text-[13px] text-muted-foreground">{t("dlv.script.empty")}</p>}
       {groups.map((steps) => (
         <section key={steps[0]?.requirement} className="border-b px-5 pt-4 last:border-b-0">
-          <h3 className="text-[13px] font-semibold">
-            <span className="font-mono text-[12px] text-primary">{steps[0]?.requirement}</span> · {steps[0]?.title}
-          </h3>
+          <ScriptGroupHead steps={steps} stage={delivery.stage} />
           <ol className="divide-y">
             {steps.map((s) => (
               <StepRow key={s.criterion} projectKey={projectKey} code={delivery.code} step={s} stage={delivery.stage} />

@@ -1,6 +1,7 @@
 import {
-  deliveryAnswerSchema, deliveryBackSchema, deliveryCheckAllSchema, deliveryCheckSchema, deliveryInputSchema, deliveryItemsSchema, deliveryNextSchema, deliveryPlanSchema, deliveryVerdictSchema,
-  type Actor, type DeliveryAnswerInput, type DeliveryBackInput, type DeliveryCheckInput, type DeliveryInput, type DeliveryItemsInput, type DeliveryNextInput, type DeliveryPlanInput, type DeliveryStage, type DeliveryVerdictInput,
+  deliveryAnswerSchema, deliveryBackSchema, deliveryCheckAllSchema, deliveryCheckSchema, deliveryCritiqueSchema, deliveryInputSchema, deliveryItemsSchema, deliveryMergeOkSchema, deliveryNextSchema, deliveryPlanSchema, deliveryVerdictSchema,
+  type Actor, type DeliveryAnswerInput, type DeliveryBackInput, type DeliveryCheckInput, type DeliveryCritiqueInput, type DeliveryInput, type DeliveryItemsInput, type DeliveryMergeOkInput, type DeliveryNextInput, type DeliveryPlanInput,
+  type DeliveryProductionInput, type DeliveryPullRequestInput, type DeliveryStage, type DeliveryVerdictInput,
 } from "@lastro/shared";
 import { newCode } from "../codes/generate";
 import { db, transaction, type Tx } from "../db";
@@ -8,10 +9,13 @@ import { LastroError } from "../errors";
 import { loadScope, type ProjectScope } from "../scope/project-scope";
 import { advance } from "./advance";
 import { recordAllPassed, recordCheck } from "./checks";
+import { recordCritique } from "./critiques";
 import { moveTo, recordEvent, type DeliveryRef } from "./events";
 import { changeItems, planWaves } from "./items";
 import { loadDelivery } from "./load";
 import { openNextLoop } from "./loop";
+import { recordProduction } from "./production";
+import { pullRequestOf, recordMergeOk, recordPullRequest } from "./pull-request";
 import { opensLoop, stageIndex } from "./stages";
 import { toDeliveryView } from "./view";
 
@@ -68,7 +72,7 @@ export const deliveriesService = {
     });
     const views = [];
     for (const r of rows) views.push(toDeliveryView(await loadDelivery(db(), projectId, r.code)));
-    return views.map(({ script: _s, events, ...v }) => ({ ...v, lastEvent: events[0] ?? null }));
+    return views.map(({ script: _s, production: _p, events, ...v }) => ({ ...v, lastEvent: events[0] ?? null }));
   },
 
   async get(projectId: string, code: string) {
@@ -135,6 +139,28 @@ export const deliveriesService = {
       if (ref.stage !== "review") throw new LastroError("INVALID_TRANSITION", `${code} is in ${ref.stage}: a verdict is given in review`);
       await recordEvent(tx, scope, ref, actor, { kind: "verdict", reason: input.note ?? null, commit: input.commit ?? null, data: { approved: input.approved } });
     });
+  },
+
+  /** What a critic (an agent with a clean context, a person) says of a stage: until it says ok, it holds the stage. */
+  critique(projectId: string, actor: Actor, code: string, raw: DeliveryCritiqueInput) {
+    const input = deliveryCritiqueSchema.parse(raw);
+    return change(projectId, code, (tx, { scope, ref }) => recordCritique(tx, scope, ref, actor, input));
+  },
+
+  /** The pull request of this loop: its address, its head, whether it merges clean, its CI, how to roll it back. */
+  pullRequest(projectId: string, actor: Actor, code: string, raw: DeliveryPullRequestInput) {
+    return change(projectId, code, (tx, { scope, ref }) => recordPullRequest(tx, scope, ref, actor, raw));
+  },
+
+  /** A person's OK to merge the pull request at the head it names. */
+  mergeOk(projectId: string, actor: Actor, code: string, raw: DeliveryMergeOkInput) {
+    const input = deliveryMergeOkSchema.parse(raw);
+    return change(projectId, code, (tx, { scope, loaded, ref }) => recordMergeOk(tx, scope, ref, actor, input.commit, pullRequestOf(loaded.events, ref.loop)));
+  },
+
+  /** The start or the end of the automated check in production. */
+  production(projectId: string, actor: Actor, code: string, raw: DeliveryProductionInput) {
+    return change(projectId, code, async (tx, { scope, ref }) => void (await recordProduction(tx, scope, ref, actor, raw)));
   },
 
   /** Puts the open deliveries in this order on the board. */

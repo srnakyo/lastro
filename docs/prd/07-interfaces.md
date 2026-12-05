@@ -73,6 +73,9 @@ Lastro doesn't call an LLM. Breaking the source into atomic requirements is done
 | `lastro dlv back <DLV> --reason "<reason>" [--to <stage>]` | Goes back to an earlier stage; from the build on, a new loop |
 | `lastro dlv check <DLV> <REQ> <AC> --pass\|--fail [--note "<text>"] [--via <test>]` | Marks a step of the script in the local test or in production; `--all` marks every step passed |
 | `lastro dlv verdict <DLV> --approve\|--changes [--note "<text>"]` | The review's verdict on the loop |
+| `lastro dlv critic <DLV> <critic> --running\|--ok\|--changes [--note "<text>"] [--stage <stage>]` | What a critic with a clean context said of a stage; until it says ok, it holds the stage |
+| `lastro dlv pr <DLV> <url> --head <sha> [--number <n>] [--mergeable clean\|conflict] [--ci passed\|failed\|pending\|none] [--rollback "<text>"]` | The loop's pull request, sent again when its head, CI or conflicts change |
+| `lastro dlv prod start\|end <DLV> [--account <name>] [--url <url>] [--step <REQ:AC>...]` | Starts and ends the automated check in production |
 
 ### Server, documentation and export
 
@@ -116,6 +119,7 @@ Tools for the agent. None of them approves, accepts, unlocks or signs off a manu
 | `lastro_delivery_create`, `_answer`, `_items`, `_plan` | Start a delivery, answer its scope, add or remove requirements, plan the waves |
 | `lastro_delivery_next`, `_back` | Move on (or open the next loop after a failure), go back with a reason |
 | `lastro_delivery_check`, `_verdict` | Mark a step of the script, give the review's verdict |
+| `lastro_delivery_critique`, `_pull_request`, `_production` | A critic's verdict on a stage, the loop's pull request, the start and end of the check in production. The OK to merge is not a tool: a person gives it in the dashboard |
 
 MCP resources: `lastro://glossary`, `lastro://design`, `lastro://config`, `lastro://package/<id>`.
 

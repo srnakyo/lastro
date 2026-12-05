@@ -167,4 +167,49 @@ export const LINKS: Record<string, Record<string, string[]>> = {
       u("projects-page", "drops what it does not know instead of failing the page, and takes the table until the person picks the cards"),
     ],
   },
+  "REQ-DPTH2": {
+    "AC-1": [
+      u("delivery-depth", "weighs every stage the same for the overall progress, the current one by its share"),
+      u("delivery-depth", "closes the scope gates in order: answered closed, the first open one asked, the rest waiting"),
+      i("delivery-depth", "says how far the whole delivery is, when each wave starts, where each step opens and how long its tests take"),
+      e("delivery-depth", "a delivery shows how far it is overall and its scope as gates, closed one by one (REQ-DPTH2)"),
+      e("delivery-depth", "the waves say when they start and open to each criterion; the script opens the screen (REQ-DPTH2)"),
+    ],
+    "AC-2": [
+      u("delivery-depth", "opens a step at the address its where writes, else its path on the app, else the app's home"),
+      i("delivery-depth", "says how far the whole delivery is, when each wave starts, where each step opens and how long its tests take"),
+      e("delivery-depth", "the waves say when they start and open to each criterion; the script opens the screen (REQ-DPTH2)"),
+    ],
+    "AC-3": [
+      u("delivery-depth", "keeps each critic's latest verdict on a stage of this loop, and that it came back after asking for changes"),
+      u("delivery-depth", "holds a stage until each of its critics says ok"),
+      i("delivery-depth", "holds a stage while a critic reads it or asks for changes, and says when one came back to ok"),
+    ],
+    "AC-4": [
+      u("delivery-depth", "asks a pull request's merge for the head reviewed, no conflict, CI not red or running, and the OK"),
+      u("delivery-depth", "takes a short SHA and the full one as the same commit"),
+      i("delivery-depth", "with a pull request, merges only at the head reviewed, clean, CI green and with a person's OK for that head"),
+      e("delivery-depth", "at the merge, a person gives the OK for the head reviewed and the delivery can merge (REQ-DPTH2)"),
+    ],
+    "AC-5": [
+      i("delivery-depth", "shows the check in production live: where, as whom, each automated step and what is left, then the steps by hand"),
+      e("delivery-depth", "the check in production runs live: where, as which account, each automated step (REQ-DPTH2)"),
+    ],
+  },
+  "REQ-RNW0K": {
+    "AC-1": [
+      u("running-now", "counts a session at work for 15 minutes after its last sign, waiting for 10 after its turn, gone once it ends"),
+      u("running-now", "says a project runs when any of its agents runs, else waits when any waits"),
+      i("running-now", "shows a project while its agent works, with its delivery and machine, then waiting, then gone"),
+    ],
+    "AC-2": [
+      u("running-now", "reports the machine with its slots from LASTRO_AGENT_SLOTS (4 when unset or wrong) and a name of its own"),
+      u("running-now", "sends the sign of life a minute at most, per session"),
+      i("running-now", "takes the machine from the hook's event and the delivery records from the API and MCP"),
+    ],
+    "AC-3": [
+      e("running-dock", "the projects running now float at the bottom right, each opening its delivery now (REQ-RNW0K)"),
+      e("running-dock", "a project hidden from the dock stays hidden until its agents move again (REQ-RNW0K)"),
+    ],
+  },
 };

@@ -157,6 +157,21 @@
         }
       }
     },
+    "app": {
+      "type": "object",
+      "properties": {
+        "local_url": {
+          "type": "string",
+          "maxLength": 500,
+          "format": "uri"
+        },
+        "production_url": {
+          "type": "string",
+          "maxLength": 500,
+          "format": "uri"
+        }
+      }
+    },
     "commands": {
       "default": {},
       "type": "object",

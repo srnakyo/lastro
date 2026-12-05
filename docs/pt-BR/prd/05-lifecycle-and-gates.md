@@ -241,12 +241,34 @@ Uma entrega acompanha um trabalho pedido pelas suas etapas: escopo, critérios, 
 | Construção | Todo requisito está verificado | A cada volta |
 | Teste local | Todo passo do roteiro passou no build local | A cada volta |
 | Revisão | A rodada de revisão (`lastro verify --review DLV-…`) passa em todo requisito, e a revisão aprova | A cada volta |
-| Merge | Continua verificado e aprovado. Avançar entrega os requisitos e trava os critérios com os testes deles | A cada volta |
+| Merge | Continua verificado e aprovado; com um pull request, também no commit revisado, sem conflito, CI verde ou sem CI, e o OK de uma pessoa para aquele head. Avançar entrega os requisitos e trava os critérios com os testes deles | A cada volta |
 | Produção | Todo passo do roteiro passou em produção | A cada volta |
 
 Um passo que falha ou uma revisão que pede mudanças abre a próxima volta, a partir do plano: os requisitos envolvidos voltam para construção e o número da volta sobe. `lastro dlv back DLV-… --reason "…"` volta à mão; a partir da construção, isso também é uma volta nova. Quando todo passo passa em produção, a entrega está concluída.
 
 O roteiro de teste são os critérios dos requisitos da entrega, em ordem: para cada um, o que fazer e o que deve aparecer. Uma pessoa segue o roteiro e marca cada passo (`lastro dlv check DLV-… REQ-… AC-1 --pass`, ou `--fail --note "…"`); o agente faz o mesmo quando um teste automatizado conferiu (`--via`).
+
+### Críticos
+
+Um crítico é um agente com contexto limpo, ou uma pessoa, que lê uma etapa e diz o que achou: ainda lendo, ok, ou mudanças com o que mudar (`lastro dlv critic DLV-… <crítico> --ok`, a ferramenta `lastro_delivery_critique`). Cada crítico que leu uma etapa segura a etapa até o último parecer dele ser ok. A linha mostra quantos críticos disseram ok em cada etapa, e a página da entrega lista os críticos com as notas; um que pediu mudanças e depois disse ok aparece como "voltou · ok".
+
+### O pull request e o OK para o merge
+
+O agente registra o pull request da volta (`lastro dlv pr DLV-… <url> --head <sha>`, a ferramenta `lastro_delivery_pull_request`): o número, o head, se entra sem conflito, o CI e como desfazer, de novo sempre que algo disso mudar. Com um pull request, o merge também pede que o head seja o commit que a revisão leu, sem conflito, CI nem vermelho nem rodando, e o OK de uma pessoa para aquele head. O OK é dado no painel, nunca por um agente, e vale só para aquele SHA: um commit novo no pull request pede um OK novo.
+
+O cartão do merge mostra PODE MERGEAR quando todas as condições valem, o pull request com o head e o commit revisado, as condições uma a uma, o comando que faz o merge naquele head (`gh pr merge … --match-head-commit <sha>`), o que registra o merge, e como desfazer.
+
+### A conferência em produção, ao vivo
+
+O agente começa a conferência automatizada em produção (`lastro dlv prod start DLV-… --account <conta de teste>`, a ferramenta `lastro_delivery_production`), registra cada passo enquanto o teste roda (`lastro dlv check … --via <teste>`) e termina. A página da entrega mostra onde roda, com ENTRAR, a conta de teste, o commit, cada passo automatizado que passou, falhou, está rodando ou pendente, quanto falta pelo tempo que esses testes levaram da última vez, e os passos que uma pessoa faz à mão.
+
+```yaml
+app:
+  local_url: http://localhost:5173          # ABRIR, no roteiro de teste, abre a tela do requisito aqui
+  production_url: https://app.example.com   # onde roda a conferência em produção, se o agente não disser outro
+```
+
+Um caminho no `where` do requisito ("Faturas (/invoices)") abre aquela página; sem ele, ABRIR abre a página inicial do app.
 
 ## Pacotes e o relatório item a item
 

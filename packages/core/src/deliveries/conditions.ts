@@ -18,6 +18,10 @@ export interface DeliveryState {
   checks: { stage: DeliveryStage; requirement: string; criterion: string; passed: boolean }[];
   /** The review verdict of this loop, the latest. */
   verdict: { approved: boolean } | null;
+  /** The critics of this loop: each one's latest verdict on a stage. */
+  critiques: { stage: DeliveryStage; critic: string; verdict: string }[];
+  /** The merge of this loop: its pull request when one was recorded, the commit reviewed and the person's OK. */
+  merge: { pullRequest: { head: string; mergeable: string; ci: string } | null; reviewed: string | null; headReviewed: boolean; ok: boolean };
 }
 
 /** One thing a stage needs. `detail` names what it is about (a requirement, a criterion). */
@@ -42,8 +46,31 @@ function checkConditions(state: DeliveryState, stage: "local_test" | "production
   );
 }
 
-/** What each stage needs before the delivery moves on from it. */
+/**
+ * With a pull request, the merge also needs it at the commit reviewed, merging clean, its CI not red or running,
+ * and a person's OK for that head. Without one (a merge done by hand) the stage asks what it always asked.
+ */
+function pullRequestConditions(state: DeliveryState): Condition[] {
+  const pr = state.merge.pullRequest;
+  if (!pr) return [];
+  return [
+    { key: "merge.head", detail: pr.head.slice(0, 7), done: state.merge.headReviewed },
+    { key: "merge.conflict", done: pr.mergeable === "clean" },
+    { key: "merge.ci", detail: pr.ci, done: pr.ci === "passed" || pr.ci === "none" },
+    { key: "merge.ok", done: state.merge.ok },
+  ];
+}
+
+/** A critic who read the stage holds it until it says ok. */
+const criticConditions = (state: DeliveryState, stage: DeliveryStage): Condition[] =>
+  state.critiques.filter((c) => c.stage === stage).map((c) => ({ key: "critic", detail: c.critic, done: c.verdict === "ok" }));
+
+/** What each stage needs before the delivery moves on from it: its own conditions, then its critics. */
 export function stageConditions(state: DeliveryState, stage: DeliveryStage): Condition[] {
+  return [...ownConditions(state, stage), ...criticConditions(state, stage)];
+}
+
+function ownConditions(state: DeliveryState, stage: DeliveryStage): Condition[] {
   switch (stage) {
     case "scope":
       return SCOPE_QUESTIONS.map((q) => ({ key: `scope.${q}`, done: state.answers.some((a) => a.question === q) }));
@@ -70,6 +97,7 @@ export function stageConditions(state: DeliveryState, stage: DeliveryStage): Con
       return [
         ...state.items.map((item) => ({ key: "merge.built", detail: item.code, done: builtStatus(item.status) })),
         { key: "merge.reviewed", done: state.verdict?.approved === true },
+        ...pullRequestConditions(state),
       ];
     case "production":
       return checkConditions(state, "production");

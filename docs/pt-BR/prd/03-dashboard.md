@@ -67,6 +67,16 @@ Cada projeto traz os mesmos números da sua própria visão geral. Eles são lid
 
 O projeto abre nas entregas: as em andamento primeiro, cada uma com onde está agora e o que ainda falta. A página da entrega mostra a linha de etapas, AGORA e FALTA, as ondas, o roteiro de teste e o que aconteceu, e acompanha o agente ao vivo. As etapas feitas uma vez (escopo, critérios) ficam separadas das que se repetem a cada volta, com o número da volta; cada etapa mostra quanto dela está pronto. Avançar, voltar, responder o escopo, planejar as ondas, marcar os passos do roteiro e o parecer da revisão acontecem ali, em diálogos.
 
+Acima da linha, a entrega diz quanto já andou no todo: toda etapa pesa igual, as etapas prontas contam inteiras e a atual pela parte das condições cumpridas, com a etapa em que está de oito. Os cartões do quadro mostram o mesmo número. O escopo aparece como uma escada de cinco portões: uma pergunta respondida fecha o seu portão, o primeiro aberto fica em pergunta e os seguintes esperam por ele, e o último portão aprova o escopo quando a entrega avança.
+
+Cada onda diz quando começa (com a construção, ou quando a onda anterior terminar) e quantos passos tem, e cada requisito dela abre nos seus critérios, cada um marcado pelos testes: passando, em andamento (um teste vermelho ou sem rodar) ou ainda sem teste. No roteiro de teste, cada requisito mostra quantos passos já foram conferidos, quanto tempo os testes dos passos que faltam levaram da última vez, e ABRIR, que abre a tela dele no build local.
+
+### O que está rodando agora
+
+Os projetos com um agente trabalhando flutuam como abas no canto inferior direito de toda tela, o mais recente à direita e os outros se empilhando para a esquerda. Um ponto verde pulsa enquanto o agente trabalha; um âmbar diz que ele terminou o turno e espera a pessoa. A aba abre na entrega atual do projeto (a que mexeu por último): a etapa, quanto andou, o que falta, a máquina em que o agente roda, e links para a entrega e o projeto. O X esconde a aba até os agentes daquele projeto mexerem de novo.
+
+Um agente conta como trabalhando por 15 minutos depois do último sinal de vida (um prompt, uma ferramenta, uma batida no máximo a cada minuto) e como esperando por 10 minutos depois que o turno termina; uma sessão que fecha sai na hora. O cartão de máquinas, na página da entrega, mostra cada máquina que deu sinal nos últimos 30 minutos: as vagas de agente em uso e livres (`LASTRO_AGENT_SLOTS` naquela máquina, 4 por padrão), a memória e a carga.
+
 ### Página de testes
 
 - Cada teste do projeto, identificado como `arquivo::nome do teste`, com os critérios e requisitos que ele cobre.

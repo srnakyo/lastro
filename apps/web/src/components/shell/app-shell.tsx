@@ -6,6 +6,7 @@ import { projectQuery } from "@/hooks/queries";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Viewer } from "@/fns/session";
+import { RunningDock } from "@/components/running/running-dock";
 import { CommandMenu } from "./command-menu";
 import { MobileNav } from "./mobile-nav";
 import { ProjectSwitcher } from "./project-switcher";
@@ -74,6 +75,7 @@ export function AppShell({ viewer, children }: { viewer: Viewer; children: React
         <main id="content" className="flex-1 px-4 py-6 md:px-8 md:py-7">
           {/* Fluid, like the Loqivo dashboard: a wide monitor uses its width instead of a centred column. */}
           <div className="w-full">{children}</div>
+          <RunningDock />
         </main>
       </div>
     </div>

@@ -122,6 +122,13 @@ export const projectConfigSchema = z.object({
   approval: z
     .object({ spec: z.array(z.string()).default(["dev"]) })
     .default({ spec: ["dev"] }),
+  /** Where the app being built opens: locally (the test script's OPEN) and in production (its live check). */
+  app: z
+    .object({
+      local_url: z.string().trim().url().max(500).optional(),
+      production_url: z.string().trim().url().max(500).optional(),
+    })
+    .optional(),
   commands: z.record(z.string(), commandSchema).default({}),
   conditions: z.record(z.string(), conditionSchema).default({}),
   types: z.record(z.string(), typeSchema).default({}),

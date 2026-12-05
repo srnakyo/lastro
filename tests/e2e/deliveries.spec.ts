@@ -28,7 +28,7 @@ test("a delivery shows its line once and per loop, NOW and MISSING, and its test
   await expect(page.getByRole("heading", { name: "Local test", level: 2 })).toBeVisible();
   await expect(page.getByText("REQ-E2E03 AC-1 checked on the local build")).toBeVisible();
   await expect(page.getByText("Open the PDF of an invoice with 60 seats")).toBeVisible();
-  await expect(page.getByText('A line "Volume discount 8%" above the total')).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: 'A line "Volume discount 8%" above the total' })).toBeVisible();
   await expect(page.getByRole("button", { name: "Move on" })).toBeDisabled();
   await page.screenshot({ path: ".lastro/.out/screens/delivery.png", fullPage: true });
 });

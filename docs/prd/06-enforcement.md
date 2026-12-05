@@ -36,6 +36,7 @@ The text is short on purpose. The real context comes through the MCP and the ses
 | **Before tool: Bash** | Lets every `lastro` command through: none is reserved for a person. Optionally denies `git push` to the main branch while the gate is red |
 | **End of response** | Runs `lastro gate --session`. If a requirement in `building` has unverified changes, or if the agent called `lastro_submit` and the gate is red, it blocks the stop and returns what is missing. It doesn't block while a verify is running, when the agent opened a question for the developer, or when it recorded a pause with a reason. It has a limit on consecutive blocks, so the agent doesn't get stuck in a loop |
 | **After tool** | Records in the history which files the agent touched, to fill in `touches` and to detect changes outside the declared reach |
+| **Prompt sent** and **session end** | Say the agent is at work again, on which machine, and when the session closed: the dashboard shows the projects running now from them, with a heartbeat on the tool calls at most once a minute |
 
 The touched files go to the requirement that agent declared (`lastro req work`, `lastro req start` or `lastro_start`). Each subagent has its own, so a subagent's edit in the front does not land in the backend requirement another agent started. A shell command counts only the files it changed and names, not what another agent changed in the same folder while it ran. When nothing tells which requirement a change is for, it goes to none.
 

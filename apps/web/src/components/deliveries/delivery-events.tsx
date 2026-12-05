@@ -6,12 +6,24 @@ import { byLabel, stageLabel } from "./labels";
 
 type Event = DeliveryDetail["events"][number];
 
+type Translate = ReturnType<typeof useI18n>["t"];
+type EventData = { critic?: string; verdict?: string; stage?: string; action?: string; number?: number | null };
+
+/** What an event adds to its name: the critic and its verdict, the pull request's number, the check that started or ended. */
+function eventDetail(t: Translate, e: Event): string {
+  const d = (e.data ?? {}) as EventData;
+  if (e.kind === "critique" && d.critic && d.verdict) return `: ${d.critic} · ${t(`dlv.critic.${d.verdict}` as MessageKey)}${d.stage ? ` (${stageLabel(t, d.stage)})` : ""}`;
+  if (e.kind === "pull_request" && d.number) return ` #${d.number}`;
+  if (e.kind === "production" && d.action) return `: ${t(`dlv.event.production.${d.action}` as MessageKey)}`;
+  return "";
+}
+
 /** An event in a line: what happened, between which stages, and why. */
-function eventText(t: ReturnType<typeof useI18n>["t"], e: Event): string {
+function eventText(t: Translate, e: Event): string {
   const what = t(`dlv.event.${e.kind}` as MessageKey);
   const move = e.from && e.to && e.from !== e.to ? `: ${stageLabel(t, e.from)} → ${stageLabel(t, e.to)}` : "";
   const loop = e.kind === "loop" ? ` ${e.loop}` : "";
-  return `${what}${loop}${move}`;
+  return `${what}${loop}${move}${eventDetail(t, e)}`;
 }
 
 /** What happened to the delivery, newest first: moves, loops, the merge, verdicts, answers. */
