@@ -2,21 +2,34 @@
 
 ## Claude Code
 
-`lastro setup claude` installs the three pieces at once:
-
-- **MCP server** in the project's `.mcp.json`, through the `lastro mcp` bridge connected to the Lastro server (see [Interfaces](07-interfaces.md)).
-- **Hooks** in the project's `.claude/settings.json` (see [Making the agent comply](06-enforcement.md)).
-- **Marked section** in `CLAUDE.md`.
-
-It also ships as a **Claude Code plugin**, with hooks, MCP and skills together:
+The **Claude Code plugin** brings three pieces at once: the **MCP server**, through the `lastro mcp` bridge connected to the Lastro server (see [Interfaces](07-interfaces.md)), the **hooks** (see [Making the agent comply](06-enforcement.md)) and the **skills**. `lastro setup claude` writes the **marked section** in `CLAUDE.md` and says how to install the plugin; with `--without-plugin` it writes the hooks in `.claude/settings.json` and the server in `.mcp.json` instead, and the workflows come as the server's prompts.
 
 | Skill | What it is for |
 |---|---|
+| `/lastro:start` | Puts the repository under Lastro: `lastro init`, the project's QA flow and the first material |
 | `/lastro:intake` | Registers the source, breaks it into atomic requirements with literal quotes and lists what was left open |
 | `/lastro:spec` | Fills in a package's required fields and turns doubts into questions or decisions |
 | `/lastro:build` | Takes the next `approved` requirement, implements it, links the tests and runs `lastro_verify` until it passes |
 | `/lastro:report` | Generates the package report for the requester |
 | `/lastro:triage` | Takes a complaint, records the incident and proposes triage, cause and billing |
+
+The skills, the prompts of the MCP server and the workflows other agents get are written from one place, so each agent works the same way.
+
+## Codex, Gemini CLI and Cursor
+
+`lastro setup codex`, `lastro setup gemini` and `lastro setup cursor` connect each one to the project:
+
+- **Codex**: the section in `AGENTS.md`, the MCP server and the hooks in `.codex/` (Codex reads them once the project is trusted, and asks to review new hooks once).
+- **Gemini CLI**: the section in `GEMINI.md`, the MCP server and the hooks in `.gemini/settings.json`, and the workflows as `/lastro:*` commands in `.gemini/commands/lastro/`.
+- **Cursor**: the section in `AGENTS.md`, the MCP server in `.cursor/mcp.json` and the hooks in `.cursor/hooks.json`.
+
+## MCP Registry
+
+Lastro's MCP server is in the official MCP Registry as `io.github.srnakyo/lastro`: the npm package `@nakyo/lastro` over stdio (`lastro mcp`), or a remote server at `https://<host>/api/mcp?project=<key>` with an agent token. Each release publishes it with the same version as the CLI.
+
+## Releases
+
+One version covers the CLI, the server with its API and MCP endpoint, and the Claude Code plugin. A tag `v<version>` publishes the CLI on npm with provenance, the server images on the GitHub Container Registry (amd64 and arm64, with SBOM and provenance), the MCP Registry entry and the GitHub release with its CHANGELOG notes. `docker/compose.prod.yml` runs the published images with no clone and no build; `docker/compose.demo.yml` runs them with demo data, in one command, and `examples/coupon` is a small project to try the CLI and an agent on.
 
 ## Claude Ship
 

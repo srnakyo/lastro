@@ -1,6 +1,7 @@
 import { requireCredentials, type Credentials } from "../config/credentials";
 import { Autostart } from "./autostart";
 import { isLocal, serverDown } from "./offline";
+import { versionCheck } from "./version-check";
 
 export class ApiError extends Error {
   constructor(
@@ -38,13 +39,19 @@ export class LastroClient {
     return this.credentials.url.replace(/\/$/, "");
   }
 
+  /** Every answer goes by the version check: a server of another series is said once. */
+  private seen(response: Response): Response {
+    versionCheck.see(response);
+    return response;
+  }
+
   /** fetch, starting the local server again when it is down (lastro autostart), and saying so when it stays down. */
   private async send(url: string, init: RequestInit): Promise<Response> {
     try {
-      return await fetch(url, init);
+      return this.seen(await fetch(url, init));
     } catch (error) {
       if (!serverDown(error)) throw error;
-      if (this.revival === "wait" && (await this.autostart.revive())) return fetch(url, init);
+      if (this.revival === "wait" && (await this.autostart.revive())) return this.seen(await fetch(url, init));
       if (this.revival === "kick" && this.autostart.kick()) throw new OfflineError(this.baseUrl, true);
       throw new OfflineError(this.baseUrl);
     }

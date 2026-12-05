@@ -1,11 +1,12 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseDocument } from "yaml";
+import { NotSetUpError } from "./not-set-up";
 
 /** Walks up from the current folder to the one holding .lastro/lastro.yml. */
 export function findRoot(start = process.cwd()): string {
   const found = tryRoot(start);
-  if (!found) throw new Error("no .lastro/lastro.yml here or above: run `lastro init`");
+  if (!found) throw new NotSetUpError("no .lastro/lastro.yml here or above: run `lastro init`");
   return found;
 }
 
@@ -28,7 +29,7 @@ export function linkedProject(root: string): string {
   if (typeof key === "string" && key) return key;
   const project = doc.get("project");
   if (typeof project === "string" && project) return project;
-  throw new Error("this repository is not linked: run `lastro link <project-key>`");
+  throw new NotSetUpError("this repository is not linked: run `lastro link <project-key>`");
 }
 
 export function writeLink(root: string, key: string) {

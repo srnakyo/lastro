@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-1F7QA
 title: Every .lastro/ file validates against a published JSON Schema
 type: format

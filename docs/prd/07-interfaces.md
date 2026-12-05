@@ -12,8 +12,8 @@ The first three go through the Lastro server's HTTP API and the same core servic
 |---|---|
 | `lastro login [--url] [--token]` | Connects the machine to the Lastro server: the person authorizes it in the browser (same code on both sides) and the machine keeps an agent token for every project of the workspace, outside the repository. `--token` takes a token made by hand, for CI or a machine without a browser |
 | `lastro link [<project>]` | Links the repository to a project on the server and writes its key to `lastro.yml` |
-| `lastro init` | Creates the project on the server, links the repository to it and writes the first `.lastro/` with an empty `lastro.yml`, glossary and layout contract, plus the `.gitignore` for the `.out/` folder |
-| `lastro setup claude\|codex\|gemini\|cursor\|git\|github` | Installs the integrations for each level |
+| `lastro init` | Creates the project on the server, links the repository to it and writes the first `.lastro/` with an empty `lastro.yml`, glossary and layout contract, plus the `.gitignore` for the `.out/` folder. In a repository that comes with its own `.lastro/` (a clone, an example) and whose project the server does not have, creates the project from that `.lastro/` |
+| `lastro setup claude\|codex\|gemini\|cursor\|git\|github` | Connects an agent, or git and GitHub, to Lastro in this repository: instructions, MCP server, hooks and workflows for each level. Running it again updates only Lastro's part |
 | `lastro doctor` | Checks the configuration, schemas, installed hooks and project commands |
 
 ### Material intake
@@ -81,7 +81,7 @@ Lastro doesn't call an LLM. Breaking the source into atomic requirements is done
 
 | Command | What it does |
 |---|---|
-| `lastro export [--out .lastro] [--json] [--config]` | Writes the project's deterministic snapshot to `.lastro/`, for review in the PR and for the offline gate. A lastro.yml changed in the repository is kept (`--config` writes the server's). With `--json`, writes the same content to standard output |
+| `lastro export [--config]` | Writes the project's deterministic snapshot to `.lastro/`, for review in the PR and for the offline gate. A lastro.yml changed in the repository is kept (`--config` writes the server's). Each file names its JSON Schema on its first line, so the editor validates and completes the YAML |
 | `lastro autostart ["<command>"] [--cwd <dir>] [--off]` | Remembers how to start a local server: the CLI starts it again when it finds it down |
 | `lastro sync` | Sends the runs kept while the server was down |
 | `lastro import [<folder>]` | Loads a `.lastro/` snapshot into the server, showing first what will change |
@@ -89,11 +89,17 @@ Lastro doesn't call an LLM. Breaking the source into atomic requirements is done
 | `lastro docs build [--format md\|html\|pdf] [--out docs/lastro]` | Generates the project's documentation from the data |
 | `lastro token create --name ci` | Creates an API token for CI or for an agent, with a person's token: the security of the account stays with a person. The token is shown only once; the server keeps the hash |
 
+### Output for scripts and agents
+
+Every command takes `--json`: the answer becomes one JSON value on standard output, and an error becomes `{"error": {message, code, exit}}`. Every command ends with a documented exit code: 0 done, 1 the answer is no (a red gate, a refused approval), 2 used wrong, 3 the server refused, 4 the server did not answer, 5 not set up (login, `lastro init` or `lastro link`). The reference of every command is written from the CLI itself: [CLI reference](../cli.md).
+
 The server is not a CLI command. It is the web app, started with Docker (`docker compose -f docker/compose.prod.yml up -d`), and the database migrations run in the `migrate` service before `web` starts.
 
 ## MCP server
 
 The MCP server is the JSON-RPC route `/api/mcp` on the Lastro server, with a Bearer token. For agents that only speak stdio, `lastro mcp` bridges to it. The stages of `lastro_verify` run on the agent's machine, through the bridge, which sends the evidence to the server.
+
+It speaks version 2026-07-28 of MCP, where each request names its version and `server/discover` says what the server offers, and the earlier versions through `initialize`. Each tool says whether it only reads, changes the project or removes something, and the ones that return data also return `structuredContent`. Lastro's workflows (start, intake, spec, build, report and triage) are the server's prompts. The [MCP reference](../mcp.md) is written from the server itself.
 
 Tools for the agent. None of them approves, accepts, unlocks or signs off a manual stage.
 
@@ -121,7 +127,11 @@ Tools for the agent. None of them approves, accepts, unlocks or signs off a manu
 | `lastro_delivery_check`, `_verdict` | Mark a step of the script, give the review's verdict |
 | `lastro_delivery_critique`, `_pull_request`, `_production` | A critic's verdict on a stage, the loop's pull request, the start and end of the check in production. The OK to merge is not a tool: a person gives it in the dashboard |
 
-MCP resources: `lastro://glossary`, `lastro://design`, `lastro://config`, `lastro://package/<id>`.
+MCP resources: `lastro://context`, `lastro://requirements`, `lastro://deliveries`, `lastro://glossary`, each requirement (`lastro://requirements/<code>`) and each open delivery (`lastro://deliveries/<code>`).
+
+## API
+
+The REST API is at `/api/v1`, with a Bearer token. It describes itself in OpenAPI 3.1 at `/api/v1/openapi.json`, with no token, written from the routes and the schemas they validate, and its copy is in the repository at `docs/api/openapi.json`. Every answer names the server's version in the `x-lastro-version` header, and the CLI warns once when the server runs another series. The server also serves `/llms.txt`, Lastro's map for language models.
 
 ## Dashboard
 

@@ -3,6 +3,7 @@ import { basename } from "node:path";
 import type { Command } from "commander";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
+import { out } from "../output";
 
 export function intakeCommand(program: Command) {
   program
@@ -17,6 +18,6 @@ export function intakeCommand(program: Command) {
       form.set("from", o.from);
       if (o.versionOf) form.set("source", o.versionOf);
       const result = await new LastroClient().upload<{ sourceCode: string; version: number; assets: number }>(`/projects/${linkedProject(findRoot())}/sources`, form);
-      console.log(`${result.sourceCode} v${result.version}${result.assets ? `, ${result.assets} images` : ""}`);
+      out.result(result, () => console.log(`${result.sourceCode} v${result.version}${result.assets ? `, ${result.assets} images` : ""}`));
     });
 }

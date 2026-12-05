@@ -1,0 +1,26 @@
+name: Feature request
+description: Something Lastro should do, starting from the problem you have.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: Where the gap between what was asked and what was delivered shows up for you, today.
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+      description: How Lastro could close it. A sketch of the command, tool or screen is welcome.
+    validations: { required: true }
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do now instead
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to work on this, with guidance.

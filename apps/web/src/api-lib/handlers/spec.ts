@@ -1,18 +1,17 @@
 import { criteriaService, decisionsService, incidentsService, lifecycleService, questionsService, requirementsService } from "@lastro/core";
-import { REQUIREMENT_STATUSES, decisionInputSchema, incidentInputSchema, questionInputSchema, requirementInputSchema, requirementUpdateSchema } from "@lastro/shared";
-import { z } from "zod";
+import { decisionInputSchema, incidentInputSchema, questionInputSchema, requirementInputSchema, requirementUpdateSchema } from "@lastro/shared";
 import { body } from "../http";
 import type { ApiRouter } from "../router";
+import { elsewhereSchema, reasonSchema, requirementStatusSchema, startSchema, testLinkSchema } from "../requests";
 import { tokenProject } from "../scope";
 import { ingestUpload } from "../../server/intake";
 
-const statusSchema = z.enum(REQUIREMENT_STATUSES).optional();
 
 export function specRoutes(router: ApiRouter) {
   router
     .on("GET", "/projects/:key/requirements", async ({ token, params, query }) => {
       const p = await tokenProject(token, params.key ?? "");
-      return requirementsService.list(p.id, { status: statusSchema.parse(query.get("status") ?? undefined), type: query.get("type") ?? undefined, packageCode: query.get("package") ?? undefined });
+      return requirementsService.list(p.id, { status: requirementStatusSchema.parse(query.get("status") ?? undefined), type: query.get("type") ?? undefined, packageCode: query.get("package") ?? undefined });
     })
     .on("GET", "/projects/:key/requirements/:code", async ({ token, params }) => requirementsService.get((await tokenProject(token, params.key ?? "")).id, params.code ?? ""))
     .on("POST", "/projects/:key/requirements", async ({ token, params, request }) =>
@@ -20,7 +19,7 @@ export function specRoutes(router: ApiRouter) {
     .on("PATCH", "/projects/:key/requirements/:code", async ({ token, params, request }) =>
       requirementsService.update((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", requirementUpdateSchema.parse(await body(request))))
     .on("POST", "/projects/:key/requirements/:code/start", async ({ token, params, request }) => {
-      const { branch } = z.object({ branch: z.string().nullable().default(null) }).parse(await body(request));
+      const { branch } = startSchema.parse(await body(request));
       await lifecycleService.start((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", branch);
       return { ok: true };
     })
@@ -29,21 +28,21 @@ export function specRoutes(router: ApiRouter) {
       return { ok: true };
     })
     .on("POST", "/projects/:key/requirements/:code/tests", async ({ token, params, request }) => {
-      const input = z.object({ criterion: z.string(), test: z.string() }).parse(await body(request));
+      const input = testLinkSchema.parse(await body(request));
       await criteriaService.linkTest((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", input.criterion, input.test);
       return { ok: true };
     })
     .on("POST", "/projects/:key/requirements/:code/tests/unlink", async ({ token, params, request }) => {
-      const input = z.object({ criterion: z.string(), test: z.string() }).parse(await body(request));
+      const input = testLinkSchema.parse(await body(request));
       await criteriaService.unlinkTest((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", input.criterion, input.test);
       return { ok: true };
     })
     .on("POST", "/projects/:key/requirements/:code/criteria/:criterion/preexisting", async ({ token, params, request }) => {
-      const input = z.object({ reason: z.string().min(1) }).parse(await body(request));
+      const input = reasonSchema.parse(await body(request));
       return criteriaService.markPreexisting((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", params.criterion ?? "", input.reason);
     })
     .on("POST", "/projects/:key/requirements/:code/criteria/:criterion/elsewhere", async ({ token, params, request }) => {
-      const input = z.object({ note: z.string().nullable() }).parse(await body(request));
+      const input = elsewhereSchema.parse(await body(request));
       return criteriaService.noteElsewhere((await tokenProject(token, params.key ?? "")).id, token.actor, params.code ?? "", params.criterion ?? "", input.note);
     })
     .on("POST", "/projects/:key/decisions", async ({ token, params, request }) =>

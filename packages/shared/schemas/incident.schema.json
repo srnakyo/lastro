@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/srnakyo/lastro/schemas/incident.schema.json",
+  "$id": "https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/incident.schema.json",
   "title": ".lastro/incidents/INC-*.yml",
   "type": "object",
   "properties": {

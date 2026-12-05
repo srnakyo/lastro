@@ -12,8 +12,8 @@ As três primeiras passam pela API HTTP do servidor do Lastro e pelos mesmos ser
 |---|---|
 | `lastro login [--url] [--token]` | Conecta a máquina ao servidor do Lastro: a pessoa autoriza no navegador (o mesmo código dos dois lados) e a máquina guarda um token de agente que vale para todos os projetos do workspace, fora do repositório. `--token` recebe um token criado à mão, para o CI ou uma máquina sem navegador |
 | `lastro link [<projeto>]` | Liga o repositório a um projeto do servidor e grava a chave dele no `lastro.yml` |
-| `lastro init` | Cria o projeto no servidor, liga o repositório a ele e grava o primeiro `.lastro/` com `lastro.yml`, glossário e contrato de layout vazios, e o `.gitignore` da pasta `.out/` |
-| `lastro setup claude\|codex\|gemini\|cursor\|git\|github` | Instala as integrações de cada nível |
+| `lastro init` | Cria o projeto no servidor, liga o repositório a ele e grava o primeiro `.lastro/` com `lastro.yml`, glossário e contrato de layout vazios, e o `.gitignore` da pasta `.out/`. Num repositório que já chega com o seu `.lastro/` (um clone, um exemplo) e cujo projeto o servidor não tem, cria o projeto a partir desse `.lastro/` |
+| `lastro setup claude\|codex\|gemini\|cursor\|git\|github` | Liga um agente, ou o git e o GitHub, ao Lastro neste repositório: instruções, servidor MCP, hooks e fluxos de cada nível. Rodar de novo atualiza só a parte do Lastro |
 | `lastro doctor` | Confere configuração, schemas, hooks instalados e comandos do projeto |
 
 ### Entrada de material
@@ -81,7 +81,7 @@ O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo
 
 | Comando | O que faz |
 |---|---|
-| `lastro export [--out .lastro] [--json] [--config]` | Grava o retrato determinístico do projeto em `.lastro/`, para revisão no PR e para o gate offline. Um lastro.yml alterado no repositório é mantido (`--config` grava o do servidor). Com `--json`, escreve o mesmo conteúdo na saída padrão |
+| `lastro export [--config]` | Grava o retrato determinístico do projeto em `.lastro/`, para revisão no PR e para o gate offline. Um lastro.yml alterado no repositório é mantido (`--config` grava o do servidor). Cada arquivo diz na primeira linha o JSON Schema dele, e o editor valida e completa o YAML |
 | `lastro autostart ["<comando>"] [--cwd <pasta>] [--off]` | Guarda como subir um servidor local: a CLI sobe de novo quando o encontra fora do ar |
 | `lastro sync` | Manda as execuções guardadas enquanto o servidor estava fora |
 | `lastro import [<pasta>]` | Carrega um retrato `.lastro/` no servidor, mostrando antes o que vai mudar |
@@ -89,11 +89,17 @@ O Lastro não chama LLM. A quebra da fonte em requisitos atômicos é feita pelo
 | `lastro docs build [--format md\|html\|pdf] [--out docs/lastro]` | Gera a documentação do projeto a partir dos dados |
 | `lastro token create --name ci` | Cria um token de API para o CI ou para um agente, com o token de uma pessoa: a segurança da conta fica com uma pessoa. O token aparece uma vez só; o servidor guarda o hash |
 
+### Saída para scripts e agentes
+
+Todo comando aceita `--json`: a resposta vira um valor JSON só na saída padrão, e um erro vira `{"error": {message, code, exit}}`. Todo comando termina com um código de saída documentado: 0 feito, 1 a resposta é não (gate vermelho, aprovação recusada), 2 uso errado, 3 o servidor recusou, 4 o servidor não respondeu, 5 falta configurar (login, `lastro init` ou `lastro link`). A referência de todos os comandos é escrita a partir da própria CLI: [referência da CLI](../cli.md).
+
 O servidor não é um comando da CLI. Ele é a aplicação web, que sobe com Docker (`docker compose -f docker/compose.prod.yml up -d`), e as migrações do banco rodam no serviço `migrate` antes de o `web` subir.
 
 ## Servidor MCP
 
 O servidor MCP é a rota JSON-RPC `/api/mcp` do servidor do Lastro, com um token Bearer. Para os agentes que só falam stdio, `lastro mcp` faz a ponte. As etapas de `lastro_verify` rodam na máquina do agente, pela ponte, que envia a evidência ao servidor.
+
+Ele fala a versão 2026-07-28 do MCP, em que cada pedido diz a versão e `server/discover` diz o que o servidor oferece, e as versões anteriores pelo `initialize`. Cada ferramenta diz se só lê, se muda o projeto e se remove alguma coisa, e as que devolvem dados devolvem também `structuredContent`. Os fluxos do Lastro (start, intake, spec, build, report e triage) são os prompts do servidor. A [referência do MCP](../mcp.md) é escrita a partir do próprio servidor.
 
 Ferramentas para o agente. Nenhuma delas aprova, aceita, destrava ou assina etapa manual.
 
@@ -121,7 +127,11 @@ Ferramentas para o agente. Nenhuma delas aprova, aceita, destrava ou assina etap
 | `lastro_delivery_check`, `_verdict` | Marcar um passo do roteiro, dar o parecer da revisão |
 | `lastro_delivery_critique`, `_pull_request`, `_production` | O parecer de um crítico sobre uma etapa, o pull request da volta, o começo e o fim da conferência em produção. O OK para o merge não é ferramenta: uma pessoa dá no painel |
 
-Recursos MCP: `lastro://glossary`, `lastro://design`, `lastro://config`, `lastro://package/<id>`.
+Recursos MCP: `lastro://context`, `lastro://requirements`, `lastro://deliveries`, `lastro://glossary`, cada requisito (`lastro://requirements/<código>`) e cada entrega aberta (`lastro://deliveries/<código>`).
+
+## API
+
+A API REST fica em `/api/v1`, com um token Bearer. Ela se descreve em OpenAPI 3.1 em `/api/v1/openapi.json`, sem token, escrita a partir das rotas e dos schemas que elas validam, e a cópia fica no repositório em `docs/api/openapi.json`. Toda resposta diz a versão do servidor no cabeçalho `x-lastro-version`, e a CLI avisa uma vez quando o servidor roda outra série. O servidor serve também o `/llms.txt`, o mapa do Lastro para modelos de linguagem.
 
 ## Painel
 

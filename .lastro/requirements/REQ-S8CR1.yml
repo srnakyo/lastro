@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-S8CR1
 title: Criteria written as a script say the test to write
 type: behavior

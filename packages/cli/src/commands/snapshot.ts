@@ -3,6 +3,7 @@ import { snapshotSchema, type Snapshot } from "@lastro/shared";
 import { readSnapshot, writeSnapshot } from "@lastro/snapshot";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
+import { out } from "../output";
 
 interface Change {
   code: string;
@@ -28,7 +29,7 @@ function printPlan(plan: ImportReport["plan"]): number {
     ...(plan.diagrams ?? []).map((d) => `  diagram ${d}`),
     ...plan.human.map((h) => `  ${h.target}: ${h.kind.replace("_", " ")} (${h.detail})`),
   ];
-  console.log(lines.length ? `changes:\n${lines.join("\n")}` : "nothing to import: the server already has this .lastro/");
+  out.say(lines.length ? `changes:\n${lines.join("\n")}` : "nothing to import: the server already has this .lastro/");
   return lines.length;
 }
 
@@ -43,11 +44,13 @@ export function snapshotCommands(program: Command) {
       const path = `/projects/${linkedProject(root)}/import`;
       const snapshot = await readSnapshot(root);
       const preview = await client.post<ImportReport>(`${path}?dryRun=1`, snapshot);
-      if (printPlan(preview.plan) === 0 || o.dryRun) return;
+      if (printPlan(preview.plan) === 0 || o.dryRun) return out.data({ plan: preview.plan, applied: [], refused: [], imported: false });
       const report = await client.post<ImportReport>(path, snapshot);
-      for (const a of report.applied) console.log(`applied: ${a.kind.replace("_", " ")} ${a.target}`);
-      for (const r of report.refused) console.log(`refused: ${r.kind.replace("_", " ")} ${r.target}: ${r.reason}`);
-      console.log("imported");
+      out.result({ plan: preview.plan, applied: report.applied, refused: report.refused, imported: true }, () => {
+        for (const a of report.applied) console.log(`applied: ${a.kind.replace("_", " ")} ${a.target}`);
+        for (const r of report.refused) console.log(`refused: ${r.kind.replace("_", " ")} ${r.target}: ${r.reason}`);
+        console.log("imported");
+      });
     });
 
   program
@@ -58,7 +61,9 @@ export function snapshotCommands(program: Command) {
       const root = findRoot();
       const snapshot = snapshotSchema.parse(await new LastroClient().get<Snapshot>(`/projects/${linkedProject(root)}/export`));
       const { configKept } = writeSnapshot(root, snapshot, { overwriteConfig: !!o.config });
-      console.log(`wrote ${snapshot.requirements.length} requirements, ${snapshot.decisions.length} decisions, ${snapshot.questions.length} questions to .lastro/`);
-      if (configKept) console.log("kept .lastro/lastro.yml: it differs from the server's. `lastro import` sends it; `lastro export --config` takes the server's");
+      out.result({ requirements: snapshot.requirements.length, decisions: snapshot.decisions.length, questions: snapshot.questions.length, configKept }, () => {
+        console.log(`wrote ${snapshot.requirements.length} requirements, ${snapshot.decisions.length} decisions, ${snapshot.questions.length} questions to .lastro/`);
+        if (configKept) console.log("kept .lastro/lastro.yml: it differs from the server's. `lastro import` sends it; `lastro export --config` takes the server's");
+      });
     });
 }

@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
+id: REQ-APD0C
+title: The API describes itself in OpenAPI, from its own routes and schemas
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@07-interfaces.md#api"
+    quote: Ela se descreve em OpenAPI 3.1 em `/api/v1/openapi.json`, sem token, escrita a partir das rotas e dos schemas que elas validam, e a cópia fica no repositório em `docs/api/openapi.json`.
+statement: |
+  GET /api/v1/openapi.json answers, with no token, an OpenAPI 3.1 document of every route of /api/v1: its summary, group, path and query parameters and the JSON Schema of the body its handler parses, from the same zod schemas. A route with no entry fails a test. The committed docs/api/openapi.json is the same document, written by bun scripts/openapi.ts.
+where: /api/v1/openapi.json and docs/api/openapi.json
+examples:
+  - given: a new route without an OpenAPI entry
+    expect: the test names the route
+  - given: GET /api/v1/openapi.json with no token
+    expect: 200, openapi 3.1.1, info.version the server's version
+acceptance:
+  - id: AC-1
+    text: Read /api/v1/openapi.json with no token → Every route is there with the body its handler reads, and the copy in the repository is the same
+    does: Read /api/v1/openapi.json with no token
+    shows: Every route is there with the body its handler reads, and the copy in the repository is the same
+    checks: data
+    tests:
+      - tests/integration/openapi.test.ts::documents every route, and only those, each in a known group
+      - tests/integration/openapi.test.ts::is committed as docs/api/openapi.json, the same as the server serves (bun scripts/openapi.ts)
+      - tests/integration/openapi.test.ts::serves the document without a token, with the bodies the routes read
+    approved_at: 2026-12-05T04:25:58.874Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - apps/web/src/api-lib/openapi/document.ts
+  - apps/web/src/api-lib/openapi/route-docs.ts
+  - apps/web/src/api-lib/requests.ts
+  - apps/web/src/api-lib/router.ts

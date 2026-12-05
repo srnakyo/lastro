@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/source.schema.json
+id: SRC-6Y34X
+kind: text
+title: brief.md
+from: client
+received_at: 2026-12-05T04:19:42.275Z
+hash: sha256:coupon-brief-v1
+final: true
+machine_transcript: false
+extracted: SRC-6Y34X.md

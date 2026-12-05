@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-DPTH2
 title: A delivery in depth, from its scope as gates to the check in production, live
 type: ui

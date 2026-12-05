@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DEV_USER, signIn } from "./helpers";
+import { DEV_USER, open, signIn } from "./helpers";
 
 test("signing in lands on the projects of the workspace", async ({ page }) => {
   await signIn(page);
@@ -82,6 +82,16 @@ test("the guide explains the path, the words and how to connect a terminal, and 
   const connect = page.locator("section#connect");
   await expect(connect.getByText(/^lastro login --url http/)).toBeVisible();
   await expect(connect.getByText("lastro init shop-demo")).toBeVisible();
+});
+
+test("the guide opened by its address shows the login with this server's address, with no hydration error", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (message) => void (message.type() === "error" && errors.push(message.text())));
+  page.on("pageerror", (error) => void errors.push(error.message));
+  await signIn(page);
+  await open(page, "/projects/shop-demo/guide");
+  await expect(page.locator("section#connect").getByText(/^lastro login --url http:\/\/localhost:\d+$/)).toBeVisible();
+  expect(errors.filter((text) => text.includes("Hydration"))).toEqual([]);
 });
 
 test("the language switch in the top bar changes every page, and back", async ({ page, isMobile }) => {

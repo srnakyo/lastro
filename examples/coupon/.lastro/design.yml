@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/design.schema.json
+components: {}
+forbidden: []
+palette: {}
+reference_screens: []

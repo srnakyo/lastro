@@ -10,7 +10,7 @@ Nenhuma ferramenta consegue garantir que um agente externo obedeça a um sistema
 
 ## Nível 1: orientação
 
-`lastro setup claude` (ou `codex`, `gemini`, `cursor`) gera e mantém uma seção marcada no `CLAUDE.md` ou no `AGENTS.md`:
+`lastro setup claude` (ou `codex`, `gemini`, `cursor`) gera e mantém uma seção marcada no `CLAUDE.md`, no `AGENTS.md` ou no `GEMINI.md`:
 
 ```markdown
 <!-- lastro:start -->
@@ -27,7 +27,7 @@ O texto fica curto de propósito. O contexto de verdade vem pelo MCP e pelo hook
 
 ## Nível 2: controle no Claude Code
 
-`lastro setup claude` registra os hooks no `.claude/settings.json` do projeto e o servidor MCP no `.mcp.json`. Também é distribuído como plugin do Claude Code, com os hooks, o MCP e as skills juntos.
+O plugin do Claude Code traz os hooks, o servidor MCP e as skills juntos, e `lastro setup claude` escreve a seção do `CLAUDE.md` e diz como instalá-lo. Com `--without-plugin`, os hooks vão para o `.claude/settings.json` do projeto e o servidor MCP para o `.mcp.json`.
 
 | Hook | O que o Lastro faz |
 |---|---|
@@ -35,7 +35,7 @@ O texto fica curto de propósito. O contexto de verdade vem pelo MCP e pelo hook
 | **Antes de ferramenta: Edit, Write e afins** | Nega a edição que muda as linhas de um teste selado ou de um critério travado, com a mensagem: "corrija o código, não o teste; acrescente testes novos em vez de mudar estes". Quando o próprio critério está errado, o agente roda `lastro unlock` com o motivo, e a auditoria registra |
 | **Antes de ferramenta: Bash** | Deixa passar todo comando `lastro`: nenhum é reservado a uma pessoa. Opcional: nega `git push` para a branch principal com o gate vermelho |
 | **Fim de resposta** | Roda `lastro gate --session`. Se há requisito em `building` com mudanças sem verificação, ou se o agente pediu `lastro_submit` e o gate está vermelho, bloqueia o fim e devolve o que falta. Não bloqueia enquanto um verify roda, quando o agente abriu uma pergunta para o desenvolvedor ou quando registrou uma pausa com motivo. Tem limite de bloqueios seguidos, para não prender o agente em laço |
-| **Depois de ferramenta** | Registra no histórico quais arquivos o agente mexeu, para preencher `touches` e detectar mudança fora do alcance declarado |
+| **Depois de ferramenta** (edições e comandos de shell) | Registra no histórico quais arquivos o agente mexeu, para preencher `touches` e detectar mudança fora do alcance declarado |
 | **Prompt enviado** e **fim da sessão** | Dizem que o agente voltou a trabalhar, em qual máquina, e quando a sessão fechou: o painel mostra os projetos rodando agora a partir deles, com uma batida nas ferramentas no máximo a cada minuto |
 
 Os arquivos mexidos vão para o requisito que aquele agente declarou (`lastro req work`, `lastro req start` ou `lastro_start`). Cada subagente tem o seu, então a edição de um subagente no front não cai no requisito de backend que outro agente começou. Um comando de shell conta só os arquivos que ele mudou e cita, não o que outro agente mudou na mesma pasta enquanto ele rodava. Quando nada diz de qual requisito é a mudança, ela não vai para nenhum.
@@ -82,10 +82,14 @@ O único ponto que espera o desenvolvedor é uma pergunta que trava (`lastro ask
 
 ## Outros agentes
 
+`lastro setup codex`, `lastro setup gemini` e `lastro setup cursor` escrevem para cada agente as instruções, o servidor MCP, os hooks e os fluxos do Lastro, e rodar de novo atualiza só a parte do Lastro. Os hooks chamam `lastro hook <evento> --agent <agente>`, que traduz a entrada e as respostas de cada agente para as mesmas regras do Claude Code: a mesma trava de testes selados, os mesmos arquivos tocados e o mesmo gate no fim.
+
 | Agente | Nível 1 | Nível 2 | Nível 3 |
 |---|---|---|---|
-| Claude Code | `CLAUDE.md` + MCP | Hooks completos | Git + CI |
-| Codex CLI, Gemini CLI, Cursor | `AGENTS.md` + MCP | Os hooks que cada um oferecer, via adaptador | Git + CI |
+| Claude Code | Plugin, ou `CLAUDE.md` + `.mcp.json` | Hooks completos | Git + CI |
+| Codex CLI | `AGENTS.md` + MCP (`.codex/config.toml`) | Início, prompt, antes e depois de shell e de `apply_patch` (cada arquivo do patch conta como uma edição), fim de resposta, fim de sessão | Git + CI |
+| Gemini CLI | `GEMINI.md` + MCP + comandos `/lastro:*` | Início, prompt, antes e depois de escrita, troca e shell, fim de resposta, fim de sessão | Git + CI |
+| Cursor | `AGENTS.md` + MCP (`.cursor/mcp.json`) | Início, prompt, antes de escrita, remoção e shell, depois de cada edição e de shell, fim de resposta (com limite de voltas), fim de sessão | Git + CI |
 | Qualquer outro | `AGENTS.md` | Nenhum | Git + CI |
 
 O nível 3 vale para todos. Os níveis 1 e 2 reduzem o retrabalho; o nível 3 garante o resultado.

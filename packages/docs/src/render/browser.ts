@@ -67,15 +67,16 @@ function inline(htmls: string[], svgs: string[]): string[] {
 
 /**
  * Draws the Mermaid diagrams of every document as inline SVG and prints each one to PDF, in one
- * headless Chromium. Without a browser (`bunx playwright install chromium`), the HTML keeps the
+ * headless Chromium, started only when there is a diagram or a PDF. Without a browser (`bunx playwright install chromium`), the HTML keeps the
  * Mermaid source and there is no PDF.
  */
 export async function renderInBrowser(htmls: string[], options: { pdf: boolean }): Promise<Rendered[]> {
-  const browser = await launch();
+  const sources = htmls.flatMap((html) => [...html.matchAll(MERMAID_BLOCK)].map((m) => unescape(m[1] ?? "")));
+  // Nothing to draw and nothing to print: no browser to start.
+  const browser = sources.length > 0 || options.pdf ? await launch() : null;
   if (!browser) return htmls.map((html) => ({ html, pdf: null }));
   try {
     const page = await browser.newPage();
-    const sources = htmls.flatMap((html) => [...html.matchAll(MERMAID_BLOCK)].map((m) => unescape(m[1] ?? "")));
     const drawn = inline(htmls, await drawAll(page, sources));
     const out: Rendered[] = [];
     for (const html of drawn) {

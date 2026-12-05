@@ -5,6 +5,7 @@ import { isLocal } from "../api/offline";
 import { readCredentials, saveServerStart, serverStart } from "../config/credentials";
 import { findRoot } from "../config/project";
 import { Outbox } from "./outbox";
+import { out } from "../output";
 
 /** The server this machine is logged in to. */
 function currentUrl(): string {
@@ -25,15 +26,16 @@ export function serverCommands(program: Command) {
       const url = currentUrl();
       if (o.off) {
         saveServerStart(url, null);
-        return console.log(`${url}: not started by the CLI any more`);
+        return out.result({ server: url, start: null }, () => console.log(`${url}: not started by the CLI any more`));
       }
       if (!command) {
         const start = serverStart(url);
-        return console.log(start ? `${url} starts with \`${start.command}\` in ${start.cwd}` : `${url}: no start command (lastro autostart "<command>" --cwd <dir>)`);
+        return out.result({ server: url, start: start ?? null }, () => console.log(start ? `${url} starts with \`${start.command}\` in ${start.cwd}` : `${url}: no start command (lastro autostart "<command>" --cwd <dir>)`));
       }
       if (!isLocal(url)) throw new Error(`${url} does not run on this machine: only a local server can be started`);
-      saveServerStart(url, { command, cwd: resolve(o.cwd ?? process.cwd()) });
-      console.log(`${url}: found down, the CLI starts it with \`${command}\``);
+      const start = { command, cwd: resolve(o.cwd ?? process.cwd()) };
+      saveServerStart(url, start);
+      out.result({ server: url, start }, () => console.log(`${url}: found down, the CLI starts it with \`${command}\``));
     });
 
   program
@@ -41,8 +43,8 @@ export function serverCommands(program: Command) {
     .description("send the runs a verify kept while the server was down")
     .action(async () => {
       const outbox = new Outbox(findRoot());
-      if (outbox.pending().length === 0) return console.log("nothing kept: every run is on the server");
+      if (outbox.pending().length === 0) return out.result({ sent: 0, left: 0 }, () => console.log("nothing kept: every run is on the server"));
       const { sent, left } = await outbox.flush(new LastroClient());
-      console.log(left ? `sent ${sent}; ${left} still kept (the server is down again)` : `sent ${sent} kept run${sent === 1 ? "" : "s"}`);
+      out.result({ sent, left }, () => console.log(left ? `sent ${sent}; ${left} still kept (the server is down again)` : `sent ${sent} kept run${sent === 1 ? "" : "s"}`));
     });
 }

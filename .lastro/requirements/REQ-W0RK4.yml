@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-W0RK4
 title: "Nothing to work around: tests link by their names, the export keeps lastro.yml, the CLI survives the server"
 type: behavior

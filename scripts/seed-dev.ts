@@ -2,7 +2,8 @@
  * Development seed: signs up a demo user through the running server, creates a workspace,
  * imports this repository's .lastro/ as the "lastro" project, adds an empty project and
  * recreates "shop-demo", a fictional store with runs, gates and incidents.
- * Run with the dev server up: bun scripts/seed-dev.ts
+ * Run with the dev server up: bun scripts/seed-dev.ts. docker/compose.demo.yml runs it in a container, where
+ * the server is reached at LASTRO_SEED_SERVER and LASTRO_URL is still the address the browser opens.
  */
 import { fileURLToPath } from "node:url";
 import { projectsService, snapshotService, workspacesService } from "@lastro/core";
@@ -12,13 +13,14 @@ import { readSnapshot } from "@lastro/snapshot";
 import { seedShop } from "./demo/seed-shop";
 
 const base = process.env.LASTRO_URL ?? "http://localhost:4317";
+const server = process.env.LASTRO_SEED_SERVER ?? base;
 const email = "dev@lastro.local";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 async function ensureUser() {
   const existing = await database().user.findUnique({ where: { email } });
   if (existing) return existing;
-  const res = await fetch(`${base}/api/auth/sign-up/email`, {
+  const res = await fetch(`${server}/api/auth/sign-up/email`, {
     method: "POST",
     headers: { "content-type": "application/json", origin: base },
     body: JSON.stringify({ name: "Dev Lastro", email, password: "lastro-dev-password" }),

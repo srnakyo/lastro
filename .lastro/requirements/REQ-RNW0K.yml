@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-RNW0K
 title: The projects running now float as tabs, with their delivery and the machines
 type: ui

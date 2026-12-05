@@ -9,6 +9,12 @@
 
 **English** · [Português](README.pt-BR.md)
 
+[![CI](https://github.com/srnakyo/lastro/actions/workflows/ci.yml/badge.svg)](https://github.com/srnakyo/lastro/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@nakyo/lastro?label=npm)](https://www.npmjs.com/package/@nakyo/lastro)
+[![Release](https://img.shields.io/github/v/release/srnakyo/lastro)](https://github.com/srnakyo/lastro/releases)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/srnakyo/lastro/badge)](https://scorecard.dev/viewer/?uri=github.com/srnakyo/lastro)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 *lastro (pt-BR): the backing that gives something its value.*
 
 ![The project opens on its deliveries: each one where it is now, its line of stages and what it still misses](docs/screenshots/deliveries.png)
@@ -102,15 +108,19 @@ Also: a How it works page and plain-language help on every term, sources with ve
 
 ## Quick start
 
-**1. Server** (dashboard, API and MCP endpoint), on one machine with Docker:
+**Try it first**, with demo data and nothing to set: `curl -fsSLO https://raw.githubusercontent.com/srnakyo/lastro/main/docker/compose.demo.yml && docker compose -f compose.demo.yml up -d`, then open http://localhost:4317 and sign in as `dev@lastro.local` / `lastro-dev-password`. It is a demo: its passwords are public, so keep it on your machine. [`examples/coupon`](examples/coupon) is a small project to run the CLI and an agent on.
+
+**1. Server** (dashboard, API and MCP endpoint), on one machine with Docker. No clone, no build: the images are published for amd64 and arm64 at `ghcr.io/srnakyo/lastro`.
 
 ```bash
-git clone https://github.com/srnakyo/lastro.git && cd lastro
-cp .env.example .env      # set LASTRO_URL, BETTER_AUTH_SECRET and POSTGRES_PASSWORD
-docker compose -f docker/compose.prod.yml --env-file .env up -d
+mkdir lastro && cd lastro
+curl -fsSLO https://raw.githubusercontent.com/srnakyo/lastro/main/docker/compose.prod.yml
+curl -fsSL https://raw.githubusercontent.com/srnakyo/lastro/main/.env.example -o .env
+# in .env: LASTRO_URL, BETTER_AUTH_SECRET (openssl rand -base64 32) and POSTGRES_PASSWORD
+docker compose -f compose.prod.yml up -d
 ```
 
-Open `LASTRO_URL`, create your account and workspace, then a project (**Projects › New project**).
+Open `LASTRO_URL`, create your account and workspace, then a project (**Projects › New project**). `LASTRO_VERSION` in `.env` pins a release; to update, `docker compose -f compose.prod.yml pull && docker compose -f compose.prod.yml up -d`. From a clone, `docker/compose.build.yml` builds the images instead.
 
 **2. CLI** in your repository:
 
@@ -126,16 +136,20 @@ lastro docs build --format md,pdf
 lastro install-hooks          # git pre-push runs lastro gate
 ```
 
-**3. Claude Code:**
+The CLI, the server and the plugin share one version, listed in the [CHANGELOG](CHANGELOG.md). Every answer of the server says its version, and the CLI tells you once when the two are of different minors.
+
+**3. Your agent.** Claude Code takes the plugin:
 
 ```
 /plugin marketplace add srnakyo/lastro
 /plugin install lastro@lastro
 ```
 
-The plugin uses the machine's `lastro login`. It adds the hooks, the `lastro` MCP server and the skills `/lastro:start`, `/lastro:intake`, `/lastro:spec`, `/lastro:build`, `/lastro:report` and `/lastro:triage`. Other agents connect to `lastro mcp` (stdio) or to `/api/mcp` over HTTP with a Bearer token.
+The plugin uses the machine's `lastro login`. It adds the hooks, the `lastro` MCP server and the skills `/lastro:start`, `/lastro:intake`, `/lastro:spec`, `/lastro:build`, `/lastro:report` and `/lastro:triage`. For Codex, Gemini CLI or Cursor, run `lastro setup codex` (or `gemini`, `cursor`) in the repository: it writes the agent's instructions, the MCP server, the hooks and the workflows, with the same rules. Any other MCP client connects to `lastro mcp` (stdio) or to `/api/mcp` over HTTP with a Bearer token; the server is in the MCP Registry as `io.github.srnakyo/lastro`.
 
 **4. CI and review:** the [GitHub Action](packages/adapters/github-action) runs `lastro verify` and `lastro gate`, with a job summary. The [Claude Ship templates](packages/adapters/claude-ship) bring a `REVIEW.md` for Claude Code Review and a Claude Approvals policy with the `lastro_scope` classifier.
+
+**References:** every command with `--json` and its exit codes in the [CLI reference](docs/cli.md); the tools, resources and prompts in the [MCP reference](docs/mcp.md); the REST API in [OpenAPI](docs/api/openapi.json), also served at `/api/v1/openapi.json`; the export files' [JSON Schemas](packages/shared/schemas); and [llms.txt](llms.txt) for a language model to find its way.
 
 ### How the CLI connects
 
@@ -180,7 +194,7 @@ The [PRD](docs/prd/README.md) describes the product: the problem, the data model
 
 ## Contributing
 
-Issues and pull requests are welcome: tell us how the gap between request and delivery shows up in your workflow, or propose an adapter for your agent or stack. Read [CLAUDE.md](CLAUDE.md) for the rules the code follows.
+Issues and pull requests are welcome: tell us how the gap between request and delivery shows up in your workflow, or propose an adapter for your agent or stack. [CONTRIBUTING.md](CONTRIBUTING.md) says how to set up, the rules the code follows and what a pull request needs; questions and ideas go to [Discussions](https://github.com/srnakyo/lastro/discussions). Everyone follows the [Code of Conduct](CODE_OF_CONDUCT.md), and vulnerabilities are reported privately, as [SECURITY.md](SECURITY.md) says.
 
 ## License
 

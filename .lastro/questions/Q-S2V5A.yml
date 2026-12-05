@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/question.schema.json
 id: Q-S2V5A
 about: []
 text: How many consecutive blocks does the end-of-turn hook allow before it lets the agent stop?

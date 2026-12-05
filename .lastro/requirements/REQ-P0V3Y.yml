@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-P0V3Y
 title: "`lastro docs build` generates documentation from data with commit and date"
 type: behavior

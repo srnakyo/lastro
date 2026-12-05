@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
 import { HookState } from "../hooks/state";
+import { out } from "../output";
 
 const project = () => linkedProject(findRoot());
 
@@ -15,12 +16,13 @@ interface Requirement {
   criteria: { code: string; does: string | null; shows: string | null; checks: string | null; tests: { testRef: string }[] }[];
 }
 
-/** The tests a requirement still misses, as lines to print after what `req work` says. */
-async function missingTests(client: LastroClient, r: Requirement) {
+/** The tests a requirement still misses, one per criterion, named so the next verify links them. */
+async function missingTests(client: LastroClient, r: Requirement): Promise<string[]> {
   const config = projectConfigSchema.parse((await client.get<{ config: unknown }>(`/projects/${project()}`)).config);
-  const lines = suggestTests({ code: r.code, type: r.type, criteria: r.criteria.map((c) => ({ ...c, tests: c.tests.map((t) => t.testRef) })) }, config);
-  return lines.length ? `\ntests still missing, one per criterion (a test named this way is linked by the next verify):\n${lines.map((s) => `  ${s}`).join("\n")}` : "";
+  return suggestTests({ code: r.code, type: r.type, criteria: r.criteria.map((c) => ({ ...c, tests: c.tests.map((t) => t.testRef) })) }, config);
 }
+
+const missingText = (lines: string[]) => (lines.length ? `\ntests still missing, one per criterion (a test named this way is linked by the next verify):\n${lines.map((s) => `  ${s}`).join("\n")}` : "");
 
 /** Reads a requirement patch (JSON or YAML) from a file, or from stdin with "-". */
 function readPatch(file: string): unknown {
@@ -39,8 +41,9 @@ export function workCommands(req: Command) {
       if (!["specified", "approved", "building", "reopened"].includes(r.status)) throw new Error(`${code} is ${r.status}: start it with lastro req start ${code}`);
       new HookState(findRoot()).setCurrent(code);
       const missing = await missingTests(client, r);
-      if (r.status === "specified" || r.status === "approved") return console.log(`working on ${code} (${r.status}): write its tests first; \`lastro verify ${code}\` records their red, approves and starts it${missing}`);
-      console.log(`working on ${code}: the files you change now count for it${missing}`);
+      const testsFirst = r.status === "specified" || r.status === "approved";
+      out.result({ code, status: r.status, missingTests: missing }, () =>
+        console.log(testsFirst ? `working on ${code} (${r.status}): write its tests first; \`lastro verify ${code}\` records their red, approves and starts it${missingText(missing)}` : `working on ${code}: the files you change now count for it${missingText(missing)}`));
     });
   req
     .command("update")
@@ -51,7 +54,7 @@ export function workCommands(req: Command) {
     .action(async (code: string, file: string, o: { reason?: string }) => {
       const patch = { ...(readPatch(file) as Record<string, unknown>), ...(o.reason ? { reason: o.reason } : {}) };
       const r = await new LastroClient().patch<{ code: string; status: string; revision: number }>(`/projects/${project()}/requirements/${code}`, patch);
-      console.log(`${r.code} updated (${r.status}${r.revision > 1 ? `, revision ${r.revision}` : ""})`);
+      out.result(r, () => console.log(`${r.code} updated (${r.status}${r.revision > 1 ? `, revision ${r.revision}` : ""})`));
     });
   req
     .command("elsewhere")
@@ -63,6 +66,6 @@ export function workCommands(req: Command) {
     .action(async (code: string, criterion: string, note: string | undefined, o: { clear?: boolean }) => {
       if (!note && !o.clear) throw new Error("say the check, or --clear to remove it");
       await new LastroClient().post(`/projects/${project()}/requirements/${code}/criteria/${criterion}/elsewhere`, { note: o.clear ? null : note });
-      console.log(o.clear ? `${code} ${criterion}: note for outside dev removed` : `${code} ${criterion}: noted for the dev, outside dev`);
+      out.result({ code, criterion, elsewhere: o.clear ? null : note }, () => console.log(o.clear ? `${code} ${criterion}: note for outside dev removed` : `${code} ${criterion}: noted for the dev, outside dev`));
     });
 }

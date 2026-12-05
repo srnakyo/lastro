@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { blockOf, declaredName, lineHash } from "@lastro/runner";
 import { onlyGrew } from "@lastro/shared";
+import { readDisk } from "./read";
 
 export interface ToolCall {
   tool_name: string;
@@ -26,7 +26,6 @@ export interface LockedFile {
 }
 
 type Read = (path: string) => string | null;
-const readDisk: Read = (path) => (existsSync(path) ? readFileSync(path, "utf8") : null);
 
 /** The file as it would be after the edit, or null when that cannot be told (a notebook, a missing old text). */
 function afterEdit(call: ToolCall, path: string, read: Read): string | null {

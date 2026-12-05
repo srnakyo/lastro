@@ -1,9 +1,10 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/source.schema.json
 id: SRC-P4RD7
 kind: text
 title: Lastro PRD (pt-BR original)
 from: dev
 received_at: 2026-11-25T14:30:00.000Z
-hash: sha256:20f8aad85063d50ecd3620ac822fb5615e9f5dd4a71d5f71dcc96bd7fc48197e
+hash: sha256:09b4af741663e0d64e1bb84673f07959640aff2eaeb348eb7a89b2f0701e766f
 final: false
 machine_transcript: false
 path: docs/pt-BR/prd/

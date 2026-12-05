@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { Command } from "commander";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
-import { table } from "../output";
+import { out, table } from "../output";
 
 const project = () => linkedProject(findRoot());
 
@@ -21,15 +21,14 @@ export function diagramCommands(program: Command) {
     .option("--about <text>", "one or two lines: what it shows and when to read it")
     .action(async (slug: string, o: { title: string; file: string; about?: string }) => {
       await new LastroClient().request("PUT", `/projects/${project()}/diagrams/${slug}`, { title: o.title, about: o.about ?? null, source: readSource(o.file) });
-      console.log(`diagram ${slug} saved: it shows on the Diagrams page, and lastro export writes it to .lastro/diagrams/${slug}.yml`);
+      out.result({ slug, saved: true }, () => console.log(`diagram ${slug} saved: it shows on the Diagrams page, and lastro export writes it to .lastro/diagrams/${slug}.yml`));
     });
-  diagram.command("list").action(async () => {
+  diagram.command("list").description("the diagrams of the system").action(async () => {
     const items = await new LastroClient().get<{ slug: string; title: string; updatedAt: string }[]>(`/projects/${project()}/diagrams`);
-    if (items.length === 0) return console.log("no diagram of the system yet: draw one with lastro diagram put");
-    table(items.map((d) => [d.slug, d.title, d.updatedAt.slice(0, 10)]));
+    out.result(items, () => (items.length ? table(items.map((d) => [d.slug, d.title, d.updatedAt.slice(0, 10)])) : console.log("no diagram of the system yet: draw one with lastro diagram put")));
   });
-  diagram.command("rm").argument("<slug>").action(async (slug: string) => {
+  diagram.command("rm").description("remove a diagram").argument("<slug>").action(async (slug: string) => {
     await new LastroClient().request("DELETE", `/projects/${project()}/diagrams/${slug}`);
-    console.log(`diagram ${slug} removed`);
+    out.result({ slug, removed: true }, () => console.log(`diagram ${slug} removed`));
   });
 }

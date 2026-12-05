@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/question.schema.json
 id: Q-P3R6X
 about: []
 text: "Relationship with Loqivo: integration through export only, or Loqivo as the hosted client portal for approval and acceptance?"

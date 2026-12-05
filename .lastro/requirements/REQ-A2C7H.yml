@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-A2C7H
 title: "`lastro gate` evaluates the gate on the current commit"
 type: behavior

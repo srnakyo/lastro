@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-E4G7N
 title: "Nothing waits for a person: the agent and a person do the same work; account security stays with a person"
 type: behavior

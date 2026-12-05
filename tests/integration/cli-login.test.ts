@@ -6,6 +6,7 @@ import { CLI_LOGIN_MAX_PENDING, CLI_LOGIN_TTL_MS, cliLoginService, tokensService
 import { database } from "@lastro/database";
 import { handleApi } from "../../apps/web/src/api-lib";
 import { lastro, startApi, tempRepo } from "../helpers/cli";
+import { run } from "../helpers/process";
 import { resetDatabase } from "../helpers/db";
 import { createProject } from "../helpers/fixtures";
 
@@ -98,15 +99,11 @@ describe("lastro login", () => {
     expect((await tokensService.verify(stored.servers[api.url]?.token ?? "")).kind).toBe("agent");
 
     // "Let's use Lastro": before init the session hook tells the agent how to start; init creates the project.
-    const run = async (args: string[], stdin?: string) => {
-      const p = Bun.spawn(["bun", entry, ...args], { cwd: repo, env, stdin: stdin === undefined ? "ignore" : new Blob([stdin]), stdout: "pipe", stderr: "pipe" });
-      const [stdout, stderr, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
-      return { stdout, stderr, code };
-    };
-    const hint = await run(["hook", "session-start"], JSON.stringify({ cwd: repo, session_id: "s1" }));
+    const cli = (args: string[], stdin?: string) => run("bun", [entry, ...args], { cwd: repo, env, stdin });
+    const hint = await cli(["hook", "session-start"], JSON.stringify({ cwd: repo, session_id: "s1" }));
     expect(hint.stdout).toContain("this folder is not a Lastro project yet");
     expect(hint.stdout).toContain("/lastro:start");
-    const created = await run(["init", "shop"]);
+    const created = await cli(["init", "shop"]);
     expect(created.stdout).toContain("created project shop");
     const shop = await database().project.findFirstOrThrow({ where: { key: "shop", workspaceId: workspace.id } });
     expect(shop.config).toMatchObject({ tests: { red_first: false, examples_in_tests: true, by_check: { screen: "e2e" } } });

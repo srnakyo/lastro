@@ -2,21 +2,34 @@
 
 ## Claude Code
 
-`lastro setup claude` instala os três pedaços de uma vez:
-
-- **Servidor MCP** no `.mcp.json` do projeto, pela ponte `lastro mcp` ligada ao servidor do Lastro (ver [Interfaces](07-interfaces.md)).
-- **Hooks** no `.claude/settings.json` do projeto (ver [Como obrigar o agente a seguir](06-enforcement.md)).
-- **Seção marcada** no `CLAUDE.md`.
-
-Também sai como **plugin do Claude Code**, com hooks, MCP e skills juntos:
+O **plugin do Claude Code** traz três pedaços de uma vez: o **servidor MCP**, pela ponte `lastro mcp` ligada ao servidor do Lastro (ver [Interfaces](07-interfaces.md)), os **hooks** (ver [Como obrigar o agente a seguir](06-enforcement.md)) e as **skills**. `lastro setup claude` escreve a **seção marcada** no `CLAUDE.md` e diz como instalar o plugin; com `--without-plugin`, escreve os hooks no `.claude/settings.json` e o servidor no `.mcp.json`, e os fluxos chegam como os prompts do servidor.
 
 | Skill | Para quê |
 |---|---|
+| `/lastro:start` | Põe o repositório no Lastro: `lastro init`, o fluxo de QA do projeto e o primeiro material |
 | `/lastro:intake` | Registra a fonte, quebra em requisitos atômicos com citação literal e lista o que ficou em aberto |
 | `/lastro:spec` | Completa os campos obrigatórios de um pacote e transforma dúvidas em perguntas ou decisões |
 | `/lastro:build` | Pega o próximo requisito `approved`, implementa, liga os testes e roda `lastro_verify` até passar |
 | `/lastro:report` | Gera o relatório do pacote para quem pediu |
 | `/lastro:triage` | Recebe uma reclamação, registra o incidente e propõe triagem, causa e cobrança |
+
+As skills, os prompts do servidor MCP e os fluxos que os outros agentes recebem são escritos de um lugar só, para cada agente trabalhar do mesmo jeito.
+
+## Codex, Gemini CLI e Cursor
+
+`lastro setup codex`, `lastro setup gemini` e `lastro setup cursor` ligam cada um ao projeto:
+
+- **Codex**: a seção no `AGENTS.md`, o servidor MCP e os hooks em `.codex/` (o Codex lê depois que o projeto é marcado como confiável, e pede uma vez para revisar hooks novos).
+- **Gemini CLI**: a seção no `GEMINI.md`, o servidor MCP e os hooks no `.gemini/settings.json`, e os fluxos como comandos `/lastro:*` em `.gemini/commands/lastro/`.
+- **Cursor**: a seção no `AGENTS.md`, o servidor MCP no `.cursor/mcp.json` e os hooks no `.cursor/hooks.json`.
+
+## MCP Registry
+
+O servidor MCP do Lastro está no MCP Registry oficial como `io.github.srnakyo/lastro`: o pacote `@nakyo/lastro` do npm por stdio (`lastro mcp`), ou um servidor remoto em `https://<host>/api/mcp?project=<chave>` com um token de agente. Cada versão publica o registro com a mesma versão da CLI.
+
+## Versões
+
+Uma versão só cobre a CLI, o servidor com a API e o MCP, e o plugin do Claude Code. Uma tag `v<versão>` publica a CLI no npm com proveniência, as imagens do servidor no GitHub Container Registry (amd64 e arm64, com SBOM e proveniência), o registro no MCP Registry e a release no GitHub com as notas do CHANGELOG. O `docker/compose.prod.yml` roda as imagens publicadas sem clonar e sem build; o `docker/compose.demo.yml` roda com dados de demonstração, num comando só, e o `examples/coupon` é um projeto pequeno para experimentar a CLI e um agente.
 
 ## Claude Ship
 

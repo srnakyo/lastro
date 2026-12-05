@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-PR0J5
 title: The projects page searches, filters, sorts and pages, as cards or a table
 type: ui

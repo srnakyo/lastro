@@ -20,3 +20,5 @@ export * from "./run";
 export * from "./lock";
 export * from "./export/files";
 export * from "./redact";
+export * from "./version";
+export * from "./agent-kit";

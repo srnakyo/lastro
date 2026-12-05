@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
+id: REQ-XMP1E
+title: A repository that comes with its .lastro/ starts on any server, like the example project
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@07-interfaces.md#projeto"
+    quote: Num repositório que já chega com o seu `.lastro/` (um clone, um exemplo) e cujo projeto o servidor não tem, cria o projeto a partir desse `.lastro/`
+  - ref: SRC-P4RD7
+    anchor: "@08-integrations.md#versões"
+    quote: o `examples/coupon` é um projeto pequeno para experimentar a CLI e um agente
+statement: |
+  lastro init in a repository whose .lastro/lastro.yml names a project the server does not have creates that project and imports the folder's .lastro/ as it is; when the server has it, it says the folder is already initialized. examples/coupon is a valid export with its code and tests: cloned on its own, lastro init and lastro verify turn both requirements green, and breaking the rule turns the one it breaks red.
+where: lastro init, and examples/coupon in the repository
+examples:
+  - given: examples/coupon cloned and lastro init on a server without coupon-example
+    expect: the project coupon-example with REQ-CPN01 and REQ-CPN02
+  - given: Math.max taken out of src/coupon.ts, then lastro verify
+    expect: REQ-CPN02 red, REQ-CPN01 green
+acceptance:
+  - id: AC-1
+    text: Clone the example, init and verify it, then break its rule → Its project is created from its .lastro/, both requirements go green, and the broken one goes red
+    does: Clone the example, init and verify it, then break its rule
+    shows: Its project is created from its .lastro/, both requirements go green, and the broken one goes red
+    checks: data
+    tests:
+      - "tests/integration/example-project.test.ts::goes from a clone to a green gate: init creates its project from its .lastro/, verify proves both requirements"
+      - tests/integration/example-project.test.ts::is a valid .lastro/ export
+    approved_at: 2026-12-05T04:25:58.914Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/cli/src/commands/init.ts

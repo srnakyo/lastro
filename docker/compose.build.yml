@@ -1,0 +1,10 @@
+# Builds the server from this clone instead of pulling the published images:
+#   docker compose -f docker/compose.prod.yml -f docker/compose.build.yml --env-file .env up -d --build
+services:
+  migrate:
+    image: lastro-migrate:local
+    build: { context: .., dockerfile: docker/Dockerfile, target: migrate }
+
+  web:
+    image: lastro:local
+    build: { context: .., dockerfile: docker/Dockerfile, target: web }

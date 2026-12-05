@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { linkedProject, serverSettings, tryRoot } from "./project";
+import { NotSetUpError } from "./not-set-up";
 
 export interface Credentials {
   url: string;
@@ -108,7 +109,7 @@ export function requireCredentials(): Credentials {
   const credentials = readCredentials();
   if (!credentials) {
     const names = serverSettings(process.cwd());
-    throw new Error(`not logged in: run \`lastro login\` (or set ${names.urlEnv} and ${names.tokenEnv})`);
+    throw new NotSetUpError(`not logged in: run \`lastro login\` (or set ${names.urlEnv} and ${names.tokenEnv})`);
   }
   return credentials;
 }

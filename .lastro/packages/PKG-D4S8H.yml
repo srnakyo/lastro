@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/package.schema.json
 id: PKG-D4S8H
 title: "Foundation and dashboard base: database, export and import, first screens and documentation"
 sources:
