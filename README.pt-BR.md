@@ -51,12 +51,34 @@ flowchart LR
 - **Testes que provam alguma coisa.** Cada tipo de requisito diz quais testes precisa (unidade, integração, ponta a ponta com Playwright, em cada condição) e quanto do código que ele toca os testes precisam executar (cobertura de funções e linhas, lida do LCOV). O teste precisa falhar numa execução do Lastro antes de passar, e os números de quem pediu precisam estar nele. O requisito só fica verificado quando tudo isso vale. Os testes rodam no ambiente de dev: o que só homologação ou produção conferem vai no critério, em uma linha para você (`lastro req elsewhere`), e o `lastro req work` sugere os testes que ainda faltam a um requisito, um por linha.
 - **Agnóstico.** Claude Code primeiro, com CLI e servidor MCP para qualquer agente, em qualquer stack cujos testes gerem JUnit e cujos linters gerem SARIF.
 
+## Em uso
+
+**O que está rodando agora.** Cada projeto com um agente trabalhando flutua como uma aba no canto inferior direito de toda tela, o mais recente à direita. A aba abre a entrega atual do projeto, e a entrega mostra as máquinas em que os agentes rodam, com as vagas em uso.
+
+![Os projetos rodando agora como abas no canto inferior direito; uma abre a entrega e as máquinas dos agentes](docs/gifs/running-now.gif)
+
+**Uma entrega em detalhe.** Quanto ela já andou no todo, os críticos que leram cada etapa, cada onda abrindo nos critérios marcados pelos testes, e o roteiro de teste com quanto tempo levam os passos que faltam e ABRIR na tela.
+
+![Uma entrega em construção: progresso geral, críticos, uma onda aberta nos critérios e o roteiro com ABRIR](docs/gifs/delivery.gif)
+
+**O escopo, portão por portão.** As cinco perguntas de escopo fecham em ordem: responder a que está em pergunta fecha o portão dela e abre o próximo.
+
+![Responder a pergunta de escopo da vez fecha o portão dela e abre o próximo](docs/gifs/scope.gif)
+
+**O OK para o merge.** O pull request no head que a revisão leu, sem conflito e com o CI verde. Uma pessoa dá o OK para aquele SHA, nunca um agente, e a entrega pode ir para o merge; o cartão traz os comandos para fazer o merge naquele head, registrar e desfazer.
+
+![No merge, uma pessoa dá o OK para o head revisado e todas as condições ficam cumpridas](docs/gifs/merge.gif)
+
+**A conferência em produção, ao vivo.** Onde roda, com qual conta de teste, em qual commit, cada passo automatizado conforme o agente registra; quando o último passa, a entrega está concluída.
+
+![A conferência em produção: o último passo automatizado passa ao vivo e a entrega é concluída](docs/gifs/production.gif)
+
 ## O painel
 
 | | |
 |---|---|
 | ![Uma entrega: as etapas feitas uma vez e a cada volta, AGORA e FALTA, as ondas e o que aconteceu](docs/screenshots/delivery.png) | ![Visão geral do projeto: onde ele está, o que fazer agora e quem faz, depois cobertura, testes, execuções e atividade](docs/screenshots/overview.png) |
-| **Entregas:** a linha de etapas, feitas uma vez e de novo a cada volta, o que está fazendo AGORA e o que FALTA, as ondas, o roteiro de teste para conferir passo a passo e o que aconteceu, acompanhado ao vivo | **Visão geral:** onde o projeto está, o que fazer agora e quem faz, cobertura, testes, execuções e atividade |
+| **Entregas:** quanto cada uma já andou, a linha de etapas, feitas uma vez e de novo a cada volta, o que está fazendo AGORA e o que FALTA, o escopo em portões, as ondas, os críticos, o roteiro de teste para conferir passo a passo, o merge com o pull request e a conferência em produção, acompanhado ao vivo | **Visão geral:** onde o projeto está, o que fazer agora e quem faz, cobertura, testes, execuções e atividade |
 | ![Um requisito: a citação ao lado da fonte, critérios, fluxo de QA e gate](docs/screenshots/requirement.png) | ![Catálogo de testes com histórico, instáveis e órfãos](docs/screenshots/tests.png) |
 | **Requisitos:** a citação ao lado do trecho da fonte, campos, critérios como roteiro, revisões, testes por nível, o fluxo de QA ao vivo e o que ainda trava | **Testes:** todo teste visto numa execução, histórico, instáveis, órfãos e critérios sem teste |
 | ![Uma execução com as etapas por condição e o teste que falhou](docs/screenshots/run.png) | ![Diagramas: fluxo de QA, rastreabilidade, mapa de módulos e ciclo de vida](docs/screenshots/diagrams.png) |
@@ -135,6 +157,7 @@ cp .env.example .env                      # aponte LASTRO_DATABASE_URL e LASTRO_
 (cd packages/database && bunx prisma migrate deploy && bunx prisma generate)
 (cd apps/web && bun run dev)              # http://localhost:4317
 bun scripts/seed-dev.ts                   # dev@lastro.local / lastro-dev-password, com o projeto shop-demo
+bun scripts/screenshots.ts                # as imagens do README e, num banco de demonstração, os GIFs (scripts/gifs.ts)
 bun run test                              # testes de unidade e integração no banco lastro_test
 bunx playwright test                      # as telas de verdade, no computador e no celular
 bunx eslint . && bun audit

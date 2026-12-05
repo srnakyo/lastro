@@ -6,7 +6,7 @@ const cite = (source: string, section: string, quote: string) => [{ source, anch
 export const shopRequirements = (src: string): RequirementInput[] => [
   {
     code: "REQ-CRT01", title: "Cart keeps items for 7 days", type: "behavior", reach: { modules: ["cart"] },
-    statement: "Items stay in the cart for 7 days, also after sign-out, and come back on the next sign-in.", where: "Cart drawer and cart page",
+    statement: "Items stay in the cart for 7 days, also after sign-out, and come back on the next sign-in.", where: "Cart drawer and cart page (/cart)",
     citations: cite(src, "cart", "The cart keeps the items for 7 days, even after the customer signs out."),
     criteria: [
       { code: "AC-1", text: "Items added 6 days ago are still in the cart after sign-out and sign-in.", does: "Add an item, sign out and sign in 6 days later", shows: "The item is still in the cart", checks: "data", tests: ["tests/cart.test.ts::keeps items for 7 days"] },
@@ -25,7 +25,7 @@ export const shopRequirements = (src: string): RequirementInput[] => [
   },
   {
     code: "REQ-PAY01", title: "Checkout accepts PIX and card and shows the total first", type: "behavior", reach: { modules: ["checkout"] },
-    statement: "The payment step offers PIX and card and shows the order total before the confirm button.", where: "Checkout, payment step",
+    statement: "The payment step offers PIX and card and shows the order total before the confirm button.", where: "Checkout, payment step (/checkout/payment)",
     citations: cite(src, "checkout", "The checkout accepts PIX and card, and shows the total before confirming."),
     criteria: [
       { code: "AC-1", text: "PIX and card are both offered.", does: "Open the payment step", shows: "PIX and card to choose from", checks: "screen", tests: ["tests/e2e/checkout.spec.ts::offers pix and card"] },
@@ -44,7 +44,7 @@ export const shopRequirements = (src: string): RequirementInput[] => [
   },
   {
     code: "REQ-STK01", title: "Stock per size and \"last units\" on the product page", type: "ui", reach: { modules: ["catalog"] },
-    statement: "The size picker shows the stock of each size and a \"last units\" tag at 3 or fewer.", where: "Product page, size picker",
+    statement: "The size picker shows the stock of each size and a \"last units\" tag at 3 or fewer.", where: "Product page, size picker (/products/runner-42)",
     citations: cite(src, "product-page", "The product page shows the stock per size, and \"last units\" when there are 3 or fewer."),
     criteria: [{ code: "AC-1", text: "A size with 3 units shows \"last units\".", tests: ["tests/e2e/product.spec.ts::last units at 3 or fewer"] }],
   },
@@ -52,7 +52,7 @@ export const shopRequirements = (src: string): RequirementInput[] => [
     code: "REQ-DRK01", title: "Every screen works in the dark theme and on the phone", type: "ui", reach: { modules: ["design"] },
     statement: "All screens are usable in the dark theme and at phone width.", where: "Every screen",
     citations: cite(src, "dark-theme", "Every screen has to work in the dark theme and on the phone."),
-    criteria: [{ code: "AC-1", text: "No text below 4.5:1 contrast in the dark theme.", tests: ["tests/e2e/a11y.spec.ts::dark theme contrast"] }],
+    criteria: [{ code: "AC-1", text: "No text below 4.5:1 contrast in the dark theme.", does: "Open every screen in the dark theme, on the phone", shows: "Every text at 4.5:1 contrast or more", checks: "screen", tests: ["tests/e2e/a11y.spec.ts::dark theme contrast"] }],
   },
   {
     code: "REQ-HST01", title: "Order history of the last 12 months", type: "behavior", reach: { modules: ["account"] },

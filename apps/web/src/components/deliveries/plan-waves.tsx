@@ -56,6 +56,7 @@ export function PlanWaves({ projectKey, delivery }: { projectKey: string; delive
   const unplanned = delivery.items.filter((i) => i.wave === 0);
   const itemOf = new Map(delivery.items.map((i) => [i.code, i]));
   const stepsOf = (code: string) => delivery.script.filter((s) => s.requirement === code);
+  const stepCount = (n: number) => (n === 1 ? t("dlv.waves.step") : t("dlv.waves.steps", { n }));
   return (
     <Card>
       <CardHeader>
@@ -70,7 +71,7 @@ export function PlanWaves({ projectKey, delivery }: { projectKey: string; delive
             <section key={w.wave} className={cn("grid gap-2 rounded-lg", building && "-mx-2 bg-primary/6 p-2 ring-1 ring-primary/30")}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                 <h3 className="text-[13px] font-semibold">
-                  {t("dlv.waves.wave", { n: w.wave })} <span className="font-normal text-muted-foreground">· {t("dlv.waves.steps", { n: w.items.reduce((n, c) => n + stepsOf(c).length, 0) })}</span>
+                  {t("dlv.waves.wave", { n: w.wave })} <span className="font-normal text-muted-foreground">· {stepCount(w.items.reduce((n, c) => n + stepsOf(c).length, 0))}</span>
                 </h3>
                 <span className="text-[12px] tabular-nums text-muted-foreground">{t("dlv.waves.built", { built: w.built, total: w.total })}</span>
               </div>
