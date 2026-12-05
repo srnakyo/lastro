@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { discoverTests, verify } from "@lastro/runner";
@@ -68,6 +68,19 @@ describe("tests named after a requirement run before they are linked (REQ-W0RK4)
     writeFileSync(join(dir, "notes.md"), "REQ-K7Q2M AC-1 is not a test file\n");
     const found = discoverTests(dir, { unit: ["tests/unit/**"] }, ["REQ-K7Q2M", "REQ-AAAAA"]);
     expect(Object.fromEntries(found)).toEqual({ "REQ-K7Q2M": ["tests/unit/total.test.ts"] });
+  });
+
+  it("finds nothing outside a git repository, and skips a tracked test file that is no longer on disk", () => {
+    const levels = { unit: ["tests/unit/**"] };
+    expect(discoverTests(repo(), levels, ["REQ-K7Q2M"]).size).toBe(0);
+    const dir = repo();
+    execFileSync("git", ["init", "-q"], { cwd: dir });
+    mkdirSync(join(dir, "tests/unit"), { recursive: true });
+    writeFileSync(join(dir, "tests/unit/gone.test.ts"), 'it("sums the lines (REQ-K7Q2M AC-1)", () => {});\n');
+    writeFileSync(join(dir, "tests/unit/total.test.ts"), 'it("rounds the total (REQ-K7Q2M AC-2)", () => {});\n');
+    execFileSync("git", ["add", "."], { cwd: dir });
+    rmSync(join(dir, "tests/unit/gone.test.ts"));
+    expect(Object.fromEntries(discoverTests(dir, levels, ["REQ-K7Q2M"]))).toEqual({ "REQ-K7Q2M": ["tests/unit/total.test.ts"] });
   });
 
   it("adds those files to the command and picks their tests by the requirement's code", () => {
