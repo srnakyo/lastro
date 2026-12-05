@@ -4,6 +4,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tokensService } from "@lastro/core";
 import { database } from "@lastro/database";
+import { handleApi } from "../../apps/web/src/api-lib";
+import { EVENT_TIMEOUT_MS } from "../../packages/cli/src/hooks/hook-context";
 import { runHook } from "../../packages/cli/src/hooks/run";
 import { lastro, startApi, tempRepo } from "../helpers/cli";
 import { resetDatabase } from "../helpers/db";
@@ -69,7 +71,7 @@ describe("an agent's hooks, run on the JSON it sends (REQ-AGNT5)", () => {
     const seen = await events();
     expect(seen.map((e) => e.kind)).toEqual(expect.arrayContaining(["session.start", "session.prompt", "file.edit", "session.end"]));
     expect(seen.filter((e) => e.kind === "file.edit").map((e) => e.payload.file)).toEqual(["src/a.ts", "src/b.ts"]);
-  }, 30_000);
+  });
 
   it("refuse an edit to the .lastro/ export in each agent's format, and record the refusal", async () => {
     const repo = await setup();
@@ -79,7 +81,25 @@ describe("an agent's hooks, run on the JSON it sends (REQ-AGNT5)", () => {
     const [gemini] = await hook("pre-tool-use", { session_id: "s-2", cwd: repo, hook_event_name: "BeforeTool", tool_name: "write_file", tool_input: { file_path: target, content: "project: other\n" } }, "gemini");
     expect(JSON.parse(gemini ?? "{}")).toMatchObject({ decision: "deny", reason: expect.stringContaining(".lastro/") });
     expect((await events()).filter((e) => e.kind === "tool.denied").map((e) => e.payload.tool)).toEqual(["Edit", "Write"]);
-  }, 30_000);
+  });
+
+  it("answer the agent without waiting long on a server that does not take its events", async () => {
+    const repo = await setup();
+    const held: (() => void)[] = [];
+    const hold = () => new Promise<Response>((resolve) => void held.push(() => resolve(Response.json({ ok: true }))));
+    const slow = Bun.serve({ port: 0, fetch: (request) => (new URL(request.url).pathname.endsWith("/agent-events") ? hold() : handleApi(request)) });
+    process.env.LASTRO_URL = `http://localhost:${slow.port}`;
+    try {
+      const started = Date.now();
+      const [denied] = await hook("pre-tool-use", { session_id: "s-1", cwd: repo, tool_name: "Edit", tool_input: { file_path: join(repo, ".lastro", "lastro.yml"), old_string: "shop", new_string: "other" } });
+      expect(JSON.parse(denied ?? "{}")).toMatchObject({ hookSpecificOutput: { permissionDecision: "deny" } });
+      expect(held).toHaveLength(2);
+      expect(Date.now() - started).toBeLessThan(2 * EVENT_TIMEOUT_MS + 2_000);
+    } finally {
+      for (const release of held) release();
+      void slow.stop(true);
+    }
+  });
 
   it("let the agent go on when the server does not answer, the JSON or a kept run is broken, or this machine has no login", async () => {
     const repo = await setup();
@@ -110,5 +130,5 @@ describe("an agent's hooks, run on the JSON it sends (REQ-AGNT5)", () => {
     expect(await hook("session-start", { session_id: "s-4", cwd: repo, source: "startup" })).toEqual([]);
     expect(await hook("session-start", { session_id: "s-5", cwd: tempRepo(), source: "startup" })).toEqual([]);
     await expect(runHook("deploy", "claude", "")).rejects.toThrow("unknown hook deploy");
-  }, 30_000);
+  });
 });

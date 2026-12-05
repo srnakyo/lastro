@@ -57,11 +57,13 @@ export class LastroClient {
     }
   }
 
-  async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  /** One call to the API; with `timeoutMs`, a server that does not answer in time fails it with a TimeoutError. */
+  async request<T>(method: string, path: string, body?: unknown, options: { timeoutMs?: number } = {}): Promise<T> {
     const res = await this.send(`${this.baseUrl}/api/v1${path}`, {
       method,
       headers: { authorization: `Bearer ${this.credentials.token}`, ...(body !== undefined ? { "content-type": "application/json" } : {}) },
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      ...(options.timeoutMs ? { signal: AbortSignal.timeout(options.timeoutMs) } : {}),
     });
     // Anything but JSON is not the Lastro API answering (a page, a proxy): saying it worked would hide it.
     if (!(res.headers.get("content-type") ?? "").includes("application/json")) {
@@ -93,8 +95,8 @@ export class LastroClient {
     return this.request<T>("GET", path);
   }
 
-  post<T>(path: string, body: unknown = {}) {
-    return this.request<T>("POST", path, body);
+  post<T>(path: string, body: unknown = {}, options: { timeoutMs?: number } = {}) {
+    return this.request<T>("POST", path, body, options);
   }
 
   patch<T>(path: string, body: unknown) {

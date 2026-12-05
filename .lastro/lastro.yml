@@ -47,7 +47,7 @@ commands:
     report:
       sarif: .lastro/.out/eslint.sarif
   unit:
-    run: bun test --preload ./tests/setup/preload.ts tests/unit tests/integration --reporter=junit --reporter-outfile=.lastro/.out/unit.xml --coverage --coverage-reporter=lcov --coverage-dir=coverage
+    run: bun test --preload ./tests/setup/preload.ts --timeout 30000 tests/unit tests/integration --reporter=junit --reporter-outfile=.lastro/.out/unit.xml --coverage --coverage-reporter=lcov --coverage-dir=coverage
     report:
       junit: .lastro/.out/unit.xml
   typecheck:

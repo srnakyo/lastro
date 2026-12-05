@@ -7,10 +7,14 @@ import { run } from "./process";
 
 const entry = fileURLToPath(new URL("../../packages/cli/src/index.ts", import.meta.url));
 
-/** The REST API on a free port, in this process: the CLI under test talks to it like to a real server. */
+/**
+ * The REST API on a free port, in this process: the CLI under test talks to it like to a real server. Stopping
+ * does not wait for answers still pending: Bun's stop waits for every handler, and one whose client already gave
+ * up would hold the test file's end.
+ */
 export function startApi() {
   const server = Bun.serve({ port: 0, fetch: (request) => (new URL(request.url).pathname.startsWith("/api/v1") ? handleApi(request) : new Response("not found", { status: 404 })) });
-  return { url: `http://localhost:${server.port}`, stop: () => server.stop(true) };
+  return { url: `http://localhost:${server.port}`, stop: () => void server.stop(true) };
 }
 
 /** Runs `lastro <args>` in a folder, with no terminal attached and no stored login; stdin when given (a hook's JSON). */

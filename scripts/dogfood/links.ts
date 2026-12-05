@@ -245,6 +245,7 @@ export const LINKS: Record<string, Record<string, string[]>> = {
       u("hook-dialects", "answers each agent in its own format: context, a refusal, a stop held back and a warning"),
       i("hook-run", "start a session with the project's context, and record the prompts, the files edited or changed by a command, and the end"),
       i("hook-run", "refuse an edit to the .lastro/ export in each agent's format, and record the refusal"),
+      i("hook-run", "answer the agent without waiting long on a server that does not take its events"),
       i("hook-run", "let the agent go on when the server does not answer, the JSON or a kept run is broken, or this machine has no login"),
     ],
   },
