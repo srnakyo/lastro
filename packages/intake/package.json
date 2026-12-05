@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@lastro/tsconfig": "workspace:*",
-    "docx": "^9.16.0",
+    "docx": "^9.16.2",
     "pdf-lib": "^1.17.1"
   }
 }

@@ -2,7 +2,7 @@
 #   docker build -f docker/Dockerfile -t lastro .
 # Targets: "web" (default, the server) and "migrate" (applies the database migrations and exits).
 
-FROM oven/bun:1.3.2 AS build
+FROM oven/bun:1.4.5 AS build
 WORKDIR /repo
 COPY . .
 RUN bun install --frozen-lockfile \
@@ -13,7 +13,7 @@ FROM build AS migrate
 WORKDIR /repo/packages/database
 CMD ["bunx", "prisma", "migrate", "deploy"]
 
-FROM node:22-bookworm-slim AS web
+FROM node:26-bookworm-slim AS web
 ENV NODE_ENV=production \
     PORT=4317 \
     HOST=0.0.0.0 \
