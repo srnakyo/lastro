@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EXPORT_FILES, exportSchemaUrl, schemaModeline, type ExportFileKind } from "@lastro/shared";
@@ -29,6 +29,14 @@ function prdExamples(): { kind: ExportFileKind; data: unknown }[] {
   return blocks.flatMap((data) => (kindOf(data) ? [{ kind: kindOf(data) as ExportFileKind, data }] : []));
 }
 
+/** One file of this kind in Lastro's own .lastro/, or null when it has none (git keeps no empty folder). */
+function exportFileOf(pattern: string): string | null {
+  if (!pattern.includes("*")) return join(root, ".lastro", pattern);
+  const dir = join(root, ".lastro", pattern.split("/")[0] ?? "");
+  const file = existsSync(dir) ? readdirSync(dir).find((f) => f.endsWith(".yml")) : undefined;
+  return file ? join(dir, file) : null;
+}
+
 describe("published JSON Schemas (REQ-1F7QA)", () => {
   it("are one per export file and match the contracts", () => {
     const generated = exportSchemas();
@@ -38,11 +46,9 @@ describe("published JSON Schemas (REQ-1F7QA)", () => {
 
   it("are named on the first line of every export file, at the address that serves them", () => {
     for (const [kind, def] of Object.entries(EXPORT_FILES)) {
-      const file = def.pattern.includes("*") ? readdirSync(join(root, ".lastro", def.pattern.split("/")[0] ?? "")).find((f) => f.endsWith(".yml")) : def.pattern;
-      if (!file) continue;
-      const path = def.pattern.includes("*") ? join(root, ".lastro", def.pattern.split("/")[0] ?? "", file) : join(root, ".lastro", file);
-      expect(readFileSync(path, "utf8").split("\n")[0]).toBe(schemaModeline(kind as ExportFileKind));
       expect(JSON.parse(exportSchemas()[`${kind}.schema.json`] ?? "{}").$id).toBe(exportSchemaUrl(kind as ExportFileKind));
+      const path = exportFileOf(def.pattern);
+      if (path) expect(readFileSync(path, "utf8").split("\n")[0]).toBe(schemaModeline(kind as ExportFileKind));
     }
     expect(exportSchemaUrl("requirement")).toBe("https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json");
   });

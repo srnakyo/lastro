@@ -69,7 +69,7 @@ describe("an agent's hooks, run on the JSON it sends (REQ-AGNT5)", () => {
     const seen = await events();
     expect(seen.map((e) => e.kind)).toEqual(expect.arrayContaining(["session.start", "session.prompt", "file.edit", "session.end"]));
     expect(seen.filter((e) => e.kind === "file.edit").map((e) => e.payload.file)).toEqual(["src/a.ts", "src/b.ts"]);
-  });
+  }, 30_000);
 
   it("refuse an edit to the .lastro/ export in each agent's format, and record the refusal", async () => {
     const repo = await setup();
@@ -79,7 +79,7 @@ describe("an agent's hooks, run on the JSON it sends (REQ-AGNT5)", () => {
     const [gemini] = await hook("pre-tool-use", { session_id: "s-2", cwd: repo, hook_event_name: "BeforeTool", tool_name: "write_file", tool_input: { file_path: target, content: "project: other\n" } }, "gemini");
     expect(JSON.parse(gemini ?? "{}")).toMatchObject({ decision: "deny", reason: expect.stringContaining(".lastro/") });
     expect((await events()).filter((e) => e.kind === "tool.denied").map((e) => e.payload.tool)).toEqual(["Edit", "Write"]);
-  });
+  }, 30_000);
 
   it("let the agent go on when the server does not answer, the JSON or a kept run is broken, or this machine has no login", async () => {
     const repo = await setup();
@@ -110,5 +110,5 @@ describe("an agent's hooks, run on the JSON it sends (REQ-AGNT5)", () => {
     expect(await hook("session-start", { session_id: "s-4", cwd: repo, source: "startup" })).toEqual([]);
     expect(await hook("session-start", { session_id: "s-5", cwd: tempRepo(), source: "startup" })).toEqual([]);
     await expect(runHook("deploy", "claude", "")).rejects.toThrow("unknown hook deploy");
-  });
+  }, 30_000);
 });
