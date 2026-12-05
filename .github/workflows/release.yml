@@ -147,6 +147,16 @@ jobs:
             --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$archive"
           tar xzf "$archive" mcp-publisher
+      # npm takes a moment to serve a version it has just published, and the registry looks it up there.
+      - name: Wait until npm serves this version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for _ in $(seq 1 30); do
+            [ "$(npm view "@nakyo/lastro@$version" version 2>/dev/null)" = "$version" ] && exit 0
+            sleep 10
+          done
+          echo "npm does not serve @nakyo/lastro@$version after 5 minutes" >&2
+          exit 1
       - run: ./mcp-publisher login github-oidc
       - run: ./mcp-publisher publish
 

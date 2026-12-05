@@ -4,6 +4,10 @@ Every release of Lastro: the `lastro` CLI (`@nakyo/lastro` on npm), the server w
 
 ## [Unreleased]
 
+### Fixed
+
+- A release waits until npm serves the new version before it registers it in the MCP Registry.
+
 ## [0.19.0] - 2026-12-05
 
 ### Added
