@@ -7,6 +7,7 @@ Lastro sits between the person who asks for the work, the AI agent that writes t
 ## Docs
 
 - [README](https://raw.githubusercontent.com/srnakyo/lastro/main/README.md): what Lastro is, the quick start with Docker and how an agent is connected
+- [Documentation index](https://raw.githubusercontent.com/srnakyo/lastro/main/docs/README.md): every page below, and the product requirements chapter by chapter
 - [CLI reference](https://raw.githubusercontent.com/srnakyo/lastro/main/docs/cli.md): every command, its options, `--json` and the exit codes
 - [MCP reference](https://raw.githubusercontent.com/srnakyo/lastro/main/docs/mcp.md): the tools with their annotations, the resources and the prompts (workflows)
 - [OpenAPI](https://raw.githubusercontent.com/srnakyo/lastro/main/docs/api/openapi.json): the REST API at /api/v1

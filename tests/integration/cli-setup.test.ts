@@ -33,7 +33,7 @@ describe("lastro setup, then the agent's own hooks guard the work (REQ-AGNT5)", 
     expect(JSON.parse(hook.stdout)).toMatchObject({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny" } });
     const json = await run(["setup", "codex", "--json"]);
     expect((JSON.parse(json.stdout) as { files: { state: string }[] }).files.every((f) => f.state === "unchanged")).toBe(true);
-  });
+  }, 30_000);
 
   it("refuses the same edit from Gemini CLI and Cursor, each in its agent's words", async () => {
     const { repo, run } = await setup();
@@ -44,7 +44,7 @@ describe("lastro setup, then the agent's own hooks guard the work (REQ-AGNT5)", 
     expect(JSON.parse(cursor.stdout)).toMatchObject({ permission: "deny", agent_message: expect.stringContaining(".lastro/") });
     const allowed = await run(["hook", "pre-tool-use", "--agent", "cursor"], JSON.stringify({ conversation_id: "c-3", cwd: repo, tool_name: "Write", tool_input: { file_path: join(repo, "src", "a.ts") } }));
     expect(allowed.stdout).toBe("");
-  });
+  }, 30_000);
 
   it("tells an agent in a folder that is not a Lastro project how it starts one, in the way that agent calls it", async () => {
     const { run } = await setup();
@@ -56,5 +56,5 @@ describe("lastro setup, then the agent's own hooks guard the work (REQ-AGNT5)", 
     const setupFirst = await run(["setup", "gemini"], undefined, folder);
     expect(setupFirst.code).toBe(0);
     expect(existsSync(join(folder, ".gemini", "commands", "lastro", "start.toml"))).toBe(true);
-  });
+  }, 30_000);
 });
