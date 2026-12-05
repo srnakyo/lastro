@@ -28,6 +28,7 @@ acceptance:
     checks: rule
     tests:
       - tests/unit/build-verify.test.ts::adds those files to the command and picks their tests by the requirement's code
+      - tests/unit/build-verify.test.ts::finds nothing outside a git repository, and skips a tracked test file that is no longer on disk
       - tests/unit/build-verify.test.ts::finds the test files that name a requirement's criteria, tracked or new
       - tests/unit/build-verify.test.ts::runs a requirement with no linked test yet through its named test files
     approved_at: 2026-12-04T23:38:52.209Z
