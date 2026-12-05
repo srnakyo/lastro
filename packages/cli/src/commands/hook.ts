@@ -1,24 +1,29 @@
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import type { Command } from "commander";
+import { Option, type Command } from "commander";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
+import { DIALECT_NAMES } from "../hooks/dialects";
 import { HOOK_EVENTS, runHook } from "../hooks/run";
 import { HookState } from "../hooks/state";
+import { applyChanges } from "../setup/changes";
+import { gitSetup } from "../setup/git";
 import { runGate } from "./verify-run";
+import { out } from "../output";
 
-const PRE_PUSH = `#!/bin/sh
-# Installed by lastro install-hooks: a push to a merge branch (gate.merge_branches) is refused while the
-# Lastro gate is red; a push to any other branch only says what is red.
-exec lastro gate --pre-push
-`;
+/** The hook's JSON, as the agent pipes it; nothing in a terminal. */
+async function readStdin(): Promise<string> {
+  if (process.stdin.isTTY) return "";
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks).toString("utf8");
+}
 
 export function hookCommands(program: Command) {
   program
     .command("hook")
-    .description(`run a Claude Code hook (${HOOK_EVENTS.join(", ")}); reads the hook JSON on stdin`)
+    .description(`run an agent's hook (${HOOK_EVENTS.join(", ")}); reads the hook JSON on stdin. lastro setup writes them`)
     .argument("<event>")
-    .action(async (name: string) => runHook(name));
+    .addOption(new Option("--agent <agent>", "the agent that runs it, for its input and answers").choices(DIALECT_NAMES).default("claude"))
+    .action(async (name: string, options: { agent: string }) => runHook(name, options.agent, await readStdin()));
 
   program
     .command("pause")
@@ -26,20 +31,15 @@ export function hookCommands(program: Command) {
     .argument("<reason>")
     .action((reason: string) => {
       new HookState(findRoot()).pause(reason);
-      console.log("paused");
+      out.result({ paused: true, reason }, () => console.log("paused"));
     });
 
   program
     .command("install-hooks")
-    .description("install the git pre-push hook that runs lastro gate")
+    .description("install the git pre-push hook that runs lastro gate (the same as lastro setup git)")
     .action(() => {
-      const root = findRoot();
-      const file = join(root, ".git", "hooks", "pre-push");
-      if (!existsSync(join(root, ".git"))) throw new Error("not a git repository");
-      if (existsSync(file) && !readFileSync(file, "utf8").includes("lastro")) throw new Error(".git/hooks/pre-push exists and is not Lastro's: add `lastro gate` to it yourself");
-      writeFileSync(file, PRE_PUSH);
-      chmodSync(file, 0o755);
-      console.log("installed .git/hooks/pre-push");
+      const files = applyChanges(findRoot(), gitSetup(findRoot()).changes);
+      out.result({ files }, () => console.log("installed .git/hooks/pre-push"));
     });
 
   program
@@ -48,6 +48,8 @@ export function hookCommands(program: Command) {
     .action(async () => {
       const root = findRoot();
       const result = await runGate(new LastroClient(), root, linkedProject(root));
-      for (const [code, g] of Object.entries(result.requirements)) console.log(`${g.pass ? "✓" : "✗"} ${code} ${g.status ?? ""} ${[...g.agentCanFix, ...(g.askDev ?? [])].join("; ")}`.trimEnd());
+      out.result(result, () => {
+        for (const [code, g] of Object.entries(result.requirements)) console.log(`${g.pass ? "✓" : "✗"} ${code} ${g.status ?? ""} ${[...g.agentCanFix, ...(g.askDev ?? [])].join("; ")}`.trimEnd());
+      });
     });
 }

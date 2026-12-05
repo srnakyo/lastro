@@ -107,4 +107,11 @@ export const TOUCHES: Record<string, string[]> = {
     "packages/core/src/overview/running-now.ts",
     "packages/shared/src/spec/agent.ts",
   ],
+  "REQ-VRSN1": ["packages/shared/src/version.ts", "packages/cli/src/api/version-check.ts", "packages/cli/src/api/client.ts", "apps/web/src/api-lib/index.ts", "scripts/release/files.ts", "scripts/release/changelog.ts", "scripts/release/prepare.ts"],
+  "REQ-AGNT5": ["packages/cli/src/commands/setup.ts", "packages/cli/src/setup/changes.ts", "packages/cli/src/setup/json-config.ts", "packages/cli/src/setup/toml-table.ts", "packages/cli/src/setup/instructions.ts", "packages/cli/src/setup/targets.ts", "packages/cli/src/setup/agents/claude.ts", "packages/cli/src/setup/agents/codex.ts", "packages/cli/src/setup/agents/gemini.ts", "packages/cli/src/setup/agents/cursor.ts", "packages/cli/src/hooks/apply-patch.ts", "packages/cli/src/hooks/dialects/index.ts", "packages/cli/src/hooks/hook-context.ts", "packages/cli/src/hooks/run.ts", "packages/shared/src/agent-kit/guidance.ts", "packages/shared/src/agent-kit/render.ts"],
+  "REQ-MCP7S": ["apps/web/src/api-lib/mcp/protocol.ts", "apps/web/src/api-lib/mcp/rpc.ts", "apps/web/src/api-lib/mcp/http.ts", "apps/web/src/api-lib/mcp/catalog.ts", "apps/web/src/api-lib/mcp/tool-hints.ts", "apps/web/src/api-lib/mcp/results.ts", "apps/web/src/api-lib/mcp/resources.ts", "apps/web/src/api-lib/mcp/prompts.ts"],
+  "REQ-APD0C": ["apps/web/src/api-lib/openapi/document.ts", "apps/web/src/api-lib/openapi/route-docs.ts", "apps/web/src/api-lib/requests.ts", "apps/web/src/api-lib/router.ts"],
+  "REQ-JS0N2": ["packages/cli/src/output.ts", "packages/cli/src/exit.ts", "packages/cli/src/program.ts", "scripts/reference/cli.ts", "scripts/reference/mcp.ts"],
+  "REQ-XMP1E": ["packages/cli/src/commands/init.ts"],
+  "REQ-SCHM3": ["packages/shared/src/export/files.ts", "packages/snapshot/src/write.ts", "packages/shared/scripts/schemas.ts"],
 };

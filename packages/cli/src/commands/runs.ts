@@ -1,7 +1,7 @@
 import type { Command } from "commander";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
-import { table } from "../output";
+import { out, table } from "../output";
 
 const project = () => linkedProject(findRoot());
 
@@ -42,7 +42,8 @@ export function runCommands(program: Command) {
     .option("--limit <n>", "how many", "10")
     .action(async (o: { limit: string }) => {
       const runs = await new LastroClient().get<RunItem[]>(`/projects/${project()}/runs`);
-      table(runs.slice(0, Number(o.limit) || 10).map((r) => [r.id.slice(0, 8), r.startedAt.slice(0, 16).replace("T", " "), r.commit ?? "—", r.status, `${r.requirements.length} req`, `${r.tests.failed} failed`]));
+      const latest = runs.slice(0, Number(o.limit) || 10);
+      out.result(latest, () => table(latest.map((r) => [r.id.slice(0, 8), r.startedAt.slice(0, 16).replace("T", " "), r.commit ?? "—", r.status, `${r.requirements.length} req`, `${r.tests.failed} failed`])));
     });
   program
     .command("run")
@@ -55,10 +56,15 @@ export function runCommands(program: Command) {
       const found = id === "latest" ? runs[0] : runs.find((r) => r.id.startsWith(id));
       if (!found) throw new Error(`no run ${id} among the latest ${runs.length}: lastro runs lists them`);
       const run = await client.get<RunDetail>(`/projects/${project()}/runs/${found.id}`);
-      console.log(`run ${run.id} · ${run.startedAt.slice(0, 16).replace("T", " ")} · ${run.commit ?? "no commit"} · ${run.status}`);
-      for (const s of run.stages.filter((x) => x.status !== "passed")) console.log(`  ✗ ${s.requirement?.code ?? "—"} ${s.stage}${s.condition ? ` · ${s.condition}` : ""} ${s.status}`);
       const tests = failures(run, !!o.all);
-      if (tests.size === 0) return console.log(o.all ? "no test results in this run" : "no test failed in this run");
-      for (const [ref, t] of tests) console.log(`  ${t.status === "passed" ? "✓" : t.status === "skipped" ? "-" : "✗"} ${ref}${t.message ? `\n      ${t.message.split("\n").find((l) => l.trim())?.trim().slice(0, 240) ?? ""}` : ""}`);
+      out.result({ ...run, tests: [...tests].map(([ref, t]) => ({ ref, ...t })) }, () => printRun(run, tests, !!o.all));
     });
+}
+
+/** One run for a person: its stages that did not pass, then its failing tests (every test with --all). */
+function printRun(run: RunDetail, tests: ReturnType<typeof failures>, all: boolean) {
+  console.log(`run ${run.id} · ${run.startedAt.slice(0, 16).replace("T", " ")} · ${run.commit ?? "no commit"} · ${run.status}`);
+  for (const s of run.stages.filter((x) => x.status !== "passed")) console.log(`  ✗ ${s.requirement?.code ?? "—"} ${s.stage}${s.condition ? ` · ${s.condition}` : ""} ${s.status}`);
+  if (tests.size === 0) return console.log(all ? "no test results in this run" : "no test failed in this run");
+  for (const [ref, t] of tests) console.log(`  ${t.status === "passed" ? "✓" : t.status === "skipped" ? "-" : "✗"} ${ref}${t.message ? `\n      ${t.message.split("\n").find((l) => l.trim())?.trim().slice(0, 240) ?? ""}` : ""}`);
 }

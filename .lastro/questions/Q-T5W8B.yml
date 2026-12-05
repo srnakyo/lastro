@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/question.schema.json
 id: Q-T5W8B
 about: []
 text: Does the design_contract stage stay with simple rules over the diff, or accept an optional classifier run by the agent?

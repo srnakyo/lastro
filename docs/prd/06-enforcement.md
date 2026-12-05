@@ -10,7 +10,7 @@ No tool can guarantee that an external agent obeys a system it can work around. 
 
 ## Level 1: guidance
 
-`lastro setup claude` (or `codex`, `gemini`, `cursor`) generates and maintains a marked section in `CLAUDE.md` or `AGENTS.md`:
+`lastro setup claude` (or `codex`, `gemini`, `cursor`) generates and maintains a marked section in `CLAUDE.md`, `AGENTS.md` or `GEMINI.md`:
 
 ```markdown
 <!-- lastro:start -->
@@ -27,7 +27,7 @@ The text is short on purpose. The real context comes through the MCP and the ses
 
 ## Level 2: control in Claude Code
 
-`lastro setup claude` registers the hooks in the project's `.claude/settings.json` and the MCP server in `.mcp.json`. It is also distributed as a Claude Code plugin, with the hooks, the MCP and the skills together.
+The Claude Code plugin brings the hooks, the MCP server and the skills together, and `lastro setup claude` writes the `CLAUDE.md` section and says how to install it. With `--without-plugin`, the hooks go in the project's `.claude/settings.json` and the MCP server in `.mcp.json`.
 
 | Hook | What Lastro does |
 |---|---|
@@ -35,7 +35,7 @@ The text is short on purpose. The real context comes through the MCP and the ses
 | **Before tool: Edit, Write and similar** | Denies an edit that changes the lines of a sealed test or a locked criterion, with the message: "fix the code, not the test; add new tests instead of changing these". When the criterion itself is wrong, the agent runs `lastro unlock` with its reason, and the audit records it |
 | **Before tool: Bash** | Lets every `lastro` command through: none is reserved for a person. Optionally denies `git push` to the main branch while the gate is red |
 | **End of response** | Runs `lastro gate --session`. If a requirement in `building` has unverified changes, or if the agent called `lastro_submit` and the gate is red, it blocks the stop and returns what is missing. It doesn't block while a verify is running, when the agent opened a question for the developer, or when it recorded a pause with a reason. It has a limit on consecutive blocks, so the agent doesn't get stuck in a loop |
-| **After tool** | Records in the history which files the agent touched, to fill in `touches` and to detect changes outside the declared reach |
+| **After tool** (edits and shell commands) | Records in the history which files the agent touched, to fill in `touches` and to detect changes outside the declared reach |
 | **Prompt sent** and **session end** | Say the agent is at work again, on which machine, and when the session closed: the dashboard shows the projects running now from them, with a heartbeat on the tool calls at most once a minute |
 
 The touched files go to the requirement that agent declared (`lastro req work`, `lastro req start` or `lastro_start`). Each subagent has its own, so a subagent's edit in the front does not land in the backend requirement another agent started. A shell command counts only the files it changed and names, not what another agent changed in the same folder while it ran. When nothing tells which requirement a change is for, it goes to none.
@@ -82,10 +82,14 @@ The one thing that waits for the developer is a blocking question (`lastro ask`)
 
 ## Other agents
 
+`lastro setup codex`, `lastro setup gemini` and `lastro setup cursor` write each agent's instructions, MCP server, hooks and Lastro's workflows, and running it again updates only Lastro's part. The hooks call `lastro hook <event> --agent <agent>`, which translates each agent's input and answers into Claude Code's rules: the same guard on sealed tests, the same touched files and the same gate at the end.
+
 | Agent | Level 1 | Level 2 | Level 3 |
 |---|---|---|---|
-| Claude Code | `CLAUDE.md` + MCP | Full hooks | Git + CI |
-| Codex CLI, Gemini CLI, Cursor | `AGENTS.md` + MCP | Whatever hooks each one offers, through an adapter | Git + CI |
+| Claude Code | Plugin, or `CLAUDE.md` + `.mcp.json` | Full hooks | Git + CI |
+| Codex CLI | `AGENTS.md` + MCP (`.codex/config.toml`) | Session start, prompt, before and after shell and `apply_patch` (each file of the patch counts as an edit), end of turn, end of session | Git + CI |
+| Gemini CLI | `GEMINI.md` + MCP + `/lastro:*` commands | Session start, prompt, before and after write, replace and shell, end of turn, end of session | Git + CI |
+| Cursor | `AGENTS.md` + MCP (`.cursor/mcp.json`) | Session start, prompt, before write, delete and shell, after each edit and shell, end of turn (with a loop limit), end of session | Git + CI |
 | Any other | `AGENTS.md` | None | Git + CI |
 
 Level 3 applies to all of them. Levels 1 and 2 reduce rework; level 3 guarantees the outcome.

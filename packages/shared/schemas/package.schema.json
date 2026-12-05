@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/srnakyo/lastro/schemas/package.schema.json",
+  "$id": "https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/package.schema.json",
   "title": ".lastro/packages/PKG-*.yml",
   "type": "object",
   "properties": {

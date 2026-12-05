@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-4P8WB
 title: Quotes must exist literally in the source
 type: behavior

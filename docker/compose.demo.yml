@@ -1,0 +1,61 @@
+# Lastro with demo data, to try it in one command: no .env, no clone, no build.
+#   curl -fsSLO https://raw.githubusercontent.com/srnakyo/lastro/main/docker/compose.demo.yml
+#   docker compose -f compose.demo.yml up -d
+# Then open http://localhost:4317 and sign in as dev@lastro.local with the password lastro-dev-password.
+# It has a fictional store (shop-demo) with requirements, runs, gates, deliveries and agent sessions, and
+# Lastro's own requirements (lastro). LASTRO_PORT=4400 serves it on another port.
+# A DEMO ONLY: its passwords and secret are public. Never put it on the internet; compose.prod.yml is for that.
+# docker compose -f compose.demo.yml down -v removes it and its data.
+name: lastro-demo
+
+x-database: &database
+  LASTRO_DATABASE_URL: postgresql://lastro:lastro-demo-password@postgres:5432/lastro
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: lastro
+      POSTGRES_USER: lastro
+      POSTGRES_PASSWORD: lastro-demo-password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lastro -d lastro"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    image: ghcr.io/srnakyo/lastro-migrate:${LASTRO_VERSION:-latest}
+    environment: *database
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  web:
+    image: ghcr.io/srnakyo/lastro:${LASTRO_VERSION:-latest}
+    ports:
+      - "${LASTRO_PORT:-4317}:4317"
+    environment:
+      <<: *database
+      LASTRO_URL: http://localhost:${LASTRO_PORT:-4317}
+      BETTER_AUTH_SECRET: lastro-demo-secret-public-never-use-it-in-production
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4317/sign-in').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  # The migrate image holds the source: it signs the demo person up through the server and writes the demo data.
+  seed:
+    image: ghcr.io/srnakyo/lastro-migrate:${LASTRO_VERSION:-latest}
+    working_dir: /repo
+    command: ["bun", "scripts/seed-dev.ts"]
+    environment:
+      <<: *database
+      LASTRO_URL: http://localhost:${LASTRO_PORT:-4317}
+      LASTRO_SEED_SERVER: http://web:4317
+    depends_on:
+      web: { condition: service_healthy }
+    restart: "no"

@@ -1,6 +1,11 @@
-# One VPS, everything inside: Postgres, the migrations and the Lastro server.
-#   cp .env.example .env   # set BETTER_AUTH_SECRET, POSTGRES_PASSWORD and LASTRO_URL
-#   docker compose -f docker/compose.prod.yml --env-file .env up -d
+# One VPS, everything inside: Postgres, the migrations and the Lastro server, from the published images.
+# No clone and no build: this file and an .env next to it are enough.
+#   curl -fsSLO https://raw.githubusercontent.com/srnakyo/lastro/main/docker/compose.prod.yml
+#   curl -fsSL https://raw.githubusercontent.com/srnakyo/lastro/main/.env.example -o .env
+#   # set BETTER_AUTH_SECRET, POSTGRES_PASSWORD and LASTRO_URL in .env
+#   docker compose -f compose.prod.yml up -d
+# LASTRO_VERSION pins a release (0.19.0, or 0.19 for its fixes); unset, it runs the latest one.
+# To build from a clone instead, add docker/compose.build.yml (see its first lines).
 name: lastro
 
 services:
@@ -20,7 +25,7 @@ services:
       retries: 20
 
   migrate:
-    build: { context: .., dockerfile: docker/Dockerfile, target: migrate }
+    image: ghcr.io/srnakyo/lastro-migrate:${LASTRO_VERSION:-latest}
     environment:
       LASTRO_DATABASE_URL: postgresql://lastro:${POSTGRES_PASSWORD}@postgres:5432/lastro
     depends_on:
@@ -28,7 +33,7 @@ services:
     restart: "no"
 
   web:
-    build: { context: .., dockerfile: docker/Dockerfile, target: web }
+    image: ghcr.io/srnakyo/lastro:${LASTRO_VERSION:-latest}
     restart: unless-stopped
     ports:
       - "${LASTRO_PORT:-4317}:4317"

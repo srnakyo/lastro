@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-R3TRY
 title: A batch verify retries alone what failed, and the failures of any run are readable from the CLI
 type: behavior

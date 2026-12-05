@@ -8,8 +8,10 @@ interface Message {
   jsonrpc: "2.0";
   id?: string | number | null;
   method?: string;
-  params?: { name?: string; arguments?: { code?: string; codes?: string[]; slow?: boolean; force?: boolean; reason?: string } };
+  params?: { name?: string; arguments?: { code?: string; codes?: string[]; slow?: boolean; force?: boolean; reason?: string }; _meta?: Record<string, unknown> };
 }
+
+const VERSION_META = "io.modelcontextprotocol/protocolVersion";
 
 const write = (value: unknown) => process.stdout.write(`${JSON.stringify(value)}\n`);
 
@@ -74,11 +76,13 @@ export class McpBridge {
   private async verify(message: Message) {
     const args = message.params?.arguments ?? {};
     const codes = [...(args.codes ?? []), ...(args.code ? [args.code] : [])].map((c) => c.toUpperCase());
+    // A request of MCP 2026-07-28 names its version in _meta, and its answer says it is complete.
+    const modern = message.params?._meta?.[VERSION_META] !== undefined ? { resultType: "complete" } : {};
     try {
-      const text = JSON.stringify(verifyAnswer(await this.queue.request(codes, { slow: args.slow, force: args.force }), codes), null, 2);
-      return { jsonrpc: "2.0", id: message.id ?? null, result: { content: [{ type: "text", text }] } };
+      const answer = verifyAnswer(await this.queue.request(codes, { slow: args.slow, force: args.force }), codes);
+      return { jsonrpc: "2.0", id: message.id ?? null, result: { content: [{ type: "text", text: JSON.stringify(answer, null, 2) }], structuredContent: answer, ...modern } };
     } catch (error) {
-      return { jsonrpc: "2.0", id: message.id ?? null, result: { content: [{ type: "text", text: (error as Error).message }], isError: true } };
+      return { jsonrpc: "2.0", id: message.id ?? null, result: { content: [{ type: "text", text: (error as Error).message }], isError: true, ...modern } };
     }
   }
 }

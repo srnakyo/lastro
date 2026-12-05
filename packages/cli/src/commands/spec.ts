@@ -1,7 +1,7 @@
 import type { Command } from "commander";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
-import { table } from "../output";
+import { out, table } from "../output";
 
 interface Pending {
   code: string;
@@ -23,6 +23,17 @@ const LABELS: Record<(typeof REASONS)[number], string> = {
 
 const project = () => linkedProject(findRoot());
 
+/** What is pending, grouped by what holds it. */
+function printPending(items: Pending[]) {
+  if (items.length === 0) return console.log("nothing pending");
+  for (const reason of REASONS) {
+    const list = items.filter((i) => i.reason === reason);
+    if (list.length === 0) continue;
+    console.log(`\n${LABELS[reason]} (${list.length})`);
+    table(list.map((i) => [`  ${i.code}`, i.status, i.title, i.details.length ? `${reason === "missing_fields" ? "missing" : reason === "open_question" ? "questions" : "holding"}: ${i.details.join(", ")}` : ""]));
+  }
+}
+
 export function specCommands(program: Command) {
   program
     .command("pending")
@@ -30,13 +41,7 @@ export function specCommands(program: Command) {
     .argument("[package]", "only this package, like PKG-2R8XW")
     .action(async (pkg?: string) => {
       const items = await new LastroClient().get<Pending[]>(`/projects/${project()}/pending${pkg ? `?package=${pkg}` : ""}`);
-      if (items.length === 0) return console.log("nothing pending");
-      for (const reason of REASONS) {
-        const list = items.filter((i) => i.reason === reason);
-        if (list.length === 0) continue;
-        console.log(`\n${LABELS[reason]} (${list.length})`);
-        table(list.map((i) => [`  ${i.code}`, i.status, i.title, i.details.length ? `${reason === "missing_fields" ? "missing" : reason === "open_question" ? "questions" : "holding"}: ${i.details.join(", ")}` : ""]));
-      }
+      out.result(items, () => printPending(items));
     });
 
   program
@@ -48,7 +53,7 @@ export function specCommands(program: Command) {
     .option("--blocks", "hold the requirements back until answered")
     .action(async (text: string, o: { about: string; to: string; blocks?: boolean }) => {
       const q = await new LastroClient().post<{ code: string }>(`/projects/${project()}/questions`, { text, askedTo: o.to, blocks: !!o.blocks, requirements: o.about.split(",").filter(Boolean) });
-      console.log(`asked ${q.code}`);
+      out.result(q, () => console.log(`asked ${q.code}`));
     });
 
   program
@@ -62,6 +67,6 @@ export function specCommands(program: Command) {
     .action(async (text: string, o: { reason?: string; about: string; kind: string; saidByPerson?: string }) => {
       const byPerson = o.saidByPerson ? { madeBy: "person", sourceRef: o.saidByPerson } : {};
       const d = await new LastroClient().post<{ code: string }>(`/projects/${project()}/decisions`, { text, reason: o.reason, kind: o.kind, decidedBy: "dev", requirements: o.about.split(",").filter(Boolean), ...byPerson });
-      console.log(`recorded ${d.code}`);
+      out.result(d, () => console.log(`recorded ${d.code}`));
     });
 }

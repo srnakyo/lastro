@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-2K9DM
 title: Short random IDs with type prefixes
 type: format

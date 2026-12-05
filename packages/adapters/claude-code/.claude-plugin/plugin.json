@@ -1,9 +1,16 @@
 {
   "name": "lastro",
-  "version": "0.2.0",
+  "version": "0.19.0",
   "description": "Keeps Claude Code on the requirements: context after every compaction, no edits to locked tests, nothing waiting on a person, and no 'done' while the Lastro gate is red.",
-  "author": { "name": "Lastro" },
+  "author": {
+    "name": "Lastro"
+  },
   "homepage": "https://github.com/srnakyo/lastro",
   "license": "MIT",
-  "keywords": ["requirements", "qa", "quality-gate", "traceability"]
+  "keywords": [
+    "requirements",
+    "qa",
+    "quality-gate",
+    "traceability"
+  ]
 }

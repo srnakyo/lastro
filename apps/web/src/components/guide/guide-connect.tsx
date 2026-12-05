@@ -3,6 +3,7 @@ import { Card } from "@/components/ui/card";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { RichText } from "@/lib/rich-text";
 import { GuideSection } from "./guide-section";
+import { useOrigin } from "@/hooks/use-origin";
 
 interface Step {
   title: MessageKey;
@@ -19,7 +20,7 @@ const STEPS: Step[] = [
 /** From a machine to a project the AI works in: the login, "let's use Lastro", and following it here. */
 export function GuideConnect({ projectKey }: { projectKey?: string }) {
   const { t } = useI18n();
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const origin = useOrigin();
   return (
     <GuideSection id="connect" lead="guide.connect.lead">
       <ol className="grid gap-4 lg:grid-cols-3">

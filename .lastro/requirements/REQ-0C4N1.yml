@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-0C4N1
 title: "`lastro init` creates the project on the server and the first .lastro/ export"
 type: behavior

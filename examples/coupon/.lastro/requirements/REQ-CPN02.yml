@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
+id: REQ-CPN02
+title: A coupon never brings the total below shipping
+type: calculation
+status: approved
+sources:
+  - ref: SRC-6Y34X
+    anchor: "@brief.md#floor"
+    quote: A coupon never brings the total below the shipping cost.
+statement: The total is the subtotal less the coupon, plus shipping, and never less than the shipping cost.
+examples:
+  - given: R$ 50 order, R$ 60 coupon, R$ 20 shipping
+    expect: total R$ 20
+  - given: R$ 200 order, R$ 30 coupon, R$ 20 shipping
+    expect: total R$ 190
+acceptance:
+  - id: AC-1
+    text: A coupon larger than the subtotal leaves the shipping cost to pay.
+    does: Apply a R$ 60 coupon to a R$ 50 order with R$ 20 shipping
+    shows: Total R$ 20
+    checks: rule
+    tests:
+      - tests/coupon.test.ts::floors the total at shipping
+    approved_at: 2026-12-05T04:19:42.489Z
+  - id: AC-2
+    text: A smaller coupon comes off the subtotal.
+    does: Apply a R$ 30 coupon to a R$ 200 order with R$ 20 shipping
+    shows: Total R$ 190
+    checks: rule
+    tests:
+      - tests/coupon.test.ts::takes the coupon off the subtotal
+    approved_at: 2026-12-05T04:19:42.489Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - src/coupon.ts

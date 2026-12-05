@@ -1,0 +1,61 @@
+name: Bug report
+description: Lastro did something it should not, or did not do what it says it does.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A security problem goes to [private vulnerability reporting](https://github.com/srnakyo/lastro/security/advisories/new), not here.
+        Leave out tokens, client names and anything private from logs and screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command, tool call or screen, and what Lastro answered.
+      placeholder: "lastro verify REQ-K7Q2M said ... while the test had passed"
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. lastro init shop
+        2. ...
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`lastro --version`, and the server's if it differs (every API answer carries it in x-lastro-version)."
+      placeholder: "0.19.0"
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - CLI
+        - Dashboard
+        - REST API
+        - MCP endpoint
+        - Hooks in an agent
+        - Gate in CI
+        - Docker images
+        - Docs
+  - type: input
+    id: agent
+    attributes:
+      label: Agent
+      description: The agent you used with Lastro, if any.
+      placeholder: "Claude Code, Codex, Gemini CLI, Cursor, ..."
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of lastro doctor
+      render: text

@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/decision.schema.json
 id: DEC-F2H5P
 about:
   - REQ-F7H2Q

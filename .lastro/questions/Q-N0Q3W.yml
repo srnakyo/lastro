@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/question.schema.json
 id: Q-N0Q3W
 about: []
 text: "License: Apache-2.0 (explicit patent grant) or MIT?"

@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
+id: REQ-CPN01
+title: One coupon per order
+type: calculation
+status: approved
+sources:
+  - ref: SRC-6Y34X
+    anchor: "@brief.md#one-coupon"
+    quote: Only one coupon per order.
+statement: "An order takes one coupon: a second one is refused and the first one stays."
+examples:
+  - given: an order with the coupon WELCOME, then the coupon AGAIN
+    expect: AGAIN refused, WELCOME kept
+acceptance:
+  - id: AC-1
+    text: A second coupon is refused and the first one stays.
+    does: Apply a second coupon to an order that has one
+    shows: '"One coupon per order" and the first coupon kept'
+    checks: rule
+    tests:
+      - tests/coupon.test.ts::refuses a second coupon
+    approved_at: 2026-12-05T04:19:42.453Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - src/coupon.ts

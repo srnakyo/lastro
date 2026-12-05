@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/srnakyo/lastro/schemas/question.schema.json",
+  "$id": "https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/question.schema.json",
   "title": ".lastro/questions/Q-*.yml",
   "type": "object",
   "properties": {

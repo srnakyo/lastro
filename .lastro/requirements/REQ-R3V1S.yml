@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-R3V1S
 title: Changing a requirement is a revision, and only the merge of its delivery locks it
 type: behavior

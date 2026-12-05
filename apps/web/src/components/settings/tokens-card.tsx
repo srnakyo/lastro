@@ -14,6 +14,7 @@ import { createToken, listTokens, revokeToken } from "@/fns/tokens";
 import { useAction } from "@/hooks/use-action";
 import { formatDateTime } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useOrigin } from "@/hooks/use-origin";
 
 /** A project's tokens work only there; without a project, the workspace's tokens work in every project. */
 interface Scope {
@@ -53,7 +54,7 @@ function NewToken({ projectKey, onCreated }: Scope & { onCreated: (token: string
 /** What to run with a token just created: the login, then the link of the repository to this project. */
 function FreshToken({ token, projectKey }: Scope & { token: string }) {
   const { t } = useI18n();
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const origin = useOrigin();
   const commands = [`lastro login --url ${origin} --token ${token}`, ...(projectKey ? [`lastro init ${projectKey}`] : [])].join("\n");
   const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => toast.success(t("tokens.copied")));
   return (
@@ -81,7 +82,7 @@ export function TokensCard({ projectKey }: Scope) {
   const { run } = useAction(projectKey);
   const tokens = useQuery({ queryKey: projectKey ? ["project", projectKey, "tokens"] : ["workspace", "tokens"], queryFn: () => listTokens({ data: { key: projectKey } }) });
   const [fresh, setFresh] = useState<string | null>(null);
-  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const origin = useOrigin();
   const mcpUrl = `${origin}/api/mcp${projectKey ? `?project=${projectKey}` : ""}`;
   return (
     <Card>

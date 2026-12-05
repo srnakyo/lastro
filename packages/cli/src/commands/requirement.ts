@@ -4,7 +4,7 @@ import { findRoot, linkedProject } from "../config/project";
 import { HookState } from "../hooks/state";
 import { proveAtCommit } from "../prove/at-commit";
 import { workCommands } from "./requirement-work";
-import { json, table } from "../output";
+import { json, out, table } from "../output";
 
 const project = () => linkedProject(findRoot());
 
@@ -12,15 +12,15 @@ const project = () => linkedProject(findRoot());
 export function requirementCommands(program: Command) {
   const req = program.command("req").description("requirements");
   workCommands(req);
-  req.command("list").option("--status <status>").action(async (o: { status?: string }) => {
+  req.command("list").description("the requirements, with their status and type").option("--status <status>", "only this status").action(async (o: { status?: string }) => {
     const items = await new LastroClient().get<{ code: string; status: string; type: string; title: string }[]>(`/projects/${project()}/requirements${o.status ? `?status=${o.status}` : ""}`);
-    table(items.map((r) => [r.code, r.status, r.type, r.title]));
+    out.result(items, () => table(items.map((r) => [r.code, r.status, r.type, r.title])));
   });
-  req.command("show").argument("<code>").action(async (code: string) => json(await new LastroClient().get(`/projects/${project()}/requirements/${code}`)));
-  req.command("start").argument("<code>").option("--branch <branch>").action(async (code: string, o: { branch?: string }) => {
+  req.command("show").description("one requirement in full, as JSON").argument("<code>").action(async (code: string) => json(await new LastroClient().get(`/projects/${project()}/requirements/${code}`)));
+  req.command("start").description("start building a requirement: the files you change now count for it").argument("<code>").option("--branch <branch>").action(async (code: string, o: { branch?: string }) => {
     await new LastroClient().post(`/projects/${project()}/requirements/${code}/start`, { branch: o.branch ?? null });
     new HookState(findRoot()).setCurrent(code);
-    console.log(`${code} is building; the files you change now count for it`);
+    out.result({ code, status: "building" }, () => console.log(`${code} is building; the files you change now count for it`));
   });
   req
     .command("unlink-test")
@@ -30,7 +30,7 @@ export function requirementCommands(program: Command) {
     .argument("<test>", "file::test name")
     .action(async (code: string, criterion: string, test: string) => {
       await new LastroClient().post(`/projects/${project()}/requirements/${code}/tests/unlink`, { criterion, test });
-      console.log(`${test} taken off ${code} ${criterion}`);
+      out.result({ code, criterion, test, linked: false }, () => console.log(`${test} taken off ${code} ${criterion}`));
     });
   req
     .command("touches")
@@ -39,9 +39,12 @@ export function requirementCommands(program: Command) {
     .option("--set <files...>", "the files that are really this requirement's")
     .action(async (code: string, o: { set?: string[] }) => {
       const client = new LastroClient();
-      if (!o.set) return console.log(((await client.get<{ touches: string[] }>(`/projects/${project()}/requirements/${code}`)).touches ?? []).join("\n"));
+      if (!o.set) {
+        const touches = (await client.get<{ touches: string[] }>(`/projects/${project()}/requirements/${code}`)).touches ?? [];
+        return out.result({ code, touches }, () => console.log(touches.join("\n")));
+      }
       const res = await client.post<{ touches: string[]; removed: string[]; added: string[] }>(`/projects/${project()}/requirements/${code}/touches`, { files: o.set });
-      console.log(`${code} touches ${res.touches.length} files (${res.removed.length} removed, ${res.added.length} added)`);
+      out.result({ code, ...res }, () => console.log(`${code} touches ${res.touches.length} files (${res.removed.length} removed, ${res.added.length} added)`));
     });
   req
     .command("prove")
@@ -54,12 +57,11 @@ export function requirementCommands(program: Command) {
       const proof = await proveAtCommit(new LastroClient(), findRoot(), project(), code, criterion ?? null, { at: o.at, without: o.without });
       const taken = proof.target.without;
       const where = taken.length ? `${proof.commit} without ${taken.length > 3 ? `${taken.slice(0, 3).join(", ")} and ${taken.length - 3} more` : taken.join(", ")}${proof.target.at ? ` (as of ${proof.target.at.slice(0, 7)})` : ""}` : proof.commit;
-      if (proof.failed.length) console.log(`${code}${criterion ? ` ${criterion}` : ""}: ${proof.failed.length} test(s) fail at ${where}: their red is recorded (run ${proof.runId})`);
-      if (proof.passed.length) {
-        console.log(`these pass at ${where} too, so they may not check that code; make them stronger (or, for code written before the requirement started, say --at <commit before it>):\n${proof.passed.map((t) => `  ${t}`).join("\n")}`);
-        process.exitCode = 1;
-      }
-      if (proof.notRun.length) console.log(`not run at ${where} (did it build?):\n${proof.notRun.map((t) => `  ${t}`).join("\n")}`);
+      out.data({ code, criterion: criterion ?? null, commit: proof.commit, without: taken, runId: proof.runId, failed: proof.failed, passed: proof.passed, notRun: proof.notRun });
+      if (proof.passed.length) process.exitCode = 1;
+      if (proof.failed.length) out.say(`${code}${criterion ? ` ${criterion}` : ""}: ${proof.failed.length} test(s) fail at ${where}: their red is recorded (run ${proof.runId})`);
+      if (proof.passed.length) out.say(`these pass at ${where} too, so they may not check that code; make them stronger (or, for code written before the requirement started, say --at <commit before it>):\n${proof.passed.map((t) => `  ${t}`).join("\n")}`);
+      if (proof.notRun.length) out.say(`not run at ${where} (did it build?):\n${proof.notRun.map((t) => `  ${t}`).join("\n")}`);
     });
   req
     .command("existing")
@@ -69,10 +71,10 @@ export function requirementCommands(program: Command) {
     .requiredOption("--reason <text>", "why: where the behavior already was")
     .action(async (code: string, criterion: string, o: { reason: string }) => {
       const res = await new LastroClient().post<{ decision: string }>(`/projects/${project()}/requirements/${code}/criteria/${criterion}/preexisting`, { reason: o.reason });
-      console.log(`${code} ${criterion}: recorded as an existing behavior in ${res.decision}; its tests are not asked to fail first`);
+      out.result({ code, criterion, decision: res.decision }, () => console.log(`${code} ${criterion}: recorded as an existing behavior in ${res.decision}; its tests are not asked to fail first`));
     });
-  req.command("link-test").argument("<code>").argument("<criterion>").argument("<test>", "file::test name").action(async (code: string, criterion: string, test: string) => {
+  req.command("link-test").description("link a test to a criterion").argument("<code>").argument("<criterion>").argument("<test>", "file::test name").action(async (code: string, criterion: string, test: string) => {
     await new LastroClient().post(`/projects/${project()}/requirements/${code}/tests`, { criterion, test });
-    console.log(`${test} linked to ${code} ${criterion}`);
+    out.result({ code, criterion, test, linked: true }, () => console.log(`${test} linked to ${code} ${criterion}`));
   });
 }

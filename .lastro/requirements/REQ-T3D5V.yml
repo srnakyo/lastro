@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-T3D5V
 title: Tests run in dev; a check that needs another environment is noted for the dev, and Lastro suggests the missing tests
 type: behavior

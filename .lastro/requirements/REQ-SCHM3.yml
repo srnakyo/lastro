@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
+id: REQ-SCHM3
+title: Every export file names its JSON Schema on its first line
+type: format
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@07-interfaces.md#servidor-documentação-e-exportação"
+    quote: Cada arquivo diz na primeira linha o JSON Schema dele, e o editor valida e completa o YAML
+statement: |
+  Every YAML file lastro export writes starts with a yaml-language-server modeline naming its kind's JSON Schema at a public address, the raw copy of packages/shared/schemas in the repository; each schema's $id is that address.
+examples:
+  - given: lastro export
+    expect: '.lastro/requirements/REQ-*.yml starts with "# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json"'
+acceptance:
+  - id: AC-1
+    text: Export a project → Each file's first line names its schema, at the address that serves it
+    does: Export a project
+    shows: Each file's first line names its schema, at the address that serves it
+    checks: rule
+    tests:
+      - tests/unit/export-schemas.test.ts::are named on the first line of every export file, at the address that serves them
+    approved_at: 2026-12-05T04:25:58.931Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/shared/scripts/schemas.ts
+  - packages/shared/src/export/files.ts
+  - packages/snapshot/src/write.ts

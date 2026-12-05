@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
+id: REQ-AGNT5
+title: lastro setup connects Claude Code, Codex, Gemini CLI and Cursor with the same rules
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@06-enforcement.md#outros-agentes"
+    quote: "`lastro setup codex`, `lastro setup gemini` e `lastro setup cursor` escrevem para cada agente as instruções, o servidor MCP, os hooks e os fluxos do Lastro, e rodar de novo atualiza só a parte do Lastro."
+  - ref: SRC-P4RD7
+    anchor: "@06-enforcement.md#outros-agentes"
+    quote: Os hooks chamam `lastro hook <evento> --agent <agente>`, que traduz a entrada e as respostas de cada agente para as mesmas regras do Claude Code
+statement: |
+  lastro setup <claude|codex|gemini|cursor|git|github> writes each agent's instructions section, MCP server, hooks and workflows into the repository, merging with what the person has there: running it again replaces only Lastro's entries. lastro hook <event> --agent <agent> reads each agent's hook input as Claude Code's (a Codex apply_patch as one edit per file, Gemini's and Cursor's tools as Bash, Write and Edit) and answers in that agent's format, so the guard on sealed tests, the touched files and the gate at the end are the same. The workflows are written once and become the plugin's skills, the MCP prompts, Gemini's commands and the section in each instructions file.
+where: lastro setup and lastro hook in the CLI; AGENTS.md, CLAUDE.md, GEMINI.md, .codex/, .gemini/, .cursor/, .claude/ and .mcp.json in the repository
+examples:
+  - given: lastro setup codex, then Codex patches .lastro/lastro.yml
+    expect: Codex is refused in its own format with the reason
+  - given: lastro setup gemini run twice in a repository with the person's own hooks
+    expect: one set of Lastro hooks, the person's hooks kept
+acceptance:
+  - id: AC-1
+    text: Run lastro setup for each agent, twice → Each agent's files hold Lastro's instructions, server, hooks and workflows once, and the person's own entries stay
+    does: Run lastro setup for each agent, twice
+    shows: Each agent's files hold Lastro's instructions, server, hooks and workflows once, and the person's own entries stay
+    checks: rule
+    tests:
+      - tests/unit/agent-kit.test.ts::are the Claude Code plugin's skills, word for word, and nothing else is there
+      - tests/unit/agent-kit.test.ts::give the plugin the same hooks lastro setup claude writes
+      - tests/unit/agent-kit.test.ts::is added at the end, replaced in place on the next run, and leaves the rest as the person wrote it
+      - tests/unit/agent-kit.test.ts::name another workflow the way the agent calls it
+      - tests/unit/lastro-setup.test.ts::connects Claude Code through the plugin by default, or writes the plugin's hooks and server into the project
+      - "tests/unit/lastro-setup.test.ts::connects Codex: the section in AGENTS.md, the MCP server with room for a verify, and its hooks"
+      - "tests/unit/lastro-setup.test.ts::connects Cursor: AGENTS.md, .cursor/mcp.json and .cursor/hooks.json, and warns when Claude Code's hooks would run twice"
+      - "tests/unit/lastro-setup.test.ts::connects Gemini CLI: GEMINI.md, settings with the server and the hooks, and a /lastro: command per workflow"
+      - tests/unit/lastro-setup.test.ts::puts the gate on git and GitHub, and leaves a pre-push hook that is not Lastro's alone
+      - tests/unit/lastro-setup.test.ts::replaces Lastro's hooks of an earlier run, keeps the person's and drops an event left empty
+      - tests/unit/lastro-setup.test.ts::replaces one TOML table and its sub-tables, keeping the rest of the file
+    approved_at: 2026-12-05T04:25:58.823Z
+  - id: AC-2
+    text: Let Codex, Gemini CLI and Cursor edit the .lastro/ export → Each is refused in its own format, as Claude Code is
+    does: Let Codex, Gemini CLI and Cursor edit the .lastro/ export
+    shows: Each is refused in its own format, as Claude Code is
+    checks: data
+    tests:
+      - tests/integration/cli-setup.test.ts::refuses the same edit from Gemini CLI and Cursor, each in its agent's words
+      - tests/integration/cli-setup.test.ts::sets Codex up and refuses its patch to the .lastro/ export, in Codex's format
+      - tests/integration/cli-setup.test.ts::tells an agent in a folder that is not a Lastro project how it starts one, in the way that agent calls it
+      - tests/integration/hook-run.test.ts::let the agent go on when the server does not answer, the JSON or a kept run is broken, or this machine has no login
+      - tests/integration/hook-run.test.ts::refuse an edit to the .lastro/ export in each agent's format, and record the refusal
+      - tests/integration/hook-run.test.ts::start a session with the project's context, and record the prompts, the files edited or changed by a command, and the end
+      - "tests/unit/hook-dialects.test.ts::answers each agent in its own format: context, a refusal, a stop held back and a warning"
+      - tests/unit/hook-dialects.test.ts::lets the guard refuse a patch to the .lastro/ export, and pass one to the code
+      - tests/unit/hook-dialects.test.ts::names each file, what happens to it and what it leaves
+      - tests/unit/hook-dialects.test.ts::reads Gemini CLI's and Cursor's tools as Claude Code's
+    approved_at: 2026-12-05T04:25:58.823Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/cli/src/commands/setup.ts
+  - packages/cli/src/hooks/apply-patch.ts
+  - packages/cli/src/hooks/dialects/index.ts
+  - packages/cli/src/hooks/hook-context.ts
+  - packages/cli/src/hooks/run.ts
+  - packages/cli/src/setup/agents/claude.ts
+  - packages/cli/src/setup/agents/codex.ts
+  - packages/cli/src/setup/agents/cursor.ts
+  - packages/cli/src/setup/agents/gemini.ts
+  - packages/cli/src/setup/changes.ts
+  - packages/cli/src/setup/instructions.ts
+  - packages/cli/src/setup/json-config.ts
+  - packages/cli/src/setup/targets.ts
+  - packages/cli/src/setup/toml-table.ts
+  - packages/shared/src/agent-kit/guidance.ts
+  - packages/shared/src/agent-kit/render.ts

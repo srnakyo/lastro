@@ -1,0 +1,28 @@
+# Lastro
+
+> Requirements, evidence and quality gates for AI-driven development. A requirement is done only when it has its origin (the requester's literal quote, anchored in the source), its acceptance (criteria with the requester's examples, each tied to tests) and its evidence (a run Lastro executed, bound to the files the requirement touches). Open source, MIT, self-hosted.
+
+Lastro sits between the person who asks for the work, the AI agent that writes the code, and whoever accepts the delivery. The agent reaches it through MCP (`lastro mcp` over stdio, or `/api/mcp` over HTTP), through the `lastro` CLI (`npm install -g @nakyo/lastro`) and through hooks that `lastro setup <claude|codex|gemini|cursor>` writes. Every CLI command answers in JSON with `--json` and ends with a documented exit code. The server is a TanStack Start app with a REST API at `/api/v1`, described in OpenAPI at `/api/v1/openapi.json`. A project's spec lives in the repository as YAML under `.lastro/`, each file naming its JSON Schema on its first line.
+
+## Docs
+
+- [README](https://raw.githubusercontent.com/srnakyo/lastro/main/README.md): what Lastro is, the quick start with Docker and how an agent is connected
+- [CLI reference](https://raw.githubusercontent.com/srnakyo/lastro/main/docs/cli.md): every command, its options, `--json` and the exit codes
+- [MCP reference](https://raw.githubusercontent.com/srnakyo/lastro/main/docs/mcp.md): the tools with their annotations, the resources and the prompts (workflows)
+- [OpenAPI](https://raw.githubusercontent.com/srnakyo/lastro/main/docs/api/openapi.json): the REST API at /api/v1
+- [Product requirements](https://raw.githubusercontent.com/srnakyo/lastro/main/docs/prd/README.md): the full product description, in nine chapters
+- [Lifecycle and gates](https://raw.githubusercontent.com/srnakyo/lastro/main/docs/prd/05-lifecycle-and-gates.md): the statuses of a requirement and what holds each one
+- [Interfaces](https://raw.githubusercontent.com/srnakyo/lastro/main/docs/prd/07-interfaces.md): the CLI, the MCP server, the API and the hooks
+
+## Contracts
+
+- [lastro.yml schema](https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/config.schema.json): the project's configuration: commands, conditions, types and their QA flow
+- [Requirement file schema](https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json): a requirement as `.lastro/requirements/REQ-*.yml`
+- [MCP Registry entry](https://raw.githubusercontent.com/srnakyo/lastro/main/server.json): io.github.srnakyo/lastro
+
+## Optional
+
+- [Working on Lastro](https://raw.githubusercontent.com/srnakyo/lastro/main/AGENTS.md): the rules and commands for an agent changing Lastro itself
+- [Contributing](https://raw.githubusercontent.com/srnakyo/lastro/main/CONTRIBUTING.md): how to propose a change
+- [Changelog](https://raw.githubusercontent.com/srnakyo/lastro/main/CHANGELOG.md): every release
+- [Security policy](https://raw.githubusercontent.com/srnakyo/lastro/main/SECURITY.md): how to report a vulnerability

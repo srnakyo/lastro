@@ -1,6 +1,7 @@
 import { hostname } from "node:os";
 import { saveLogin, serverKey } from "../config/credentials";
 import { openBrowser } from "./open-browser";
+import { out } from "../output";
 
 interface Started {
   id: string;
@@ -29,7 +30,8 @@ export async function browserLogin(url: string, options: { open: boolean; pollMs
   const base = serverKey(url);
   const login = await post<Started>(`${base}/api/v1/cli/login`, { host: hostname() });
   const page = `${base}/cli/authorize/${login.id}`;
-  console.log(`Authorize this terminal in the browser:\n  ${page}\nCheck that the page shows the code ${login.code}. Waiting for your answer...`);
+  // The person needs the link even with --json: there it goes to stderr, and stdout keeps the one result.
+  (out.isJson ? console.error : console.log)(`Authorize this terminal in the browser:\n  ${page}\nCheck that the page shows the code ${login.code}. Waiting for your answer...`);
   if (options.open) openBrowser(page);
   const pollMs = options.pollMs ?? 2000;
   const deadline = new Date(login.expiresAt).getTime() + pollMs;
@@ -39,8 +41,7 @@ export async function browserLogin(url: string, options: { open: boolean; pollMs
     if (answer.status === "pending") continue;
     if (answer.status === "approved") {
       saveLogin(base, answer.token);
-      console.log(`logged in to ${base}: an agent token for every project of the ${answer.workspace.name} workspace`);
-      return;
+      return out.result({ server: base, kind: "agent", project: null, workspace: answer.workspace }, () => console.log(`logged in to ${base}: an agent token for every project of the ${answer.workspace.name} workspace`));
     }
     throw new Error(answer.status === "denied" ? "the login was refused in the browser" : "the login expired: run lastro login again");
   }

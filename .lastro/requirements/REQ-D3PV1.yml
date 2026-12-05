@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-D3PV1
 title: Deliveries follow the work stage by stage, loop by loop
 type: behavior

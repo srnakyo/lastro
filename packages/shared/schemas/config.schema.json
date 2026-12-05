@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/srnakyo/lastro/schemas/config.schema.json",
+  "$id": "https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/config.schema.json",
   "title": ".lastro/lastro.yml",
   "type": "object",
   "properties": {

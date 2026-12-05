@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EXPORT_FILES, type ExportFileKind } from "@lastro/shared";
+import { EXPORT_FILES, exportSchemaUrl, schemaModeline, type ExportFileKind } from "@lastro/shared";
 import { validateExport } from "@lastro/snapshot";
 import { parse } from "yaml";
 import { exportSchemas } from "../../packages/shared/scripts/schemas";
@@ -34,6 +34,17 @@ describe("published JSON Schemas (REQ-1F7QA)", () => {
     const generated = exportSchemas();
     expect(Object.keys(generated).sort()).toEqual(Object.keys(EXPORT_FILES).map((k) => `${k}.schema.json`).sort());
     for (const [name, content] of Object.entries(generated)) expect(readFileSync(join(root, "packages/shared/schemas", name), "utf8")).toBe(content);
+  });
+
+  it("are named on the first line of every export file, at the address that serves them", () => {
+    for (const [kind, def] of Object.entries(EXPORT_FILES)) {
+      const file = def.pattern.includes("*") ? readdirSync(join(root, ".lastro", def.pattern.split("/")[0] ?? "")).find((f) => f.endsWith(".yml")) : def.pattern;
+      if (!file) continue;
+      const path = def.pattern.includes("*") ? join(root, ".lastro", def.pattern.split("/")[0] ?? "", file) : join(root, ".lastro", file);
+      expect(readFileSync(path, "utf8").split("\n")[0]).toBe(schemaModeline(kind as ExportFileKind));
+      expect(JSON.parse(exportSchemas()[`${kind}.schema.json`] ?? "{}").$id).toBe(exportSchemaUrl(kind as ExportFileKind));
+    }
+    expect(exportSchemaUrl("requirement")).toBe("https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json");
   });
 
   it("accept every example file of the PRD", () => {

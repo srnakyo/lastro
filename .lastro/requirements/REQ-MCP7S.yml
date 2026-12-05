@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
+id: REQ-MCP7S
+title: The MCP server speaks the current protocol, annotates its tools and offers resources and prompts
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@07-interfaces.md#servidor-mcp"
+    quote: Ele fala a versão 2026-07-28 do MCP, em que cada pedido diz a versão e `server/discover` diz o que o servidor oferece, e as versões anteriores pelo `initialize`.
+  - ref: SRC-P4RD7
+    anchor: "@07-interfaces.md#servidor-mcp"
+    quote: Cada ferramenta diz se só lê, se muda o projeto e se remove alguma coisa, e as que devolvem dados devolvem também `structuredContent`.
+  - ref: SRC-P4RD7
+    anchor: "@07-interfaces.md#servidor-mcp"
+    quote: Os fluxos do Lastro (start, intake, spec, build, report e triage) são os prompts do servidor.
+statement: |
+  The MCP endpoint answers 2026-07-28 requests that name their version in _meta, with server/discover, complete results and how long to keep the lists, and the earlier versions through initialize. A version it does not speak, or an HTTP header that disagrees with the request, is refused with the protocol's error and HTTP 400. Each tool has a title and its annotations (read-only, destructive, idempotent, closed world); results carry structuredContent, matching the outputSchema where a tool has one. Resources give the context, the requirements, the deliveries, the glossary, each requirement and each open delivery; the six workflows are prompts.
+where: /api/mcp on the server and the lastro mcp bridge
+examples:
+  - given: a client sends tools/list naming 2026-07-28 in _meta
+    expect: the tools with their annotations, resultType complete and a ttlMs
+  - given: a client asks for version 2099-01-01
+    expect: error -32022 with the versions the server speaks
+acceptance:
+  - id: AC-1
+    text: Speak to the server in the current version and in an older one → Both are answered in their own version, and an unknown version is refused with the ones it speaks
+    does: Speak to the server in the current version and in an older one
+    shows: Both are answered in their own version, and an unknown version is refused with the ones it speaks
+    checks: data
+    tests:
+      - tests/integration/mcp-protocol.test.ts::answers initialize in the client's version when it speaks it, with its instructions and Lastro's version
+      - tests/integration/mcp-protocol.test.ts::refuses over HTTP a version it does not speak and a header that disagrees with the request, with 400
+      - "tests/integration/mcp-protocol.test.ts::speaks 2026-07-28 with no handshake: discover, complete results with how long to keep them, and a clear refusal of a version it does not know"
+    approved_at: 2026-12-05T04:25:58.849Z
+  - id: AC-2
+    text: List the tools, read a resource and get a prompt → The readers are marked read-only, results come as data too, and the workflows come as prompts
+    does: List the tools, read a resource and get a prompt
+    shows: The readers are marked read-only, results come as data too, and the workflows come as prompts
+    checks: data
+    tests:
+      - tests/integration/mcp-protocol.test.ts::answers as data too, matching the shape a tool promises
+      - tests/integration/mcp-protocol.test.ts::lets the agent read the context, each requirement and each delivery as resources
+      - tests/integration/mcp-protocol.test.ts::names each tool and says whether it only reads, so a client can allow the readers without asking
+      - tests/integration/mcp-protocol.test.ts::offers the six workflows as prompts, with what the person passed
+      - tests/integration/mcp-protocol.test.ts::reads each list as a resource, an open delivery included, and a workspace token names its project
+    approved_at: 2026-12-05T04:25:58.849Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - apps/web/src/api-lib/mcp/catalog.ts
+  - apps/web/src/api-lib/mcp/http.ts
+  - apps/web/src/api-lib/mcp/prompts.ts
+  - apps/web/src/api-lib/mcp/protocol.ts
+  - apps/web/src/api-lib/mcp/resources.ts
+  - apps/web/src/api-lib/mcp/results.ts
+  - apps/web/src/api-lib/mcp/rpc.ts
+  - apps/web/src/api-lib/mcp/tool-hints.ts

@@ -1,0 +1,6260 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Lastro API",
+    "version": "0.19.0",
+    "summary": "Requirements, evidence and quality gates for AI-driven development",
+    "description": "The REST API the lastro CLI and agents use. Every call carries a token (Authorization: Bearer lst_...): an agent's, from `lastro login` or Workspace settings › Access tokens, or a person's. Every answer says the server's version in x-lastro-version. The MCP endpoint is /api/mcp.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "{server}/api/v1",
+      "variables": {
+        "server": {
+          "default": "http://localhost:4317",
+          "description": "Your Lastro server"
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Projects",
+      "description": "The workspace's projects, their export and what is pending"
+    },
+    {
+      "name": "Requirements",
+      "description": "Requirements: quotes, criteria, tests and their lifecycle"
+    },
+    {
+      "name": "Spec",
+      "description": "Decisions, questions, incidents and sources"
+    },
+    {
+      "name": "Workflow",
+      "description": "Approving, accepting, unlocking, answering and confirming, by an agent or a person, kept in the audit"
+    },
+    {
+      "name": "Runs and gate",
+      "description": "The verify plan, the runs the CLI executes and the gate"
+    },
+    {
+      "name": "Documents",
+      "description": "The documents built for the requester and the team"
+    },
+    {
+      "name": "Diagrams",
+      "description": "Mermaid diagrams of the system"
+    },
+    {
+      "name": "Agent",
+      "description": "What the agent hooks send: touched files, locked tests, session events"
+    },
+    {
+      "name": "Deliveries",
+      "description": "Deliveries: scope, waves, build, local test, review, merge and production"
+    },
+    {
+      "name": "CLI login",
+      "description": "lastro login in the browser, before the CLI has a token"
+    }
+  ],
+  "paths": {
+    "/me": {
+      "get": {
+        "operationId": "getMe",
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Who the token is: its kind, its workspace and its project, if bound to one",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects": {
+      "get": {
+        "operationId": "getProjects",
+        "tags": [
+          "Projects"
+        ],
+        "summary": "The projects of the token's workspace",
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "postProjects",
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Create a project",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "repositoryUrl": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "config": {
+                    "type": "object",
+                    "properties": {
+                      "version": {
+                        "default": 1,
+                        "type": "number",
+                        "const": 1
+                      },
+                      "project": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "language": {
+                        "default": "en",
+                        "type": "string",
+                        "enum": [
+                          "en",
+                          "pt-BR"
+                        ]
+                      },
+                      "tests": {
+                        "default": {
+                          "levels": {
+                            "e2e": [
+                              "tests/e2e/**",
+                              "e2e/**",
+                              "**/*.spec.*"
+                            ],
+                            "integration": [
+                              "tests/integration/**",
+                              "**/*.integration.*"
+                            ],
+                            "unit": [
+                              "tests/unit/**",
+                              "**/*.test.*",
+                              "**/__tests__/**"
+                            ]
+                          },
+                          "by_check": {
+                            "screen": "e2e",
+                            "rule": "unit",
+                            "data": "integration"
+                          },
+                          "red_first": false,
+                          "examples_in_tests": false,
+                          "coverage_exclude": [],
+                          "strict": false,
+                          "slow_seconds": 30
+                        },
+                        "type": "object",
+                        "properties": {
+                          "levels": {
+                            "default": {
+                              "e2e": [
+                                "tests/e2e/**",
+                                "e2e/**",
+                                "**/*.spec.*"
+                              ],
+                              "integration": [
+                                "tests/integration/**",
+                                "**/*.integration.*"
+                              ],
+                              "unit": [
+                                "tests/unit/**",
+                                "**/*.test.*",
+                                "**/__tests__/**"
+                              ]
+                            },
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "by_check": {
+                            "default": {
+                              "screen": "e2e",
+                              "rule": "unit",
+                              "data": "integration"
+                            },
+                            "type": "object",
+                            "properties": {
+                              "screen": {
+                                "type": "string"
+                              },
+                              "rule": {
+                                "type": "string"
+                              },
+                              "data": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "screen",
+                              "rule",
+                              "data"
+                            ]
+                          },
+                          "red_first": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "red_first_since": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "examples_in_tests": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "coverage_report": {
+                            "type": "string"
+                          },
+                          "coverage_exclude": {
+                            "default": [],
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "strict": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "slow_seconds": {
+                            "default": 30,
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        }
+                      },
+                      "approval": {
+                        "default": {
+                          "spec": [
+                            "dev"
+                          ]
+                        },
+                        "type": "object",
+                        "properties": {
+                          "spec": {
+                            "default": [
+                              "dev"
+                            ],
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "app": {
+                        "type": "object",
+                        "properties": {
+                          "local_url": {
+                            "type": "string",
+                            "maxLength": 500,
+                            "format": "uri"
+                          },
+                          "production_url": {
+                            "type": "string",
+                            "maxLength": 500,
+                            "format": "uri"
+                          }
+                        }
+                      },
+                      "commands": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "run": {
+                              "type": "string"
+                            },
+                            "dir": {
+                              "type": "string"
+                            },
+                            "level": {
+                              "type": "string"
+                            },
+                            "match": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "review": {
+                              "type": "string"
+                            },
+                            "when": {
+                              "type": "string",
+                              "enum": [
+                                "always",
+                                "review"
+                              ]
+                            },
+                            "env": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "report": {
+                              "type": "object",
+                              "properties": {
+                                "junit": {
+                                  "type": "string"
+                                },
+                                "sarif": {
+                                  "type": "string"
+                                },
+                                "junit_prefix": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "required": [
+                            "run"
+                          ]
+                        }
+                      },
+                      "conditions": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "env": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "string"
+                              }
+                            },
+                            "setup": {
+                              "type": "string"
+                            },
+                            "note": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "types": {
+                        "default": {},
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "object",
+                          "properties": {
+                            "required": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "flow": {
+                              "default": [],
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "run": {
+                                        "type": "string"
+                                      },
+                                      "check": {
+                                        "type": "string"
+                                      },
+                                      "conditions": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "manual": {
+                                        "type": "boolean"
+                                      },
+                                      "by": {
+                                        "type": "string"
+                                      },
+                                      "note": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            "tests": {
+                              "default": {
+                                "levels": []
+                              },
+                              "type": "object",
+                              "properties": {
+                                "levels": {
+                                  "default": [],
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "coverage": {
+                                  "type": "object",
+                                  "properties": {
+                                    "functions": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    "lines": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "global_flow": {
+                        "default": [],
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "run": {
+                                  "type": "string"
+                                },
+                                "check": {
+                                  "type": "string"
+                                },
+                                "conditions": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "manual": {
+                                  "type": "boolean"
+                                },
+                                "by": {
+                                  "type": "string"
+                                },
+                                "note": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "gate": {
+                        "default": {
+                          "block_agent_stop": false,
+                          "stale_on_change": true,
+                          "max_stop_blocks": 3,
+                          "merge_branches": [
+                            "main",
+                            "master"
+                          ],
+                          "ci": "required"
+                        },
+                        "type": "object",
+                        "properties": {
+                          "block_agent_stop": {
+                            "default": false,
+                            "type": "boolean"
+                          },
+                          "stale_on_change": {
+                            "default": true,
+                            "type": "boolean"
+                          },
+                          "max_stop_blocks": {
+                            "default": 3,
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "merge_branches": {
+                            "default": [
+                              "main",
+                              "master"
+                            ],
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "ci": {
+                            "default": "required",
+                            "type": "string",
+                            "enum": [
+                              "required",
+                              "optional",
+                              "off"
+                            ]
+                          }
+                        }
+                      },
+                      "server": {
+                        "type": "object",
+                        "properties": {
+                          "project": {
+                            "type": "string"
+                          },
+                          "url_env": {
+                            "type": "string",
+                            "pattern": "^[A-Z][A-Z0-9_]*$"
+                          },
+                          "token_env": {
+                            "type": "string",
+                            "pattern": "^[A-Z][A-Z0-9_]*$"
+                          }
+                        }
+                      }
+                    },
+                    "required": [
+                      "project"
+                    ]
+                  }
+                },
+                "required": [
+                  "key",
+                  "name",
+                  "config"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}": {
+      "get": {
+        "operationId": "getProjectsKey",
+        "tags": [
+          "Projects"
+        ],
+        "summary": "One project with its configuration",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/context": {
+      "get": {
+        "operationId": "getProjectsKeyContext",
+        "tags": [
+          "Projects"
+        ],
+        "summary": "What an agent needs at session start: requirements at work, glossary, invariants, decisions, questions",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/import": {
+      "post": {
+        "operationId": "postProjectsKeyImport",
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Apply a .lastro/ export to the project, through the same services as every change",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "in": "query",
+            "required": false,
+            "description": "1 to see the plan without applying it",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/export": {
+      "get": {
+        "operationId": "getProjectsKeyExport",
+        "tags": [
+          "Projects"
+        ],
+        "summary": "The project as the .lastro/ export",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/pending": {
+      "get": {
+        "operationId": "getProjectsKeyPending",
+        "tags": [
+          "Projects"
+        ],
+        "summary": "What is not verified yet, grouped by what holds it",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "package",
+            "in": "query",
+            "required": false,
+            "description": "Only this package",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements": {
+      "get": {
+        "operationId": "getProjectsKeyRequirements",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "The requirements, with what holds each one back",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Only this status",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "Only this type",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "package",
+            "in": "query",
+            "required": false,
+            "description": "Only this package",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "postProjectsKeyRequirements",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "Propose a requirement with its literal quote",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "type": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "statement": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "package": {
+                    "type": "string",
+                    "pattern": "^PKG-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                  },
+                  "where": {
+                    "type": "string"
+                  },
+                  "who": {
+                    "type": "object",
+                    "properties": {
+                      "sees": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "uses": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "scope": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "dataSource": {
+                    "type": "string"
+                  },
+                  "period": {
+                    "type": "string"
+                  },
+                  "reach": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "whenMissing": {
+                    "type": "string"
+                  },
+                  "examples": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "given": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "expect": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "given",
+                        "expect"
+                      ]
+                    }
+                  },
+                  "visualRefs": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "dependsOn": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                    }
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                  },
+                  "citations": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "pattern": "^SRC-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                        },
+                        "anchor": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "quote": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "anchor",
+                        "quote"
+                      ]
+                    }
+                  },
+                  "criteria": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "pattern": "^AC-\\d+$"
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "does": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "shows": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "checks": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "screen",
+                                "rule",
+                                "data"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "tests": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "elsewhere": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "type",
+                  "statement",
+                  "citations",
+                  "criteria"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}": {
+      "get": {
+        "operationId": "getProjectsKeyRequirementsCode",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "One requirement: quotes, fields, criteria and tests, decisions, questions, blockers",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchProjectsKeyRequirementsCode",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "Change a requirement; after approval it is a revision with its reason",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "type": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "statement": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "package": {
+                    "type": "string",
+                    "pattern": "^PKG-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                  },
+                  "where": {
+                    "type": "string"
+                  },
+                  "who": {
+                    "type": "object",
+                    "properties": {
+                      "sees": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "uses": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "scope": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "dataSource": {
+                    "type": "string"
+                  },
+                  "period": {
+                    "type": "string"
+                  },
+                  "reach": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  },
+                  "whenMissing": {
+                    "type": "string"
+                  },
+                  "examples": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "given": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "expect": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "given",
+                        "expect"
+                      ]
+                    }
+                  },
+                  "visualRefs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "dependsOn": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                    }
+                  },
+                  "citations": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "pattern": "^SRC-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                        },
+                        "anchor": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "quote": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "source",
+                        "anchor",
+                        "quote"
+                      ]
+                    }
+                  },
+                  "criteria": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "pattern": "^AC-\\d+$"
+                        },
+                        "text": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "does": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "shows": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "checks": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "screen",
+                                "rule",
+                                "data"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "tests": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "elsewhere": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/start": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeStart",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "Start building a requirement",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "branch": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/approve": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeApprove",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "Approve a requirement's spec",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/tests": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeTests",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "Link a test to a criterion",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "criterion": {
+                    "type": "string",
+                    "description": "Like AC-1"
+                  },
+                  "test": {
+                    "type": "string",
+                    "description": "file::test name, as the test runner reports it in JUnit"
+                  }
+                },
+                "required": [
+                  "criterion",
+                  "test"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/tests/unlink": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeTestsUnlink",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "Take a test off a criterion that keeps another",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "criterion": {
+                    "type": "string",
+                    "description": "Like AC-1"
+                  },
+                  "test": {
+                    "type": "string",
+                    "description": "file::test name, as the test runner reports it in JUnit"
+                  }
+                },
+                "required": [
+                  "criterion",
+                  "test"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/criteria/{criterion}/preexisting": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeCriteriaCriterionPreexisting",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "Say a criterion's tests check a behavior that already existed",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "criterion",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/criteria/{criterion}/elsewhere": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeCriteriaCriterionElsewhere",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "Note how a criterion is checked outside dev",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "criterion",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "description": "How the criterion is checked outside dev; null removes the note",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "note"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/decisions": {
+      "post": {
+        "operationId": "postProjectsKeyDecisions",
+        "tags": [
+          "Spec"
+        ],
+        "summary": "Record a decision or an assumption",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^DEC-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "assumption",
+                      "decision",
+                      "client_answer"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "decidedBy": {
+                    "type": "string",
+                    "enum": [
+                      "client",
+                      "dev",
+                      "team"
+                    ]
+                  },
+                  "showToClient": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "sourceRef": {
+                    "type": "string"
+                  },
+                  "requirements": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                    }
+                  },
+                  "madeBy": {
+                    "type": "string",
+                    "enum": [
+                      "agent",
+                      "person"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "text",
+                  "decidedBy"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/questions": {
+      "post": {
+        "operationId": "postProjectsKeyQuestions",
+        "tags": [
+          "Spec"
+        ],
+        "summary": "Ask the developer or the requester",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^Q-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "blocks": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "askedTo": {
+                    "type": "string",
+                    "enum": [
+                      "client",
+                      "dev",
+                      "team"
+                    ]
+                  },
+                  "askedVia": {
+                    "type": "string"
+                  },
+                  "requirements": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                    }
+                  }
+                },
+                "required": [
+                  "text",
+                  "askedTo"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/incidents": {
+      "post": {
+        "operationId": "postProjectsKeyIncidents",
+        "tags": [
+          "Spec"
+        ],
+        "summary": "Record a complaint after delivery",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^INC-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                  },
+                  "reported": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sourceRef": {
+                    "type": "string"
+                  },
+                  "requirement": {
+                    "type": "string",
+                    "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                  }
+                },
+                "required": [
+                  "reported"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/sources": {
+      "post": {
+        "operationId": "postProjectsKeySources",
+        "tags": [
+          "Spec"
+        ],
+        "summary": "Bring a source in (brief, document, chat, audio, video)",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/verify-plan": {
+      "get": {
+        "operationId": "getProjectsKeyVerifyPlan",
+        "tags": [
+          "Runs and gate"
+        ],
+        "summary": "What a verify runs: the configuration, the requirements and their tests",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "codes",
+            "in": "query",
+            "required": false,
+            "description": "Requirement codes, comma separated",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "One requirement code",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/runs": {
+      "post": {
+        "operationId": "postProjectsKeyRuns",
+        "tags": [
+          "Runs and gate"
+        ],
+        "summary": "Record a run the CLI executed: stages, tests, coverage, findings",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getProjectsKeyRuns",
+        "tags": [
+          "Runs and gate"
+        ],
+        "summary": "The runs, newest first",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/runs/{id}": {
+      "get": {
+        "operationId": "getProjectsKeyRunsId",
+        "tags": [
+          "Runs and gate"
+        ],
+        "summary": "One run with its stages and failing tests",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/gate": {
+      "post": {
+        "operationId": "postProjectsKeyGate",
+        "tags": [
+          "Runs and gate"
+        ],
+        "summary": "The gate of each requirement for the working tree the CLI sends",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "trees": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "commit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "testFiles": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "testFileLines": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "testBlocks": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/sign": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeSign",
+        "tags": [
+          "Runs and gate"
+        ],
+        "summary": "Sign a manual stage of a requirement",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/tests": {
+      "get": {
+        "operationId": "getProjectsKeyTests",
+        "tags": [
+          "Runs and gate"
+        ],
+        "summary": "Every test the runs saw, with the criteria it covers",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/docs": {
+      "post": {
+        "operationId": "postProjectsKeyDocs",
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Build the project's documents",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "pt-BR"
+                    ]
+                  },
+                  "pdf": {
+                    "default": true,
+                    "type": "boolean"
+                  },
+                  "only": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "overview",
+                        "requirements",
+                        "rules",
+                        "architecture",
+                        "decisions",
+                        "test-plan",
+                        "test-cases",
+                        "quality-report",
+                        "delivery-history",
+                        "client-report",
+                        "diagrams"
+                      ]
+                    }
+                  },
+                  "commit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getProjectsKeyDocs",
+        "tags": [
+          "Documents"
+        ],
+        "summary": "The documents built and their files",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/report/{pkg}": {
+      "get": {
+        "operationId": "getProjectsKeyReportPkg",
+        "tags": [
+          "Documents"
+        ],
+        "summary": "A package's report in Markdown",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pkg",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "en or pt-BR",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "commit",
+            "in": "query",
+            "required": false,
+            "description": "The commit it reports on",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "text/markdown": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/docs/{file}": {
+      "get": {
+        "operationId": "getProjectsKeyDocsFile",
+        "tags": [
+          "Documents"
+        ],
+        "summary": "One document file, like CLIENT-REPORT.pdf",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/diagrams": {
+      "get": {
+        "operationId": "getProjectsKeyDiagrams",
+        "tags": [
+          "Diagrams"
+        ],
+        "summary": "The system diagrams",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/diagrams/{slug}": {
+      "put": {
+        "operationId": "putProjectsKeyDiagramsSlug",
+        "tags": [
+          "Diagrams"
+        ],
+        "summary": "Draw or replace a system diagram in Mermaid",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "slug": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "about": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "source": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100000
+                  }
+                },
+                "required": [
+                  "slug",
+                  "title",
+                  "source"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteProjectsKeyDiagramsSlug",
+        "tags": [
+          "Diagrams"
+        ],
+        "summary": "Remove a system diagram",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/touches": {
+      "post": {
+        "operationId": "postProjectsKeyTouches",
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Add the files an agent touched to a requirement",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "maxItems": 500,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "branch": {
+                    "default": null,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "requirement": {
+                    "default": null,
+                    "description": "The requirement the files count for; the agent's current one when null",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "files"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/touches": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeTouches",
+        "tags": [
+          "Requirements"
+        ],
+        "summary": "Replace the files a requirement touches",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "maxItems": 2000,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Every file the requirement touches: replaces the list"
+                  }
+                },
+                "required": [
+                  "files"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/locked-tests": {
+      "get": {
+        "operationId": "getProjectsKeyLockedTests",
+        "tags": [
+          "Agent"
+        ],
+        "summary": "The test files with sealed tests, for the edit guard",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/agent-events": {
+      "post": {
+        "operationId": "postProjectsKeyAgentEvents",
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Record what an agent did: a session, a prompt, a tool call",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "agent": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "session": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "kind": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "payload": {
+                    "default": {},
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {}
+                  }
+                },
+                "required": [
+                  "agent",
+                  "session",
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/accept": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeAccept",
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "Record the requester's acceptance",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Where the acceptance was given: a message, an e-mail, a meeting"
+                  }
+                },
+                "required": [
+                  "reference"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/drop": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeDrop",
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "Drop a requirement from scope",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/requirements/{code}/unlock": {
+      "post": {
+        "operationId": "postProjectsKeyRequirementsCodeUnlock",
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "Open a revision of a delivered requirement, whose criteria and tests were locked",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/questions/{code}/answer": {
+      "post": {
+        "operationId": "postProjectsKeyQuestionsCodeAnswer",
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "Record an answer and release what it blocked",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "answer": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "decision": {
+                    "type": "string",
+                    "pattern": "^DEC-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                  },
+                  "answerSource": {
+                    "type": "string"
+                  },
+                  "decidedBy": {
+                    "default": "client",
+                    "type": "string",
+                    "enum": [
+                      "client",
+                      "dev",
+                      "team"
+                    ]
+                  }
+                },
+                "required": [
+                  "answer"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/decisions/{code}/confirm": {
+      "post": {
+        "operationId": "postProjectsKeyDecisionsCodeConfirm",
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "Confirm a decision",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mine": {
+                    "description": "The person confirms a decision recorded as theirs",
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/decisions/{code}/merge": {
+      "post": {
+        "operationId": "postProjectsKeyDecisionsCodeMerge",
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "Merge a decision into another",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "into": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "The decision this one is merged into"
+                  }
+                },
+                "required": [
+                  "into"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/decisions/{code}/overturn": {
+      "post": {
+        "operationId": "postProjectsKeyDecisionsCodeOverturn",
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "Overturn a decision, naming the one that replaces it",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "by": {
+                    "description": "The decision that replaces it",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/incidents/{code}/triage": {
+      "post": {
+        "operationId": "postProjectsKeyIncidentsCodeTriage",
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "Triage an incident: its cause and its billing",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "triage": {
+                    "type": "string",
+                    "enum": [
+                      "bug",
+                      "config",
+                      "missing_data",
+                      "usage",
+                      "improvement",
+                      "not_a_defect"
+                    ]
+                  },
+                  "cause": {
+                    "type": "string",
+                    "enum": [
+                      "spec_gap",
+                      "implementation",
+                      "regression",
+                      "client_change",
+                      "environment"
+                    ]
+                  },
+                  "billing": {
+                    "type": "string",
+                    "enum": [
+                      "fix",
+                      "courtesy",
+                      "quote"
+                    ]
+                  },
+                  "regressionTest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "triage",
+                  "cause",
+                  "billing"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/sources/{code}/final": {
+      "post": {
+        "operationId": "postProjectsKeySourcesCodeFinal",
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "Mark a source's version as final",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries": {
+      "get": {
+        "operationId": "getProjectsKeyDeliveries",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "The deliveries, open ones first",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "required": false,
+            "description": "1 for the open ones only",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "postProjectsKeyDeliveries",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Start a delivery",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^DLV-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "goal": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "requirements": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                    }
+                  },
+                  "answers": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string",
+                          "enum": [
+                            "problem",
+                            "scope",
+                            "rules",
+                            "trust",
+                            "size"
+                          ]
+                        },
+                        "answer": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4000
+                        }
+                      },
+                      "required": [
+                        "question",
+                        "answer"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "title"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}": {
+      "get": {
+        "operationId": "getProjectsKeyDeliveriesCode",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "One delivery: stages, waves, script, critics, merge and production",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/answer": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodeAnswer",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Answer a scope question",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "enum": [
+                      "problem",
+                      "scope",
+                      "rules",
+                      "trust",
+                      "size"
+                    ]
+                  },
+                  "answer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "question",
+                  "answer"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/items": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodeItems",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Add requirements to the delivery or take them out",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "add": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                    }
+                  },
+                  "remove": {
+                    "default": [],
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/plan": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodePlan",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Plan the loop in waves",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "waves": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "waves"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/next": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodeNext",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Move the delivery on when its stage is done",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "commit": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "reference": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/back": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodeBack",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Go back to an earlier stage, with the reason",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "to": {
+                    "type": "string",
+                    "enum": [
+                      "scope",
+                      "requirements",
+                      "plan",
+                      "build",
+                      "local_test",
+                      "review",
+                      "merge",
+                      "production",
+                      "done"
+                    ]
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/check": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodeCheck",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Record one step of the test script",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requirement": {
+                    "type": "string",
+                    "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                  },
+                  "criterion": {
+                    "type": "string",
+                    "pattern": "^AC-\\d+$"
+                  },
+                  "passed": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "via": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "requirement",
+                  "criterion",
+                  "passed"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/check-all": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodeCheckAll",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Record every automated step of the script from a run",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "via": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/verdict": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodeVerdict",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "The review's verdict on the loop",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "approved": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "commit": {
+                    "type": "string",
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "approved"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/critique": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodeCritique",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "What a critic says of a stage",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "critic": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "verdict": {
+                    "type": "string",
+                    "enum": [
+                      "running",
+                      "ok",
+                      "changes"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "stage": {
+                    "type": "string",
+                    "enum": [
+                      "scope",
+                      "requirements",
+                      "plan",
+                      "build",
+                      "local_test",
+                      "review",
+                      "merge",
+                      "production",
+                      "done"
+                    ]
+                  }
+                },
+                "required": [
+                  "critic",
+                  "verdict"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/pull-request": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodePullRequest",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "The loop's pull request: head, base, CI and the OK to merge",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "format": "uri"
+                  },
+                  "number": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "head": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{7,64}$"
+                  },
+                  "base": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "mergeable": {
+                    "default": "unknown",
+                    "type": "string",
+                    "enum": [
+                      "clean",
+                      "conflict",
+                      "unknown"
+                    ]
+                  },
+                  "ci": {
+                    "default": "none",
+                    "type": "string",
+                    "enum": [
+                      "passed",
+                      "failed",
+                      "pending",
+                      "none"
+                    ]
+                  },
+                  "rollback": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  }
+                },
+                "required": [
+                  "url",
+                  "head"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries/{code}/production": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesCodeProduction",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Start or end the automated check in production",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "start"
+                      },
+                      "url": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "format": "uri"
+                      },
+                      "account": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "commit": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{7,64}$"
+                      },
+                      "auto": {
+                        "maxItems": 500,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "requirement": {
+                              "type": "string",
+                              "pattern": "^REQ-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{5}$"
+                            },
+                            "criterion": {
+                              "type": "string",
+                              "pattern": "^AC-\\d+$"
+                            }
+                          },
+                          "required": [
+                            "requirement",
+                            "criterion"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "end"
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects/{key}/deliveries-order": {
+      "post": {
+        "operationId": "postProjectsKeyDeliveriesOrder",
+        "tags": [
+          "Deliveries"
+        ],
+        "summary": "Reorder the open deliveries",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "codes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Every open delivery's code, in the new order"
+                  }
+                },
+                "required": [
+                  "codes"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cli/login": {
+      "post": {
+        "operationId": "postCliLogin",
+        "tags": [
+          "CLI login"
+        ],
+        "summary": "Start a browser login for the CLI (no token)",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "host": {
+                    "default": "",
+                    "description": "The machine's name, shown to the person who authorizes it",
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cli/login/{id}": {
+      "post": {
+        "operationId": "postCliLoginId",
+        "tags": [
+          "CLI login"
+        ],
+        "summary": "Collect the CLI's token once the person authorized it (no token)",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "secret": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "description": "The secret the start answered"
+                  }
+                },
+                "required": [
+                  "secret"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "getOpenapiJson",
+        "tags": [
+          "Projects"
+        ],
+        "summary": "This document (no token)",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done",
+            "headers": {
+              "x-lastro-version": {
+                "$ref": "#/components/headers/Version"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused: 401/403 a missing or wrong token, 404 not found, 409 not allowed now, 422 an invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "The server failed, with no internals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A Lastro token: lst_..."
+      }
+    },
+    "headers": {
+      "Version": {
+        "description": "The server's Lastro version",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error",
+          "code"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "What went wrong, for a person or an agent to read"
+          },
+          "code": {
+            "type": "string",
+            "description": "VALIDATION, NOT_FOUND, FORBIDDEN, CONFLICT, INTERNAL..."
+          },
+          "details": {
+            "description": "The invalid fields, when the body was invalid"
+          }
+        }
+      }
+    }
+  }
+}

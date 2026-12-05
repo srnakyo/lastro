@@ -3,18 +3,19 @@ import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
 import { deliveryPanel, deliveryRow, deliveryScript, type DeliveryShown } from "./delivery-print";
 import { deliveryRecordCommands } from "./delivery-records";
+import { out } from "../output";
 
 const project = () => linkedProject(findRoot());
 const path = (code: string, action = "") => `/projects/${project()}/deliveries/${code.toUpperCase()}${action ? `/${action}` : ""}`;
 const post = (code: string, action: string, body: unknown) => new LastroClient().post<DeliveryShown>(path(code, action), body);
-const show = (d: DeliveryShown) => console.log(deliveryPanel(d));
+const show = (d: DeliveryShown) => out.result(d, () => console.log(deliveryPanel(d)));
 
 /** `lastro dlv`: deliveries, stage by stage and loop by loop, kept where the work is so the dev follows it. */
 export function deliveryCommands(program: Command) {
   const dlv = program.command("dlv").description("deliveries: scope, requirements, plan in waves, build, local test, review, merge, production; loop by loop");
-  dlv.command("list").option("--all", "closed ones too").action(async (o: { all?: boolean }) => {
+  dlv.command("list").description("the open deliveries, or every one with --all").option("--all", "closed ones too").action(async (o: { all?: boolean }) => {
     const list = await new LastroClient().get<DeliveryShown[]>(`/projects/${project()}/deliveries${o.all ? "" : "?open=1"}`);
-    console.log(list.length ? list.map(deliveryRow).join("\n") : "no delivery open: lastro dlv new \"<what is asked>\"");
+    out.result(list, () => console.log(list.length ? list.map(deliveryRow).join("\n") : "no delivery open: lastro dlv new \"<what is asked>\""));
   });
   dlv.command("new").description("start a delivery for a piece of work asked for").argument("<title>")
     .option("--goal <text>", "the problem and its value, in the requester's words").option("--req <codes...>", "its requirements, when known")
@@ -22,7 +23,10 @@ export function deliveryCommands(program: Command) {
   dlv.command("show").description("where a delivery is: the stages, now, what is missing, the waves").argument("<code>")
     .action(async (code: string) => show(await new LastroClient().get<DeliveryShown>(path(code))));
   dlv.command("script").description("the test script: each criterion as a step (do, must show), with its checks").argument("<code>")
-    .action(async (code: string) => console.log(deliveryScript(await new LastroClient().get<DeliveryShown>(path(code)))));
+    .action(async (code: string) => {
+      const d = await new LastroClient().get<DeliveryShown>(path(code));
+      out.result(d, () => console.log(deliveryScript(d)));
+    });
   dlv.command("answer").description("answer a scope question: problem, scope, rules, trust or size").argument("<code>").argument("<question>").argument("<answer>")
     .action(async (code: string, question: string, answer: string) => show(await post(code, "answer", { question, answer })));
   dlv.command("add").description("add requirements to a delivery").argument("<code>").argument("<requirements...>")

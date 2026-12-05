@@ -1,16 +1,9 @@
 import { runsService, testCatalog, verifyPlan } from "@lastro/core";
-import { z } from "zod";
 import { body } from "../http";
 import type { ApiRouter } from "../router";
+import { gateSchema } from "../requests";
 import { tokenProject } from "../scope";
 
-const gateSchema = z.object({
-  trees: z.record(z.string(), z.string()).default({}),
-  commit: z.string().nullable().optional(),
-  testFiles: z.record(z.string(), z.string()).default({}),
-  testFileLines: z.record(z.string(), z.array(z.string())).default({}),
-  testBlocks: z.record(z.string(), z.array(z.string())).default({}),
-});
 
 export function runRoutes(router: ApiRouter) {
   router

@@ -1,0 +1,88 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.srnakyo/lastro",
+  "title": "Lastro",
+  "description": "Requirements with the requester's words, tests per criterion and a quality gate for AI agents",
+  "version": "0.19.0",
+  "websiteUrl": "https://github.com/srnakyo/lastro",
+  "repository": {
+    "url": "https://github.com/srnakyo/lastro",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/srnakyo/lastro/main/docs/brand/mark.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "@nakyo/lastro",
+      "version": "0.19.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "LASTRO_URL",
+          "description": "Your Lastro server; not needed after lastro login on this machine",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "LASTRO_TOKEN",
+          "description": "An agent token (Workspace settings › Access tokens); not needed after lastro login",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{host}/api/mcp?project={project}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {token}",
+          "description": "An agent token from Workspace settings › Access tokens",
+          "isRequired": true,
+          "isSecret": true,
+          "variables": {
+            "token": {
+              "description": "An agent token",
+              "isRequired": true,
+              "isSecret": true,
+              "format": "string"
+            }
+          }
+        }
+      ],
+      "variables": {
+        "host": {
+          "description": "Your Lastro server's address, like lastro.example.com",
+          "isRequired": true,
+          "format": "string"
+        },
+        "project": {
+          "description": "The project's key",
+          "isRequired": true,
+          "format": "string"
+        }
+      }
+    }
+  ]
+}

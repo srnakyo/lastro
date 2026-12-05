@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/decision.schema.json
 id: DEC-M7P0V
 about: []
 kind: decision

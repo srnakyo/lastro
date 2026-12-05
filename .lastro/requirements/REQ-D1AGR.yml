@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-D1AGR
 title: The agent draws the system in Mermaid, and the dashboard shows it with the module map
 type: behavior

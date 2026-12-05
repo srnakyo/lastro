@@ -1,8 +1,8 @@
 import { deliveriesService } from "@lastro/core";
 import { deliveryAnswerSchema, deliveryBackSchema, deliveryCheckAllSchema, deliveryCheckSchema, deliveryCritiqueSchema, deliveryInputSchema, deliveryItemsSchema, deliveryNextSchema, deliveryPlanSchema, deliveryProductionSchema, deliveryPullRequestSchema, deliveryVerdictSchema } from "@lastro/shared";
-import { z } from "zod";
 import { body } from "../http";
 import type { ApiRouter } from "../router";
+import { deliveriesOrderSchema } from "../requests";
 import { tokenProject } from "../scope";
 
 const project = async (token: Parameters<typeof tokenProject>[0], key: string | undefined) => (await tokenProject(token, key ?? "")).id;
@@ -25,7 +25,7 @@ export function deliveryRoutes(router: ApiRouter) {
     .on("POST", "/projects/:key/deliveries/:code/pull-request", async ({ token, params, request }) => deliveriesService.pullRequest(await project(token, params.key), token.actor, params.code ?? "", deliveryPullRequestSchema.parse(await body(request))))
     .on("POST", "/projects/:key/deliveries/:code/production", async ({ token, params, request }) => deliveriesService.production(await project(token, params.key), token.actor, params.code ?? "", deliveryProductionSchema.parse(await body(request))))
     .on("POST", "/projects/:key/deliveries-order", async ({ token, params, request }) => {
-      const { codes } = z.object({ codes: z.array(z.string()) }).parse(await body(request));
+      const { codes } = deliveriesOrderSchema.parse(await body(request));
       await deliveriesService.reorder(await project(token, params.key), codes);
       return { ok: true };
     });

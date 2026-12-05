@@ -4,6 +4,7 @@ import { commitInfo } from "@lastro/runner";
 import type { Command } from "commander";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
+import { out } from "../output";
 
 const DOCUMENTS = ["overview", "requirements", "rules", "architecture", "decisions", "test-plan", "test-cases", "quality-report", "delivery-history", "client-report", "diagrams"];
 
@@ -21,10 +22,11 @@ export function docsCommand(program: Command) {
       const client = new LastroClient();
       const formats = o.format.split(",").map((f) => f.trim()).filter((f) => ["md", "html", "pdf"].includes(f));
       await client.post(`/projects/${project}/docs`, { lang: o.lang, pdf: formats.includes("pdf"), commit: commitInfo(root).commit });
-      const out = resolve(root, o.out);
-      mkdirSync(out, { recursive: true });
-      for (const id of DOCUMENTS) for (const format of formats) writeFileSync(join(out, `${id}.${format}`), await client.download(`/projects/${project}/docs/${id}.${format}`));
-      console.log(`wrote ${DOCUMENTS.length * formats.length} files to ${o.out}`);
+      const dir = resolve(root, o.out);
+      mkdirSync(dir, { recursive: true });
+      for (const id of DOCUMENTS) for (const format of formats) writeFileSync(join(dir, `${id}.${format}`), await client.download(`/projects/${project}/docs/${id}.${format}`));
+      const files = DOCUMENTS.flatMap((id) => formats.map((format) => join(o.out, `${id}.${format}`)));
+      out.result({ files }, () => console.log(`wrote ${files.length} files to ${o.out}`));
     });
 
   program
@@ -37,9 +39,7 @@ export function docsCommand(program: Command) {
       const root = findRoot();
       const query = new URLSearchParams({ ...(o.lang ? { lang: o.lang } : {}), ...(commitInfo(root).commit ? { commit: commitInfo(root).commit ?? "" } : {}) });
       const markdown = new TextDecoder().decode(await new LastroClient().download(`/projects/${linkedProject(root)}/report/${pkg}?${query}`));
-      if (o.out) {
-        writeFileSync(resolve(root, o.out), markdown);
-        console.log(`wrote ${o.out}`);
-      } else process.stdout.write(markdown);
+      if (o.out) writeFileSync(resolve(root, o.out), markdown);
+      out.result({ package: pkg, file: o.out ?? null, markdown: o.out ? null : markdown }, () => (o.out ? console.log(`wrote ${o.out}`) : process.stdout.write(markdown)));
     });
 }

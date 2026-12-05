@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
 id: REQ-F4ST2
 title: "Fast while building: checks on the touched files, and a red gate warns until the review"
 type: behavior

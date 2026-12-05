@@ -20,8 +20,8 @@ jobs:
     name: Lint, types and audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version: 1.3.2 }
       - run: bun install --frozen-lockfile
       - run: cd packages/database && bunx prisma generate
@@ -39,14 +39,14 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U lastro" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version: 1.3.2 }
       - run: bun install --frozen-lockfile
       - run: cd packages/database && bunx prisma generate
       - run: bunx playwright install --with-deps chromium   # documents are printed to PDF in the integration tests
       - run: mkdir -p .lastro/.out && bun test --preload ./tests/setup/preload.ts tests/unit tests/integration --reporter=junit --reporter-outfile=.lastro/.out/unit.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: unit-junit, path: .lastro/.out/unit.xml }
 
@@ -60,10 +60,10 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U lastro" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version: 1.3.2 }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22 }
       - run: bun install --frozen-lockfile
       - run: cd packages/database && bunx prisma generate && bunx prisma migrate deploy
@@ -83,7 +83,7 @@ jobs:
           PGPASSWORD=lastro psql -h localhost -U lastro -d lastro -c "create database lastro_test" || true
           (cd packages/cli && bun run build)
           node packages/cli/dist/lastro.js gate --ci
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: e2e-report
@@ -91,6 +91,17 @@ jobs:
             .lastro/.out/e2e.xml
             test-results
             server.log
+
+  images:
+    name: Server images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: { context: ., file: docker/Dockerfile, target: migrate, push: false, cache-from: "type=gha,scope=migrate-amd64" }
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with: { context: ., file: docker/Dockerfile, target: web, push: false, cache-from: "type=gha,scope=web-amd64" }
 
   gate:
     name: Lastro gate
@@ -102,8 +113,8 @@ jobs:
       LASTRO_URL: ${{ vars.LASTRO_URL }}
       LASTRO_TOKEN: ${{ secrets.LASTRO_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version: 1.3.2 }
       - run: bun install --frozen-lockfile && cd packages/cli && bun run build
       - run: node packages/cli/dist/lastro.js gate --markdown >> "$GITHUB_STEP_SUMMARY"

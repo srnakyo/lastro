@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/diagram.schema.json
 id: architecture
 title: Lastro architecture
 about: Where each part runs and what it talks to. The CLI never touches the database; everything goes through the server's API or MCP.

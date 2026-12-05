@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/requirement.schema.json
+id: REQ-JS0N2
+title: Every command answers in JSON with --json and ends with a documented exit code
+type: behavior
+status: approved
+package: PKG-M7V0P
+sources:
+  - ref: SRC-P4RD7
+    anchor: "@07-interfaces.md#saída-para-scripts-e-agentes"
+    quote: 'Todo comando aceita `--json`: a resposta vira um valor JSON só na saída padrão, e um erro vira `{"error": {message, code, exit}}`.'
+  - ref: SRC-P4RD7
+    anchor: "@07-interfaces.md#saída-para-scripts-e-agentes"
+    quote: A referência de todos os comandos é escrita a partir da própria CLI
+statement: |
+  --json, before or after the command, makes any command print one JSON value on stdout: its result, or {"error": {message, code, exit}}; text for a person goes nowhere, and a link a person must open goes to stderr. The exit codes are the same for every command: 0 done, 1 the answer is no, 2 used wrong, 3 refused by the server, 4 the server did not answer, 5 not set up; the help lists them. docs/cli.md and docs/mcp.md, in English and Portuguese, are written from the CLI and the MCP server, and a test fails while they differ.
+where: Every lastro command, its help, docs/cli.md and docs/mcp.md
+examples:
+  - given: lastro req show REQ-ZZZZZ --json for a code that does not exist
+    expect: 'exit 3 and {"error": {"code": "NOT_FOUND", "exit": 3}}'
+  - given: lastro pending --json in a folder with no .lastro/
+    expect: exit 5 and an error that names lastro init
+acceptance:
+  - id: AC-1
+    text: Run commands with --json, and wrong ones → One JSON value on stdout each, and the exit code that says what went wrong
+    does: Run commands with --json, and wrong ones
+    shows: One JSON value on stdout each, and the exit code that says what went wrong
+    checks: data
+    tests:
+      - tests/integration/cli-json.test.ts::answers with one JSON value on stdout, the option before or after the command
+      - tests/integration/cli-json.test.ts::ends with a code for each way it can fail, and with --json says the error as JSON
+      - tests/integration/cli-json.test.ts::lists its exit codes in the help
+      - tests/unit/cli-output.test.ts::are listed in the help, each with what it means
+      - tests/unit/cli-output.test.ts::end with 3 when the server refuses, 4 when it does not answer, 5 when not set up, 2 when used wrong and 1 otherwise
+      - tests/unit/cli-output.test.ts::lines a table up in columns
+      - tests/unit/cli-output.test.ts::prints the result and the lines along the way for a person, and with --json only one JSON value
+      - tests/unit/cli-output.test.ts::say the error on stderr for a person, and with --json as JSON on stdout with its code
+      - tests/unit/cli-output.test.ts::turns --json on before or after the command
+    approved_at: 2026-12-05T04:26:33.632Z
+  - id: AC-2
+    text: Change a command or an MCP tool → The CLI and MCP references fail their test until written again
+    does: Change a command or an MCP tool
+    shows: The CLI and MCP references fail their test until written again
+    checks: rule
+    tests:
+      - tests/unit/reference-docs.test.ts::are committed as the code writes them, in English and Portuguese (bun scripts/reference.ts)
+      - tests/unit/reference-docs.test.ts::name every command and every MCP tool
+    approved_at: 2026-12-05T04:26:33.632Z
+decisions: []
+questions: []
+depends_on: []
+touches:
+  - packages/cli/src/exit.ts
+  - packages/cli/src/output.ts
+  - packages/cli/src/program.ts
+  - scripts/reference/cli.ts
+  - scripts/reference/mcp.ts

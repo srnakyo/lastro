@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/diagram.schema.json
 id: verify-flow
 title: A verify, from the agent to the gate
 about: What happens on lastro verify REQ-X; the first verify of a specified requirement also links its tests, records their red, approves and starts it.

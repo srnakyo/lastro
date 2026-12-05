@@ -138,3 +138,9 @@ export const EXPORT_FILES = {
 } as const;
 
 export type ExportFileKind = keyof typeof EXPORT_FILES;
+
+/** Where each export file's JSON Schema is published: the repository's copy, which a test keeps current. */
+export const exportSchemaUrl = (kind: ExportFileKind) => `https://raw.githubusercontent.com/srnakyo/lastro/main/packages/shared/schemas/${kind}.schema.json`;
+
+/** The first line of every export file: editors with the YAML language server validate and complete it from its schema. */
+export const schemaModeline = (kind: ExportFileKind) => `# yaml-language-server: $schema=${exportSchemaUrl(kind)}`;
