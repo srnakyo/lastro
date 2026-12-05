@@ -144,11 +144,25 @@ export function stageFor(stage: Omit<StageRun, "requirement">, req: RequirementT
   if (stage.results.length === 0 || !req.tests?.length) return stage;
   const own = new Set(req.tests);
   const reported = new Set(stage.results.map((r) => r.ref));
-  // Its own tests this stage runs: the ones at its level and under its folder (as the command selects them).
-  const mine = config && command ? req.tests.filter((ref) => (!command.level || testLevel(ref, config.tests.levels) === command.level) && testFile(ref).startsWith(command.dir ? `${command.dir.replace(/\/+$/, "")}/` : "")) : [];
+  const mine = config && command ? ownTestsAt(config, stage.stage, req.tests) : [];
   const unbuilt = stage.exitCode !== null && stage.exitCode !== 0 && mine.some((ref) => !reported.has(ref));
   const failed = unbuilt || stage.results.some((r) => own.has(r.ref) && (r.status === "failed" || r.status === "error")) || stage.findings.some((f) => f.level === "error");
   return { ...stage, status: failed ? "failed" : "passed" };
+}
+
+/**
+ * A requirement's tests a stage runs, under its folder: the ones at its level; for a command with no level (a
+ * whole suite), the ones at any level no other command runs, so a suite never answers for the screen tests.
+ */
+function ownTestsAt(config: ProjectConfig, name: string, tests: string[]): string[] {
+  const command = config.commands[name];
+  if (!command) return [];
+  const others = new Set(Object.entries(config.commands).flatMap(([other, c]) => (other !== name && c.level ? [c.level] : [])));
+  const dir = command.dir ? `${command.dir.replace(/\/+$/, "")}/` : "";
+  return tests.filter((ref) => {
+    const level = testLevel(ref, config.tests.levels);
+    return (command.level ? level === command.level : !level || !others.has(level)) && testFile(ref).startsWith(dir);
+  });
 }
 
 /** The unlinked test files of these requirements, and the name patterns that pick their tests. */
