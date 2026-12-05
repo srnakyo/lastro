@@ -8,7 +8,7 @@ export type ProjectFilter = (typeof PROJECT_FILTERS)[number];
 export const PROJECT_SORTS = ["name", "activity", "pending", "coverage"] as const;
 export type ProjectSort = (typeof PROJECT_SORTS)[number];
 
-/** Cards or a table, each with its own page sizes: the smallest is the default. */
+/** Cards or a table (the default), each with its own page sizes: the smallest is the default size. */
 export const PROJECT_VIEWS = ["cards", "table"] as const;
 export type ProjectView = (typeof PROJECT_VIEWS)[number];
 export const PROJECT_PAGE_SIZES: Record<ProjectView, readonly number[]> = { cards: [12, 24, 48], table: [25, 50, 100] };

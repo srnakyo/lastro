@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { open, signIn } from "./helpers";
+import { arrowsOnClickables, open, signIn } from "./helpers";
 
 test("the projects page searches, filters by gate and pages, keeping it all in the address (REQ-PR0J5 AC-3)", async ({ page }) => {
   await signIn(page);
@@ -25,14 +25,24 @@ test("the projects page searches, filters by gate and pages, keeping it all in t
   await expect(page).toHaveURL(/sort=coverage/);
 });
 
-test("the projects show as a table too, and the next visit opens on it (REQ-PR0J5 AC-3)", async ({ page }) => {
+test("the projects open as a table, show as cards too, and the next visit keeps the choice (REQ-PR0J5 AC-3)", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("radio", { name: "Table" }).click();
   const table = page.getByRole("table");
   await expect(table.getByRole("columnheader", { name: "Project" })).toBeVisible();
   await expect(table.getByRole("link", { name: "Shop demo" })).toBeVisible();
+  await page.getByRole("radio", { name: "Cards" }).click();
+  await expect(page.getByRole("table")).toHaveCount(0);
   await open(page, "/");
-  await expect(page.getByRole("radio", { name: "Table" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: "Cards" })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: "Table" }).click();
   await page.getByRole("table").getByRole("link", { name: "Shop demo" }).click();
   await expect(page).toHaveURL(/\/projects\/shop-demo$/);
+});
+
+test("everything that acts on a click shows the hand (REQ-PR0J5 AC-3)", async ({ page }) => {
+  await signIn(page);
+  for (const path of ["/", "/projects/shop-demo", "/projects/shop-demo/tests", "/projects/shop-demo/settings"]) {
+    await open(page, path);
+    expect(await arrowsOnClickables(page), path).toEqual([]);
+  }
 });

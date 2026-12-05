@@ -161,9 +161,10 @@ export const LINKS: Record<string, Record<string, string[]>> = {
     ],
     "AC-3": [
       e("projects", "the projects page searches, filters by gate and pages, keeping it all in the address (REQ-PR0J5 AC-3)"),
-      e("projects", "the projects show as a table too, and the next visit opens on it (REQ-PR0J5 AC-3)"),
+      e("projects", "the projects open as a table, show as cards too, and the next visit keeps the choice (REQ-PR0J5 AC-3)"),
+      e("projects", "everything that acts on a click shows the hand (REQ-PR0J5 AC-3)"),
       u("projects-page", "keeps only what differs from the defaults of the view, so a plain visit stays the bare page"),
-      u("projects-page", "drops what it does not know instead of failing the page, and takes cards until the person picks the table"),
+      u("projects-page", "drops what it does not know instead of failing the page, and takes the table until the person picks the cards"),
     ],
   },
 };
