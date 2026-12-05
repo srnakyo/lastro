@@ -15,6 +15,6 @@
   "devDependencies": {
     "@lastro/shared": "workspace:*",
     "@lastro/tsconfig": "workspace:*",
-    "@types/node": "^26.6.6"
+    "@types/node": "^26.6.11"
   }
 }
