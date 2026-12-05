@@ -15,7 +15,7 @@ Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Secur
 
 ## Setting up
 
-You need [Bun](https://bun.sh) 1.3, Node 22 and Postgres 16 (`docker compose -f docker/compose.dev.yml up -d` gives you one).
+You need [Bun](https://bun.sh) 1.4, Node 22 or later and Postgres 16 (`docker compose -f docker/compose.dev.yml up -d` gives you one).
 
 ```bash
 bun install

@@ -15,7 +15,7 @@ Quem participa segue o [Código de Conduta](CODE_OF_CONDUCT.md). Problemas de se
 
 ## Preparando o ambiente
 
-Você precisa de [Bun](https://bun.sh) 1.3, Node 22 e Postgres 16 (`docker compose -f docker/compose.dev.yml up -d` sobe um).
+Você precisa de [Bun](https://bun.sh) 1.4, Node 22 ou mais novo e Postgres 16 (`docker compose -f docker/compose.dev.yml up -d` sobe um).
 
 ```bash
 bun install

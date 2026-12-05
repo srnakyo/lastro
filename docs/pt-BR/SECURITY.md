@@ -34,5 +34,5 @@ Um jeito de um agente passar pelo gate (mudar um critério ou teste travado sem 
 ## Como as versões são protegidas
 
 - O pacote do npm é publicado pelo GitHub Actions com proveniência, e as imagens levam o SBOM e os atestados de proveniência delas.
-- As dependências são vigiadas pelo Dependabot, e o `bun audit` não pode acusar nada para uma mudança entrar.
+- O Dependabot avisa assim que um alerta de segurança atinge uma dependência, e o `bun audit` não pode acusar nada para uma mudança entrar. As atualizações são feitas na `main`, não por pull requests de robô.
 - O código é analisado pelo CodeQL, e as práticas do repositório pelo OpenSSF Scorecard.

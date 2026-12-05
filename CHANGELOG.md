@@ -19,7 +19,11 @@ Every release of Lastro: the `lastro` CLI (`@nakyo/lastro` on npm), the server w
 - References written from the code: `docs/cli.md` and `docs/mcp.md`, in English and Portuguese.
 - Every `.lastro/` file names its JSON Schema on its first line, for the editor.
 - `lastro init` in a repository that came with its `.lastro/` creates its project on this server from it.
-- Contributing guide, code of conduct, security policy, issue and pull request templates, `AGENTS.md`, Dependabot, CodeQL and OpenSSF Scorecard.
+- Contributing guide, code of conduct, security policy, issue and pull request templates, `AGENTS.md`, Dependabot security alerts, CodeQL and OpenSSF Scorecard.
+
+### Changed
+
+- Bun 1.4.5 builds and tests Lastro, and the server image runs on Node 26. The dependencies are on their latest minor versions. TypeScript stays on 6.0 until typescript-eslint supports 7.
 
 ### Fixed
 

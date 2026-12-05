@@ -34,5 +34,5 @@ A way for an agent to get past the gate (to change a locked criterion or test wi
 ## How releases are protected
 
 - The npm package is published from GitHub Actions with provenance, and the images carry their SBOM and provenance attestations.
-- Dependencies are watched by Dependabot, and `bun audit` must report nothing for a change to be merged.
+- Dependabot raises an alert as soon as an advisory touches a dependency, and `bun audit` must report nothing for a change to be merged. Updates are made on `main`, not by bot pull requests.
 - The code is scanned by CodeQL, and the repository's practices by the OpenSSF Scorecard.

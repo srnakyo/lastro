@@ -163,7 +163,7 @@ O plugin usa o `lastro login` da máquina. Ele traz os hooks, o servidor MCP `la
 
 ## Desenvolvimento
 
-Precisa de [Bun](https://bun.sh) 1.3, Node 22 e Postgres 16 (ou `docker compose -f docker/compose.dev.yml up -d`).
+Precisa de [Bun](https://bun.sh) 1.4, Node 22 ou mais novo e Postgres 16 (ou `docker compose -f docker/compose.dev.yml up -d`).
 
 ```bash
 bun install

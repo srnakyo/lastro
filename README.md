@@ -163,7 +163,7 @@ The plugin uses the machine's `lastro login`. It adds the hooks, the `lastro` MC
 
 ## Development
 
-Requirements: [Bun](https://bun.sh) 1.3, Node 22 and Postgres 16 (or `docker compose -f docker/compose.dev.yml up -d`).
+Requirements: [Bun](https://bun.sh) 1.4, Node 22 or later and Postgres 16 (or `docker compose -f docker/compose.dev.yml up -d`).
 
 ```bash
 bun install
