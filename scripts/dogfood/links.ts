@@ -148,4 +148,22 @@ export const LINKS: Record<string, Record<string, string[]>> = {
     "AC-1": [e("deliveries", "the project opens on its deliveries: each one where it is now and what it still misses (REQ-B0ARD)"), i("deliveries", "lists open deliveries first, each with its stage and what it misses")],
     "AC-2": [e("deliveries", "a delivery shows its line once and per loop, NOW and MISSING, and its test script as steps (REQ-D3PV1)")],
   },
+  "REQ-PR0J5": {
+    "AC-1": [
+      i("projects-page", "sums each project of the workspace as its own overview does, and leaves archived ones out (REQ-PR0J5 AC-1)"),
+      i("projects-page", "reads another workspace's projects only from that workspace (REQ-PR0J5 AC-1)"),
+    ],
+    "AC-2": [
+      u("projects-page", "sorts by name ignoring case and accents, by the latest run with the unverified last, by the most pending and by the least covered"),
+      u("projects-page", "finds by name, key or description, case and accents ignored, and counts the gates over what it found"),
+      u("projects-page", "filters by gate and cuts the page asked, keeping it within the pages"),
+      i("projects-page", "searches name, key and description without accents, counts each gate over the search, sorts and pages (REQ-PR0J5 AC-2)"),
+    ],
+    "AC-3": [
+      e("projects", "the projects page searches, filters by gate and pages, keeping it all in the address (REQ-PR0J5 AC-3)"),
+      e("projects", "the projects show as a table too, and the next visit opens on it (REQ-PR0J5 AC-3)"),
+      u("projects-page", "keeps only what differs from the defaults of the view, so a plain visit stays the bare page"),
+      u("projects-page", "drops what it does not know instead of failing the page, and takes cards until the person picks the table"),
+    ],
+  },
 };

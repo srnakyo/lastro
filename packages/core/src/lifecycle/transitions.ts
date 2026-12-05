@@ -35,7 +35,10 @@ export function allowedActors(from: RequirementStatus, to: RequirementStatus): A
   return EDGES[`${from}>${to}`] ?? [];
 }
 
+/** The statuses still to be done: not verified yet. */
+export const PENDING_STATUSES: readonly RequirementStatus[] = ["captured", "specified", "approved", "building", "reopened"];
+
 /** Pending means not verified yet: only what is still to be done counts. */
 export function isPending(status: RequirementStatus): boolean {
-  return ["captured", "specified", "approved", "building", "reopened"].includes(status);
+  return PENDING_STATUSES.includes(status);
 }

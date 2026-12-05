@@ -1,10 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CircleCheck, CircleDashed, CircleX } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Tooltip } from "@/components/ui/tooltip";
 import { ContentLanguage } from "./content-language";
+import { GateBadge, type Gate } from "./gate-badge";
 import { formatDateTime } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -18,18 +17,11 @@ export interface ProjectSummary {
   coverage: number;
   tests: { tests: number; passed: number; failed: number; pending: number };
   lastRun: { startedAt: string | Date } | null;
-  gate: "passing" | "failing" | "no_runs";
+  gate: Gate;
 }
-
-const GATE = {
-  passing: { icon: CircleCheck, tone: "success" as const },
-  failing: { icon: CircleX, tone: "danger" as const },
-  no_runs: { icon: CircleDashed, tone: "neutral" as const },
-};
 
 export function ProjectCard({ project }: { project: ProjectSummary }) {
   const { t, lang } = useI18n();
-  const gate = GATE[project.gate];
   return (
     <Link to="/projects/$key" params={{ key: project.key }} className="group block rounded-xl focus-visible:outline-offset-4">
       <Card className="flex h-full flex-col p-5 transition-[border-color,transform] duration-150 group-hover:-translate-y-0.5 group-hover:border-primary/40">
@@ -38,13 +30,7 @@ export function ProjectCard({ project }: { project: ProjectSummary }) {
             <h2 className="truncate text-[15px] font-semibold tracking-tight">{project.name}</h2>
             <p className="font-mono text-[11.5px] text-muted-foreground">{project.key}</p>
           </div>
-          <Tooltip content={t(`gate.help.${project.gate}`)}>
-            <span className="shrink-0">
-              <Badge tone={gate.tone}>
-                <gate.icon className="size-3.5" /> {t(`gate.${project.gate}`)}
-              </Badge>
-            </span>
-          </Tooltip>
+          <GateBadge gate={project.gate} />
         </div>
         {project.description && <p className="mt-2 line-clamp-2 text-[13px] text-muted-foreground">{project.description}</p>}
         <div className="mt-2 empty:hidden">

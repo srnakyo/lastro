@@ -13,6 +13,7 @@ export * from "./spec/incident";
 export * from "./spec/project";
 export * from "./spec/diagram";
 export * from "./spec/delivery";
+export * from "./spec/projects-page";
 export * from "./snapshot/schema";
 export * from "./run";
 export * from "./lock";

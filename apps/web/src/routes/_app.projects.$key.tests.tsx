@@ -1,16 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, CheckCircle2, FlaskConical, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
 import { z } from "zod";
 import { Pager } from "@/components/common/pager";
+import { SearchBox } from "@/components/common/search-box";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { TestsTable } from "@/components/quality/tests-table";
 import { UncoveredCard } from "@/components/quality/uncovered-card";
 import { EmptyState } from "@/components/states";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { testsQuery, uncoveredQuery, type TestsSearch } from "@/hooks/run-queries";
 import { useI18n } from "@/lib/i18n";
@@ -25,19 +24,6 @@ export const Route = createFileRoute("/_app/projects/$key/tests")({
   validateSearch: (s) => searchSchema.parse(s),
   component: Tests,
 });
-
-/** The search box: it asks the server once the typing pauses, not on every key. */
-function SearchBox({ value, onChange }: { value: string; onChange: (q: string) => void }) {
-  const { t } = useI18n();
-  const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
-  useEffect(() => {
-    if (text === value) return;
-    const timer = setTimeout(() => onChange(text), 300);
-    return () => clearTimeout(timer);
-  }, [text, value, onChange]);
-  return <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={t("tests.search")} className="ml-auto h-8 w-full max-w-[260px]" />;
-}
 
 function FilterTabs({ filter, counts, onFilter }: { filter: Filter; counts: Record<Filter, number> | undefined; onFilter: (f: Filter) => void }) {
   const { t } = useI18n();
@@ -88,7 +74,7 @@ function Tests() {
           <Card className={cn(isFetching && "opacity-70 transition-opacity")}>
             <div className="flex flex-wrap items-center gap-3 border-b px-5 py-3">
               <FilterTabs filter={search.filter} counts={data?.counts} onFilter={(filter) => go({ filter, page: 1 })} />
-              <SearchBox value={search.q} onChange={(q) => go({ q, page: 1 })} />
+              <SearchBox value={search.q} onChange={(q) => go({ q, page: 1 })} placeholder={t("tests.search")} className="ml-auto w-full max-w-[260px]" />
             </div>
             {!data ? <div className="grid gap-2 p-5">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-10 w-full" />)}</div> : data.items.length === 0 ? <p className="px-5 py-6 text-[13px] text-muted-foreground">{t("tests.none")}</p> : <TestsTable projectKey={key} tests={data.items} />}
             {data && <Pager page={data.page} pages={data.pages} size={data.size} total={data.total} onPage={(page) => go({ page })} />}

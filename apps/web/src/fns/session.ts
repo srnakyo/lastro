@@ -16,7 +16,7 @@ function browserLang(header: string | null): "en" | "pt-BR" | null {
 /** Who is signed in, their workspaces and saved preferences. Null user when signed out. */
 export const getViewer = createServerFn({ method: "GET" }).handler(async () => {
   const session = await auth.api.getSession({ headers: getRequest().headers });
-  const preferences = { lang: getCookie("lastro_lang") ?? browserLang(getRequest().headers.get("accept-language")), theme: getCookie("lastro_theme") ?? null };
+  const preferences = { lang: getCookie("lastro_lang") ?? browserLang(getRequest().headers.get("accept-language")), theme: getCookie("lastro_theme") ?? null, projectsView: getCookie("lastro_projects_view") ?? null };
   if (!session) return { user: null, workspaces: [], workspace: null, preferences, githubEnabled };
   const { workspaces, workspace } = await activeWorkspace(session.user.id);
   return {

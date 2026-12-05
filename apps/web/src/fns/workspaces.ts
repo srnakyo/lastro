@@ -25,8 +25,12 @@ export const switchWorkspace = createServerFn({ method: "POST" })
     return { slug: data.slug };
   });
 
+/** The screen preferences kept in a cookie: language, theme and how the projects page shows them. */
+export const PREFERENCES = ["lastro_lang", "lastro_theme", "lastro_projects_view"] as const;
+export type Preference = (typeof PREFERENCES)[number];
+
 export const setPreference = createServerFn({ method: "POST" })
-  .validator((d: unknown) => z.object({ name: z.enum(["lastro_lang", "lastro_theme"]), value: z.string().max(10) }).parse(d))
+  .validator((d: unknown) => z.object({ name: z.enum(PREFERENCES), value: z.string().max(10) }).parse(d))
   .handler(async ({ data }) => {
     setCookie(data.name, data.value, { ...cookie, httpOnly: false });
     return { ok: true };

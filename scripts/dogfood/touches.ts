@@ -32,4 +32,16 @@ export const TOUCHES: Record<string, string[]> = {
   "REQ-S8CR1": ["packages/shared/src/spec/requirement.ts", "packages/shared/src/starter-config.ts", "packages/shared/src/test-suggestions.ts"],
   "REQ-D3PV1": ["packages/core/src/deliveries/advance.ts", "packages/core/src/deliveries/checks.ts", "packages/core/src/deliveries/conditions.ts", "packages/core/src/deliveries/items.ts", "packages/core/src/deliveries/loop.ts", "packages/core/src/deliveries/merge.ts", "packages/core/src/deliveries/service.ts", "packages/core/src/deliveries/stages.ts", "packages/core/src/deliveries/view.ts", "packages/cli/src/commands/delivery.ts"],
   "REQ-B0ARD": ["apps/web/src/components/deliveries/delivery-card.tsx", "apps/web/src/components/deliveries/delivery-stepper.tsx", "apps/web/src/components/deliveries/now-card.tsx", "apps/web/src/components/deliveries/test-script.tsx", "apps/web/src/routes/_app.projects.$key.index.tsx", "apps/web/src/routes/_app.projects.$key.deliveries.$code.tsx"],
+  "REQ-PR0J5": [
+    "packages/core/src/overview/workspace.ts",
+    "packages/core/src/overview/projects-page.ts",
+    "packages/shared/src/spec/projects-page.ts",
+    "apps/web/src/routes/_app.index.tsx",
+    "apps/web/src/components/projects/projects-toolbar.tsx",
+    "apps/web/src/components/projects/projects-table.tsx",
+    "apps/web/src/components/projects/projects-search.ts",
+    "apps/web/src/components/projects/gate-badge.tsx",
+    "apps/web/src/components/common/pager.tsx",
+    "apps/web/src/components/common/search-box.tsx",
+  ],
 };

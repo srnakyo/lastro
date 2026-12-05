@@ -1,16 +1,26 @@
-import { overviewService, projectsService } from "@lastro/core";
-import { projectKeySchema, starterProjectConfig } from "@lastro/shared";
+import { overviewService, projectsPage, projectsService, workspaceSummaries } from "@lastro/core";
+import { projectKeySchema, projectsPageSchema, starterProjectConfig } from "@lastro/shared";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { activeWorkspace, requireProject, requireUser } from "./context.server";
 
-/** Home: one line per project of the active workspace with its numbers. */
+/** Every project of the active workspace with its numbers: what ⌘K jumps to. */
 export const listProjects = createServerFn({ method: "GET" }).handler(async () => {
   const { user } = await requireUser();
   const { workspace } = await activeWorkspace(user.id);
   if (!workspace) return [];
-  return overviewService.workspace(workspace.id);
+  return workspaceSummaries(workspace.id);
 });
+
+/** The projects page: one page of the active workspace's projects, searched, filtered and sorted. */
+export const listProjectsPage = createServerFn({ method: "GET" })
+  .validator((d: unknown) => projectsPageSchema.parse(d))
+  .handler(async ({ data }) => {
+    const { user } = await requireUser();
+    const { workspace } = await activeWorkspace(user.id);
+    if (!workspace) return null;
+    return projectsPage(workspace.id, data);
+  });
 
 export const createProject = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ key: projectKeySchema, name: z.string().min(1), description: z.string().optional() }).parse(d))
