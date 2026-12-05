@@ -2,7 +2,7 @@
 #   docker build -f docker/Dockerfile -t lastro .
 # Targets: "web" (default, the server) and "migrate" (applies the database migrations and exits).
 
-FROM oven/bun:1.3.2 AS build
+FROM oven/bun:1.4.5 AS build
 WORKDIR /repo
 COPY . .
 RUN bun install --frozen-lockfile \
