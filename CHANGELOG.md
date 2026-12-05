@@ -4,9 +4,12 @@ Every release of Lastro: the `lastro` CLI (`@nakyo/lastro` on npm), the server w
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-05
+
 ### Fixed
 
 - A release waits until npm serves the new version before it registers it in the MCP Registry.
+- The demo leaves Lastro's own project out. Its tests run in this repository and never in the demo, so there it showed 48 requirements that nobody had verified.
 
 ## [0.19.0] - 2026-12-05
 

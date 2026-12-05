@@ -3,7 +3,7 @@
   "name": "io.github.srnakyo/lastro",
   "title": "Lastro",
   "description": "Requirements with the requester's words, tests per criterion and a quality gate for AI agents",
-  "version": "0.19.0",
+  "version": "0.19.1",
   "websiteUrl": "https://github.com/srnakyo/lastro",
   "repository": {
     "url": "https://github.com/srnakyo/lastro",
@@ -23,7 +23,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@nakyo/lastro",
-      "version": "0.19.0",
+      "version": "0.19.1",
       "transport": {
         "type": "stdio"
       },

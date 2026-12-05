@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Lastro API",
-    "version": "0.19.0",
+    "version": "0.19.1",
     "summary": "Requirements, evidence and quality gates for AI-driven development",
     "description": "The REST API the lastro CLI and agents use. Every call carries a token (Authorization: Bearer lst_...): an agent's, from `lastro login` or Workspace settings › Access tokens, or a person's. Every answer says the server's version in x-lastro-version. The MCP endpoint is /api/mcp.",
     "license": {

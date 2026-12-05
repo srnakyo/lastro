@@ -2,8 +2,8 @@
 #   curl -fsSLO https://raw.githubusercontent.com/srnakyo/lastro/main/docker/compose.demo.yml
 #   docker compose -f compose.demo.yml up -d
 # Then open http://localhost:4317 and sign in as dev@lastro.local with the password lastro-dev-password.
-# It has a fictional store (shop-demo) with requirements, runs, gates, deliveries and agent sessions, and
-# Lastro's own requirements (lastro). LASTRO_PORT=4400 serves it on another port.
+# It has a fictional store (shop-demo) with requirements, runs, gates, deliveries and agent sessions, and an
+# empty project (billing-demo) to start one from scratch. LASTRO_PORT=4400 serves it on another port.
 # A DEMO ONLY: its passwords and secret are public. Never put it on the internet; compose.prod.yml is for that.
 # docker compose -f compose.demo.yml down -v removes it and its data.
 name: lastro-demo
@@ -51,7 +51,7 @@ services:
   seed:
     image: ghcr.io/srnakyo/lastro-migrate:${LASTRO_VERSION:-latest}
     working_dir: /repo
-    command: ["bun", "scripts/seed-dev.ts"]
+    command: ["bun", "scripts/seed-dev.ts", "--demo"]
     environment:
       <<: *database
       LASTRO_URL: http://localhost:${LASTRO_PORT:-4317}

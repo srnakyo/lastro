@@ -1,5 +1,5 @@
 /** Lastro's version: the CLI, the server with its API and MCP endpoint, and the Claude Code plugin ship under it together. `bun scripts/release.ts <version>` sets it everywhere. */
-export const LASTRO_VERSION = "0.19.0";
+export const LASTRO_VERSION = "0.19.1";
 
 /** The header every answer of the API carries, so a CLI knows which Lastro it talks to. */
 export const VERSION_HEADER = "x-lastro-version";
