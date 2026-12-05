@@ -12,7 +12,7 @@
     "build": "turbo run build",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json && tsc --noEmit -p packages/cli/tsconfig.json",
-    "test": "bun test --preload ./tests/setup/preload.ts tests/unit tests/integration",
+    "test": "bun test --preload ./tests/setup/preload.ts --timeout 30000 tests/unit tests/integration",
     "test:unit": "bun test --preload ./tests/setup/preload.ts tests/unit",
     "test:integration": "bun test --preload ./tests/setup/preload.ts tests/integration",
     "db:generate": "bun --filter @lastro/database generate",

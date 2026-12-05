@@ -38,7 +38,7 @@ describe("--json and the exit codes, the same for every command (REQ-JS0N2)", ()
     expect(JSON.parse(doctor.stdout)).toEqual({ valid: true, problems: [] });
     // Without --json the same command speaks to a person.
     expect((await run(["doctor"])).stdout).toContain(".lastro/ is valid");
-  }, 30_000);
+  });
 
   it("ends with a code for each way it can fail, and with --json says the error as JSON", async () => {
     const { run } = await linkedRepo();
@@ -57,11 +57,11 @@ describe("--json and the exit codes, the same for every command (REQ-JS0N2)", ()
     const outside = await lastro(["--json", "pending"], { cwd: tempRepo(), url: api.url, token: "lst_x" });
     expect(outside.code).toBe(exit("NOT_SET_UP"));
     expect(JSON.parse(outside.stdout).error.message).toContain("lastro init");
-  }, 30_000);
+  });
 
   it("lists its exit codes in the help", async () => {
     const help = await lastro(["--help"], { cwd: tempRepo(), url: api.url, token: "" });
     expect(help.code).toBe(0);
     for (const e of EXIT_CODES) expect(help.stdout).toContain(`  ${e.code}  ${e.meaning}`);
-  }, 30_000);
+  });
 });

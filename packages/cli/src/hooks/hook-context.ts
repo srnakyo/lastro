@@ -31,6 +31,9 @@ export function hookContext(event: string, input: HookInput, dialect: Dialect): 
   }
 }
 
-/** What the agent did, for the dashboard: what runs now and the history. A hook never fails on it. */
+/** How long a hook waits for the server to take an event: the agent's tool call waits on the hook. */
+export const EVENT_TIMEOUT_MS = 3_000;
+
+/** What the agent did, for the dashboard: what runs now and the history. A hook never fails on it, nor waits long. */
 export const agentEvent = (c: HookCtx, kind: string, payload: Record<string, unknown> = {}) =>
-  c.client.post(`/projects/${c.project}/agent-events`, { agent: c.dialect.agent, session: c.session, kind, payload }).catch(() => undefined);
+  c.client.post(`/projects/${c.project}/agent-events`, { agent: c.dialect.agent, session: c.session, kind, payload }, { timeoutMs: EVENT_TIMEOUT_MS }).catch(() => undefined);

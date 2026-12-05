@@ -47,6 +47,7 @@ acceptance:
       - tests/integration/cli-setup.test.ts::refuses the same edit from Gemini CLI and Cursor, each in its agent's words
       - tests/integration/cli-setup.test.ts::sets Codex up and refuses its patch to the .lastro/ export, in Codex's format
       - tests/integration/cli-setup.test.ts::tells an agent in a folder that is not a Lastro project how it starts one, in the way that agent calls it
+      - tests/integration/hook-run.test.ts::answer the agent without waiting long on a server that does not take its events
       - tests/integration/hook-run.test.ts::let the agent go on when the server does not answer, the JSON or a kept run is broken, or this machine has no login
       - tests/integration/hook-run.test.ts::refuse an edit to the .lastro/ export in each agent's format, and record the refusal
       - tests/integration/hook-run.test.ts::start a session with the project's context, and record the prompts, the files edited or changed by a command, and the end
