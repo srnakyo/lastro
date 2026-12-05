@@ -72,6 +72,8 @@ for (const theme of ["dark", "light"] as const) {
     await page.goto(`${BASE}${shot.path}`);
     await page.waitForLoadState("networkidle");
     await shot.before?.(page);
+    // A whole page has no bottom right: the dock of what runs now would float over its middle.
+    if (shot.full) await page.addStyleTag({ content: 'aside[aria-label="Running now"] { display: none !important; }' });
     const file = `${OUT}${shot.name}${theme === "light" ? "-light" : ""}.png`;
     await page.screenshot({ path: file, fullPage: shot.full ?? false });
     console.log(file);

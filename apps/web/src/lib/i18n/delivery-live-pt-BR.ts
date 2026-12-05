@@ -16,6 +16,7 @@ export const deliveryLivePtBR: Record<keyof typeof deliveryLiveEn, string> = {
   "dlv.gate.link.held": "segura o próximo",
   "dlv.waves.after": "Começa quando a onda {n} terminar",
   "dlv.waves.first": "Começa com a construção",
+  "dlv.waves.step": "1 passo",
   "dlv.waves.steps": "{n} passos",
   "dlv.waves.criteria": "{done} de {total} critérios",
   "dlv.crit.done": "Testes passando",

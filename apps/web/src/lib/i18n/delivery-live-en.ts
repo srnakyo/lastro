@@ -15,6 +15,7 @@ export const deliveryLiveEn = {
   "dlv.gate.link.held": "holds the next",
   "dlv.waves.after": "Starts when wave {n} ends",
   "dlv.waves.first": "Starts with the build",
+  "dlv.waves.step": "1 step",
   "dlv.waves.steps": "{n} steps",
   "dlv.waves.criteria": "{done} of {total} criteria",
   "dlv.crit.done": "Its tests pass",

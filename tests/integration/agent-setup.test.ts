@@ -12,8 +12,8 @@ const agent = { type: "agent" as const, id: "token:lst_setup" };
 describe("the agent sets a project up by itself, and what loosens a rule is named in the audit", () => {
   it("creates a project with the standard start, whatever configuration it sends", async () => {
     const { workspace } = await createProject();
-    const lax = projectConfigSchema.parse({ project: "waship", language: "pt-BR", tests: { examples_in_tests: false }, types: {} });
-    const project = await projectsService.create(workspace.id, agent, { key: "waship", name: "WAship", config: lax });
+    const lax = projectConfigSchema.parse({ project: "freight-app", language: "pt-BR", tests: { examples_in_tests: false }, types: {} });
+    const project = await projectsService.create(workspace.id, agent, { key: "freight-app", name: "Freight app", config: lax });
     const config = projectConfigSchema.parse(project.config);
     expect(config.language).toBe("pt-BR");
     expect(config.tests.examples_in_tests).toBe(true);

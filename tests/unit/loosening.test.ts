@@ -4,7 +4,7 @@ import { loosenings } from "../../packages/core/src/projects/loosening";
 
 /** A project as configured before 0.17: red first on, the stop held, the ui type asking unit and e2e tests. */
 const base = () => {
-  const c = starterProjectConfig("waship");
+  const c = starterProjectConfig("freight-app");
   c.tests.red_first = true;
   c.gate.block_agent_stop = true;
   type(c, "ui").tests.levels = ["unit", "e2e"];

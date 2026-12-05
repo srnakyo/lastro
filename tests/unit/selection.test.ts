@@ -33,7 +33,7 @@ describe("the tests a command runs for the requirements being verified", () => {
   it("runs a selecting command once for the requirements' tests, and does not run it for a requirement with none at its level", async () => {
     const root = mkdtempSync(join(tmpdir(), "lastro-select-"));
     const config = projectConfigSchema.parse({
-      project: "waship",
+      project: "freight-app",
       tests: { levels },
       commands: { integration: { run: "echo {files} > selected.txt", level: "integration" } },
       types: { behavior: { flow: ["integration"] } },

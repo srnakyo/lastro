@@ -51,12 +51,34 @@ flowchart LR
 - **Tests that prove something.** Each requirement type says which tests it needs (unit, integration, end to end with Playwright, in every condition) and how much of the code it touches they must run (function and line coverage, read from LCOV). A test must fail on a Lastro run before it passes, and the requester's numbers must be in it. A requirement is not verified until all of that holds. Tests run in the dev environment: what only staging or production can check goes on the criterion as one line for you (`lastro req elsewhere`), and `lastro req work` suggests the tests a requirement still needs, one line each.
 - **Agnostic.** Claude Code first, with a CLI and an MCP server for any agent, on any stack whose tests write JUnit and whose linters write SARIF.
 
+## See it work
+
+**What runs now.** Every project with an agent at work floats as a tab at the bottom right of every screen, the latest at the right. A tab opens the project's delivery now, and the delivery shows the machines the agents run on, with their slots in use.
+
+![The projects running now as tabs at the bottom right; one opens its delivery and the machines its agents run on](docs/gifs/running-now.gif)
+
+**A delivery in depth.** How far it is as a whole, the critics that read each stage, each wave opening to its criteria marked by their tests, and the test script with how long the steps ahead take and OPEN at the screen.
+
+![A delivery building: overall progress, critics, a wave opened to its criteria and the test script with OPEN](docs/gifs/delivery.gif)
+
+**The scope, gate by gate.** The five scope questions close in order: answering the one asked closes its gate and opens the next.
+
+![Answering the scope question asked closes its gate and opens the next one](docs/gifs/scope.gif)
+
+**The OK to merge.** The pull request at the head the review read, clean and with CI green. A person gives the OK for that SHA, never an agent, and the delivery can merge; the card has the commands to merge at that head, to record it and to roll it back.
+
+![At the merge, a person gives the OK for the head reviewed and every condition is met](docs/gifs/merge.gif)
+
+**The check in production, live.** Where it runs, as which test account, at which commit, each automated step as the agent records it; when the last one passes, the delivery is done.
+
+![The check in production: the last automated step passes live and the delivery is delivered](docs/gifs/production.gif)
+
 ## The dashboard
 
 | | |
 |---|---|
 | ![A delivery: its stages once and per loop, NOW and MISSING, the waves and what happened](docs/screenshots/delivery.png) | ![Project overview: where the project stands, what to do now and who does it, then coverage, tests, runs and activity](docs/screenshots/overview.png) |
-| **Deliveries:** the line of stages, done once and again each loop, what it is doing NOW and what is MISSING, the waves, the test script to check step by step and what happened, followed live | **Overview:** where the project stands, what to do now and who does it, coverage, tests, runs and activity |
+| **Deliveries:** how far each one is, the line of stages, done once and again each loop, what it is doing NOW and what is MISSING, the scope as gates, the waves, the critics, the test script to check step by step, the merge with its pull request and the check in production, followed live | **Overview:** where the project stands, what to do now and who does it, coverage, tests, runs and activity |
 | ![A requirement: the quote next to its source, criteria, QA flow and gate](docs/screenshots/requirement.png) | ![Test catalog with history, flaky and orphan tests](docs/screenshots/tests.png) |
 | **Requirements:** the quote next to the source passage, fields, criteria as scripts, revisions, tests by level, the live QA flow and what still holds it back | **Tests:** every test seen in a run, its history, flaky and orphan tests, criteria without a test |
 | ![A run with its stages per condition and the failing test](docs/screenshots/run.png) | ![Diagrams: QA flow, traceability, module map and lifecycle](docs/screenshots/diagrams.png) |
@@ -135,6 +157,7 @@ cp .env.example .env                      # point LASTRO_DATABASE_URL and LASTRO
 (cd packages/database && bunx prisma migrate deploy && bunx prisma generate)
 (cd apps/web && bun run dev)              # http://localhost:4317
 bun scripts/seed-dev.ts                   # dev@lastro.local / lastro-dev-password, with the shop-demo project
+bun scripts/screenshots.ts                # the README pictures and, on a demo database, the GIFs (scripts/gifs.ts)
 bun run test                              # unit and integration tests against lastro_test
 bunx playwright test                      # the real screens, desktop and phone
 bunx eslint . && bun audit

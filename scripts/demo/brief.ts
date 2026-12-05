@@ -55,4 +55,5 @@ export const SHOP_CONFIG = {
     ui: { required: ["where"], flow: [{ run: "e2e", conditions: ["desktop", "mobile", "dark"] }, { check: "preview", manual: true, by: "client" }], tests: { levels: ["e2e"] } },
   },
   global_flow: ["lint"],
+  app: { local_url: "http://localhost:5173", production_url: "https://shop.example.com" },
 };
