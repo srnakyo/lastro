@@ -28,6 +28,7 @@ Every release of Lastro: the `lastro` CLI (`@nakyo/lastro` on npm), the server w
 - The guide and the access tokens show `lastro login --url` with the server's address with no hydration error when the page is opened by its address.
 - Documents with no diagram and no PDF are built without starting a browser.
 - A hook waits at most 3 seconds for the server to take an agent event: a slow server no longer holds the agent's tool call.
+- A whole suite that ends with an error no longer fails a requirement for its screen tests, which that suite never runs: it answers for the tests at the levels no other command runs.
 
 ## [0.18.0] - 2026-12-04
 

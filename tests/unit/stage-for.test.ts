@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { projectConfigSchema } from "@lastro/shared";
 import { stageFor, type StageRun } from "../../packages/runner/src/verify";
 
 const result = (ref: string, status: "passed" | "failed") => ({ ref, file: ref.split("::")[0] ?? ref, name: ref.split("::")[1] ?? ref, status, durationMs: 1, message: null });
@@ -17,6 +18,19 @@ describe("a suite several requirements share", () => {
   it("goes by the exit code when the suite wrote no test results, or the requirement links no test", () => {
     expect(stageFor(suite([]), { code: "REQ-A", type: "behavior", touches: [], tests: ["x::y"] }).status).toBe("failed");
     expect(stageFor(shared, { code: "REQ-B", type: "behavior", touches: [] }).status).toBe("failed");
+  });
+
+  it("answers for the tests it runs: a whole suite that ended with an error does not fail a requirement for its screen tests", () => {
+    const config = projectConfigSchema.parse({
+      project: "p",
+      tests: { levels: { unit: ["tests/unit/**"], e2e: ["tests/e2e/**"] } },
+      commands: { unit: { run: "bun test", report: { junit: "unit.xml" } }, e2e: { run: "playwright test", level: "e2e", report: { junit: "e2e.xml" } } },
+      types: { ui: { flow: ["unit", "e2e"] } },
+    });
+    const ended = { ...suite([result("tests/unit/dock.test.ts::groups by project", "passed")]), stage: "unit" };
+    const dock = { code: "REQ-RNW0K", type: "ui", touches: [], tests: ["tests/unit/dock.test.ts::groups by project", "tests/e2e/dock.spec.ts::floats at the bottom right"] };
+    expect(stageFor(ended, dock, config).status).toBe("passed");
+    expect(stageFor(ended, { ...dock, tests: [...dock.tests, "tests/unit/gone.test.ts::did not build"] }, config).status).toBe("failed");
   });
 
   it("fails on an error finding even when the requirement's tests passed", () => {
