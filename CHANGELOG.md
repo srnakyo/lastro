@@ -4,6 +4,17 @@ Every release of Lastro: the `lastro` CLI (`@nakyo/lastro` on npm), the server w
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-06
+
+### Fixed
+
+- A failing test's message keeps its line breaks. Bun writes them as `&#10;` in its JUnit report, and Lastro showed them like that. The terminal now prints the message on one line, with what was expected next to the assertion.
+- When one command runs the tests of several requirements, each requirement's stage shows its own tests. Before, the first requirement showed them all, another one's failure included, and the others showed none.
+- "Since the previous run" leaves out a test that only other requirements link, and says "compared with the previous run of this commit" when both runs are of the same commit.
+- On a run's page, a long output or command stays in its column instead of running under the cards on the right, and a test's message keeps its lines.
+- `examples/coupon` runs only each requirement's tests, so its verify no longer warns about its own configuration. The demo store's runs show their commands as the runner fills them.
+- The page that authorizes a terminal says what stays with a person: tokens, members, loosening a test rule and the OK to merge. The empty projects page points to `lastro init`.
+
 ## [0.19.1] - 2026-12-05
 
 ### Fixed

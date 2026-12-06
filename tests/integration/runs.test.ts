@@ -26,6 +26,15 @@ async function building(flow: unknown[] = ["unit"]) {
   return { ...ctx, code: req.code };
 }
 
+/** A run of one stage of the requirement that reports these tests, as a suite that runs every test does. */
+function withResults(code: string, results: [string, "passed" | "failed"][]): RunReportInput {
+  const r = report(code, "passed");
+  const stage = r.stages[0];
+  if (!stage) throw new Error("no stage");
+  const result = ([ref, status]: [string, "passed" | "failed"]) => ({ ref, file: ref.split("::")[0] ?? ref, name: ref.split("::")[1] ?? ref, status, durationMs: 1, message: null });
+  return { ...r, stages: [{ ...stage, status: results.some(([, s]) => s === "failed") ? "failed" : "passed", results: results.map(result) }] };
+}
+
 const report = (code: string, status: "passed" | "failed", tree = "sha256:a"): RunReportInput => ({
   trigger: "agent",
   commit: "abc1234",
@@ -182,17 +191,23 @@ describe("automatic checks and run comparison", () => {
 
   it("lists the tests that started failing and those passing again in separate lists (REQ-S9A2B)", async () => {
     const { project, code } = await building();
-    const two = (a: "passed" | "failed", b: "passed" | "failed") => {
-      const r = report(code, "passed");
-      const stage = r.stages[0];
-      if (!stage) throw new Error("no stage");
-      const result = (ref: string, status: "passed" | "failed") => ({ ref, file: ref.split("::")[0] ?? ref, name: ref.split("::")[1] ?? ref, status, durationMs: 1, message: null });
-      return { ...r, stages: [{ ...stage, status: "failed" as const, results: [result(TEST_REF, a), result("tests/discount.test.ts::annual plan", b)] }] };
-    };
+    const two = (a: "passed" | "failed", b: "passed" | "failed") => withResults(code, [[TEST_REF, a], ["tests/discount.test.ts::annual plan", b]]);
     await runsService.record(project.id, agent, two("passed", "failed"));
     const second = await runsService.record(project.id, agent, two("failed", "passed"));
     const detail = await runsService.get(project.id, second.runId);
     expect(detail.comparisons[0]).toMatchObject({ newlyFailing: [TEST_REF], newlyPassing: ["tests/discount.test.ts::annual plan"] });
+  });
+
+  it("leaves out of a requirement's comparison a test that only another requirement links (REQ-S9A2B)", async () => {
+    const { project, actor, code } = await building();
+    const source = await database().source.findFirstOrThrow({ where: { projectId: project.id } });
+    const input = discountRequirement(source.code);
+    const other = "tests/discount.test.ts::annual plan";
+    await requirementsService.create(project.id, actor, { ...input, criteria: [{ code: "AC-1", text: input.criteria[0]?.text ?? "", tests: [other] }] });
+    await runsService.record(project.id, agent, withResults(code, [[TEST_REF, "passed"], [other, "passed"]]));
+    const second = await runsService.record(project.id, agent, withResults(code, [[TEST_REF, "passed"], [other, "failed"]]));
+    const detail = await runsService.get(project.id, second.runId);
+    expect(detail.comparisons[0]).toMatchObject({ requirement: code, newlyFailing: [], newlyPassing: [] });
   });
 });
 

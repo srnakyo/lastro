@@ -30,7 +30,7 @@ export function RunChanges({ projectKey, run }: { projectKey: string; run: RunDe
                 <span className="font-mono font-medium">{c.requirement}</span>
                 {c.previousId ? (
                   <Link to="/projects/$key/runs/$id" params={{ key: projectKey, id: c.previousId }} className="shrink-0 whitespace-nowrap text-primary hover:underline">
-                    {t("run.previousOf", { commit: c.previousCommit ?? c.previousId.slice(0, 8) })}
+                    {c.previousCommit && c.previousCommit === run.commit ? t("run.previousSameCommit") : t("run.previousOf", { commit: c.previousCommit ?? c.previousId.slice(0, 8) })}
                   </Link>
                 ) : (
                   <span className="text-muted-foreground">{t("run.changes.first")}</span>

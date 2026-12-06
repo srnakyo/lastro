@@ -51,6 +51,7 @@ export const qualityPtBR: Record<keyof typeof qualityEn, string> = {
   "run.changes.first": "Primeira execução deste projeto.",
   "run.previous": "Execução anterior",
   "run.previousOf": "comparado com a execução {commit}",
+  "run.previousSameCommit": "comparado com a execução anterior deste commit",
   "run.newlyFailing": "Passaram a falhar",
   "run.newlyPassing": "Voltaram a passar",
   "run.artifacts": "Artefatos",

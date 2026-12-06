@@ -17,7 +17,7 @@ function Results({ stage }: { stage: Stage }) {
         <li key={r.id} className="flex items-start gap-3 px-3 py-2">
           <div className="min-w-0 flex-1">
             <p className="break-words font-mono text-[12px]">{r.test.ref}</p>
-            {r.message && <p className="mt-0.5 text-[12px] text-destructive">{r.message}</p>}
+            {r.message && <p className="mt-0.5 whitespace-pre-wrap break-words text-[12px] text-destructive">{r.message.trim()}</p>}
           </div>
           <span className="tabular text-[12px] text-muted-foreground">{formatDuration(r.durationMs)}</span>
           <ResultBadge status={r.status} />
@@ -80,8 +80,8 @@ export function RunStageRow({ projectKey, stage }: { projectKey: string; stage: 
         <span className="tabular w-16 text-right text-[12px] text-muted-foreground">{formatDuration(stage.durationMs)}</span>
         <RunBadge status={stage.status} />
       </summary>
-      <div className="grid min-w-0 gap-3 px-5 pb-4 sm:pl-12">
-        {stage.command && <p className="font-mono text-[12px] text-muted-foreground">$ {stage.command}{stage.exitCode !== null ? `  → exit ${stage.exitCode}` : ""}</p>}
+      <div className="grid min-w-0 grid-cols-1 gap-3 px-5 pb-4 sm:pl-12">
+        {stage.command && <p className="break-words font-mono text-[12px] text-muted-foreground">$ {stage.command}{stage.exitCode !== null ? `  → exit ${stage.exitCode}` : ""}</p>}
         {stage.reference && <p className="text-[12.5px]">{t("run.reference")}: <span className="font-mono">{stage.reference}</span></p>}
         {stage.results.length > 0 && <Results stage={stage} />}
         {stage.findings.length > 0 && <Findings stage={stage} />}

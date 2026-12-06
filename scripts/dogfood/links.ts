@@ -58,7 +58,7 @@ export const LINKS: Record<string, Record<string, string[]>> = {
   },
   "REQ-F4STV": {
     "AC-1": [i("fast-verify", "says which test command runs every test of the project on each verify"), u("fast-runner", "names the test commands that run more than the requirement's tests")],
-    "AC-2": [i("fast-verify", "runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change"), u("fast-runner", "leaves the slow tests out of the command and reports them skipped, so their last pass stands"), u("fast-runner", "does not run the command when every test it would run is slow, and still reports them")],
+    "AC-2": [i("fast-verify", "runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change"), u("fast-runner", "leaves the slow tests out of the command and reports them skipped, so their last pass stands"), u("fast-runner", "does not run the command when every test it would run is slow, and still reports them"), u("stage-for", "keeps, from a command that picked the tests of several requirements, only each one's own results (REQ-F4STV)"), i("example-project", "goes from a clone to a green gate: init creates its project from its .lastro/, verify proves both requirements")],
     "AC-3": [i("fast-verify", "runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change")],
     "AC-4": [u("fast-runner", "checks no coverage when the run did not measure it")],
     "AC-5": [u("verify-queue", "run once for every requirement asked in the same burst, then once more for those asked while it ran"), u("verify-queue", "adds what changed to the requirements named when one call names nothing, and runs each call alone when the batch fails as a whole"), u("verify-queue", "answers each call with its own requirements and names the others that ran with them")],
@@ -70,7 +70,7 @@ export const LINKS: Record<string, Record<string, string[]>> = {
     "AC-3": [i("agent-unblocked", "go only to the requirement the agent names, and to none when several are in building and nothing tells")],
   },
   "REQ-R3TRY": {
-    "AC-1": [i("cli-runs", "shows the failing test with its message, verifies the failed requirement again alone, and passes"), u("verify-report", "lists each failing test once, with the first line of its message, and caps the list")],
+    "AC-1": [i("cli-runs", "shows the failing test with its message, verifies the failed requirement again alone, and passes"), u("verify-report", "lists each failing test once, with its message on one line, and caps the list"), u("verify-report", "reads the line breaks bun writes as character references, and shows what was expected next to the assertion")],
     "AC-2": [i("cli-runs", "lists the runs and shows a run's failing tests with their message")],
   },
   "REQ-T3D5V": {
@@ -113,7 +113,7 @@ export const LINKS: Record<string, Record<string, string[]>> = {
     "AC-2": [i("runs", "builds the test catalog with flaky and orphan tests and compares a run with the previous one"), i("linked-tests", "leaves out a test no criterion links, and one taken out of its requirement, red or not"), i("linked-tests", "takes the newest run's result, keeps it when an older run is sent later, and ignores a proof run"), e("quality", "the test catalog shows flaky and orphan tests and the criteria without a test")],
   },
   "REQ-R6Y9A": { "AC-1": [u("diagrams", "colors each stage and condition by its latest result (REQ-R6Y9A)"), e("diagrams", "the QA flow of a requirement colors each stage by its latest result (REQ-R6Y9A)")] },
-  "REQ-S9A2B": { "AC-1": [i("runs", "lists the tests that started failing and those passing again in separate lists (REQ-S9A2B)"), e("runs", "a run says which tests passed again since the previous run, and links to it (REQ-S9A2B)")] },
+  "REQ-S9A2B": { "AC-1": [i("runs", "lists the tests that started failing and those passing again in separate lists (REQ-S9A2B)"), i("runs", "leaves out of a requirement's comparison a test that only another requirement links (REQ-S9A2B)"), e("runs", "a run says which tests passed again since the previous run, and links to it (REQ-S9A2B)"), e("runs", "a failing stage's output stays in its column, and a run says when it is compared with an earlier run of its commit (REQ-S9A2B)")] },
   "REQ-R3V1S": {
     "AC-1": [i("revisions", "keeps an approved or building requirement where it is, as a revision with its reason and what it was"), i("revisions", "quotes another passage of the source as a revision, the old quote kept in it"), i("lifecycle", "keeps an approved requirement approved when its spec changes: a revision, not a new approval"), i("autonomy", "lets the agent change an approved requirement by itself, as a revision recorded as the agent's")],
     "AC-2": [i("revisions", "approves without locking, and records when it was approved"), i("revisions", "is not a revision while the spec is still written, and nothing for an unlock before delivery"), i("deliveries", "goes from the scope to production, opening a new loop when the local test fails, and the merge delivers and locks")],

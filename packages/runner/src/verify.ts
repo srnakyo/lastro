@@ -147,7 +147,18 @@ export function stageFor(stage: Omit<StageRun, "requirement">, req: RequirementT
   const mine = config && command ? ownTestsAt(config, stage.stage, req.tests) : [];
   const unbuilt = stage.exitCode !== null && stage.exitCode !== 0 && mine.some((ref) => !reported.has(ref));
   const failed = unbuilt || stage.results.some((r) => own.has(r.ref) && (r.status === "failed" || r.status === "error")) || stage.findings.some((f) => f.level === "error");
-  return { ...stage, status: failed ? "failed" : "passed" };
+  const results = command && selects(command) ? ownResults(stage.results, req) : stage.results;
+  return { ...stage, results, status: failed ? "failed" : "passed" };
+}
+
+/**
+ * A command that picks its tests ran, in one go, the tests of every requirement of the batch: each requirement
+ * keeps the results of its own, linked or named after it, so a failure is never shown under another one.
+ */
+function ownResults(results: TestCaseResult[], req: RequirementToVerify): TestCaseResult[] {
+  const own = new Set(req.tests ?? []);
+  const named = new RegExp(namedPattern(req.code));
+  return results.filter((r) => own.has(r.ref) || named.test(r.name));
 }
 
 /**

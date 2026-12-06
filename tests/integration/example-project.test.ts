@@ -45,6 +45,13 @@ describe("the example project (REQ-XMP1E)", () => {
     const verify = await cli(["verify", "REQ-CPN01", "REQ-CPN02", "--json"]);
     expect(verify.code).toBe(0);
     expect(JSON.parse(verify.stdout)).toMatchObject({ pass: true, red: [] });
+    // Each requirement runs only its own tests, and its stage keeps their results: nothing warns, and one run
+    // proves both, with no second run of one of them alone.
+    expect(verify.stderr).not.toContain("runs every test of the project");
+    expect(await database().run.count({ where: { projectId: project.id } })).toBe(1);
+    const refsOf = async (code: string) => (await database().testResult.findMany({ where: { runStage: { requirement: { projectId: project.id, code } } }, select: { test: { select: { ref: true } } } })).map((r) => r.test.ref).sort();
+    expect(await refsOf("REQ-CPN01")).toEqual(["tests/coupon.test.ts::refuses a second coupon"]);
+    expect(await refsOf("REQ-CPN02")).toEqual(["tests/coupon.test.ts::floors the total at shipping", "tests/coupon.test.ts::takes the coupon off the subtotal"]);
     expect((await cli(["init"])).stdout).toContain("already initialized");
 
     // Its README: break the rule and verify again, and the requirement it breaks goes red.

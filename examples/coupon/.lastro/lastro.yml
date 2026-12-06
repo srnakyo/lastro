@@ -30,7 +30,7 @@ approval:
     - dev
 commands:
   unit:
-    run: bun test --reporter=junit --reporter-outfile=.lastro/.out/unit.xml --coverage --coverage-reporter=lcov --coverage-dir=coverage
+    run: bun test {files} -t '{names}' --reporter=junit --reporter-outfile=.lastro/.out/unit.xml --coverage --coverage-reporter=lcov --coverage-dir=coverage
     level: unit
     report:
       junit: .lastro/.out/unit.xml

@@ -12,7 +12,7 @@ sources:
     anchor: "@08-integrations.md#versões"
     quote: o `examples/coupon` é um projeto pequeno para experimentar a CLI e um agente
 statement: |
-  lastro init in a repository whose .lastro/lastro.yml names a project the server does not have creates that project and imports the folder's .lastro/ as it is; when the server has it, it says the folder is already initialized. examples/coupon is a valid export with its code and tests: cloned on its own, lastro init and lastro verify turn both requirements green, and breaking the rule turns the one it breaks red.
+  lastro init in a repository whose .lastro/lastro.yml names a project the server does not have creates that project and imports the folder's .lastro/ as it is; when the server has it, it says the folder is already initialized. examples/coupon is a valid export with its code and tests: cloned on its own, lastro init and one lastro verify turn both requirements green, each running only its own tests, and breaking the rule turns the one it breaks red.
 where: lastro init, and examples/coupon in the repository
 examples:
   - given: examples/coupon cloned and lastro init on a server without coupon-example

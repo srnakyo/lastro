@@ -32,9 +32,12 @@ export async function writeRun(tx: Tx, projectId: string, report: RunReportData)
         findings: { create: s.findings.map((f) => ({ tool: f.tool, ruleId: f.ruleId, level: f.level, file: f.file, line: f.line, message: f.message })) },
       },
     });
-    if (recorded.has(key)) continue;
-    recorded.add(key);
+    // A test a shared stage ran counts once in the run, under the first requirement that reports it: a whole suite
+    // reports every test in each requirement's stage, a command that picks the tests reports each one's own.
     for (const r of s.results) {
+      const once = `${key}|${r.ref}`;
+      if (recorded.has(once)) continue;
+      recorded.add(once);
       const test = await tx.test.upsert({ where: { projectId_ref: { projectId, ref: r.ref } }, create: { projectId, ref: r.ref, file: r.file, name: r.name }, update: {} });
       await tx.testResult.create({ data: { runStageId: stage.id, testId: test.id, status: r.status, durationMs: r.durationMs, message: r.message } });
     }

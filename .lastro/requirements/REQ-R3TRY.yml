@@ -12,7 +12,7 @@ sources:
     anchor: "@05-lifecycle-and-gates.md#testes-no-ambiente-de-dev"
     quote: O verify mostra cada teste que falhou com a mensagem
 statement: |
-  `lastro verify` prints each failing test once with the first line of its message. A batch verify (more than one requirement) that leaves requirements red verifies them again one at a time, up to five, and says which ones pass alone (their tests interfere with others in the batch) and which fail alone too; --no-retry skips it. `lastro runs` lists the latest runs with how many tests failed, and `lastro run <id|latest>` shows a run's failing stages and tests, each once with its message.
+  `lastro verify` prints each failing test once with its message on one line, its lines joined, so what was expected shows next to the assertion. A batch verify (more than one requirement) that leaves requirements red verifies them again one at a time, up to five, and says which ones pass alone (their tests interfere with others in the batch) and which fail alone too; --no-retry skips it. `lastro runs` lists the latest runs with how many tests failed, and `lastro run <id|latest>` shows a run's failing stages and tests, each once with its message.
 where: lastro verify, lastro runs, lastro run
 examples:
   - given: a batch of two where a test fails only when both run together
@@ -22,7 +22,8 @@ acceptance:
     text: Given a batch verify where a test fails only when it runs with the others, when the verify ends, then it shows the test with its message, verifies the failed requirement again alone, says it interferes, and exits 0 when it passes alone.
     tests:
       - tests/integration/cli-runs.test.ts::shows the failing test with its message, verifies the failed requirement again alone, and passes
-      - tests/unit/verify-report.test.ts::lists each failing test once, with the first line of its message, and caps the list
+      - tests/unit/verify-report.test.ts::lists each failing test once, with its message on one line, and caps the list
+      - tests/unit/verify-report.test.ts::reads the line breaks bun writes as character references, and shows what was expected next to the assertion
     approved_at: 2026-11-30T12:06:39.369Z
   - id: AC-2
     text: Given stored runs, when `lastro runs` and `lastro run latest` run, then they list the runs with their failed counts and show each failing test once with its message.
@@ -34,4 +35,5 @@ questions: []
 depends_on: []
 touches:
   - packages/cli/src/commands/runs.ts
+  - packages/cli/src/commands/test-message.ts
   - packages/cli/src/commands/verify-report.ts

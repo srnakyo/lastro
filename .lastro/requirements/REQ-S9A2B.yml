@@ -9,7 +9,7 @@ sources:
     anchor: "@03-dashboard.md#página-de-execuções"
     quote: o que passou a falhar e o que voltou a passar
 statement: |
-  The Runs page shows trigger, commit, branch, stages by condition, command, output, duration, exit code and artifacts of each run, and compares it with the previous run of the same requirement: newly failing and newly passing tests.
+  The Runs page shows trigger, commit, branch, stages by condition, command, output, duration, exit code and artifacts of each run, and compares it with the previous run of the same requirement: newly failing and newly passing tests, leaving out a test only other requirements link, and saying so when the previous run is of the same commit. A stage's output stays in its column, however long its lines.
 where: Dashboard › Runs
 examples:
   - given: run 2 where test X now fails and test Y now passes compared with run 1
@@ -18,7 +18,9 @@ acceptance:
   - id: AC-1
     text: Given two consecutive runs of a requirement, when the second is opened, then tests that changed from pass to fail and from fail to pass are listed separately.
     tests:
+      - tests/e2e/runs.spec.ts::a failing stage's output stays in its column, and a run says when it is compared with an earlier run of its commit (REQ-S9A2B)
       - tests/e2e/runs.spec.ts::a run says which tests passed again since the previous run, and links to it (REQ-S9A2B)
+      - tests/integration/runs.test.ts::leaves out of a requirement's comparison a test that only another requirement links (REQ-S9A2B)
       - tests/integration/runs.test.ts::lists the tests that started failing and those passing again in separate lists (REQ-S9A2B)
     approved_at: 2026-11-27T04:23:38.388Z
 decisions: []

@@ -30,17 +30,29 @@ interface RunSpec {
 
 const split = (ref: string) => ({ file: ref.split("::")[0] ?? ref, name: ref.split("::")[1] ?? ref });
 
-function stage(spec: RunSpec, requirement: string, name: string, condition: string | null, refs: string[]): StageReport {
+/** The commands of SHOP_CONFIG as the runner fills them: the unit tests picked by file and name, the screens as one suite. */
+function commandFor(name: string, refs: string[]): string {
+  if (name === "e2e") return "bunx playwright test --reporter=junit,line";
+  const files = [...new Set(refs.map((ref) => `'${split(ref).file}'`))].join(" ");
+  return `bun test ${files} -t '${refs.map((ref) => split(ref).name).join("|")}' --reporter=junit --reporter-outfile=.lastro/.out/unit.xml`;
+}
+
+/** A failing test as the runner prints it in CI: the test, its message, and where it failed. */
+const failure = (r: { ref: string; message: string | null }) => `✗ ${r.ref}\n  ${r.message}\n      at <anonymous> (/home/runner/work/shop-demo/shop-demo/${split(r.ref).file}:14:5)`;
+
+/** One requirement's stage, judged by its own tests as the runner judges a suite it shares with others. */
+function stage(spec: RunSpec, requirement: string, name: string, condition: string | null, refs: string[], own: string[]): StageReport {
   const results = refs.map((ref) => {
     const failed = spec.failing?.includes(ref) || (condition && spec.failing?.includes(`${ref}@${condition}`));
     const status: Status = failed ? "failed" : "passed";
     return { ref, ...split(ref), status, durationMs: 20 + (ref.length * 7) % 400, message: failed ? `Expected the condition of "${split(ref).name}" to hold${condition ? ` on ${condition}` : ""}` : null };
   });
   const failed = results.some((r) => r.status === "failed");
+  const mine = results.some((r) => r.status === "failed" && own.includes(r.ref));
   return {
-    requirement, stage: name, condition, command: name === "e2e" ? "bunx playwright test" : "bun test", exitCode: failed ? 1 : 0, status: failed ? "failed" : "passed",
+    requirement, stage: name, condition, command: commandFor(name, refs), exitCode: failed ? 1 : 0, status: mine ? "failed" : "passed",
     durationMs: name === "e2e" ? 18_000 + refs.length * 2_300 : 1_400 + refs.length * 90,
-    output: failed ? results.filter((r) => r.status === "failed").map((r) => `✗ ${r.ref}\n  ${r.message}`).join("\n") : `${results.length} passed`,
+    output: failed ? results.filter((r) => r.status === "failed").map(failure).join("\n") : `${results.length} passed`,
     results, findings: [],
   };
 }
@@ -50,13 +62,9 @@ function lint(spec: RunSpec, requirement: string): StageReport {
   return { requirement, stage: "lint", condition: null, command: "bun run lint:sarif", exitCode: 0, status: "passed", durationMs: 3_100, output: `${findings.length} warnings`, results: [], findings };
 }
 
-/** Every test a stage reports in this run: the suite runs once and covers all the requirements at once. */
-function suite(spec: RunSpec, name: "unit" | "e2e", condition: string | null): string[] {
-  const refs = spec.requirements.flatMap((code) => {
-    const type = TYPES[code] ?? "behavior";
-    if (name === "unit") return type === "ui" ? [] : (UNIT[code] ?? []);
-    return condition && (CONDITIONS[type] ?? []).includes(condition) ? (E2E[code] ?? []) : [];
-  });
+/** Every screen test a condition reports in this run: the Playwright suite runs once for all the requirements. */
+function suite(spec: RunSpec, condition: string): string[] {
+  const refs = spec.requirements.flatMap((code) => ((CONDITIONS[TYPES[code] ?? "behavior"] ?? []).includes(condition) ? (E2E[code] ?? []) : []));
   return [...new Set(refs)];
 }
 
@@ -65,8 +73,8 @@ function stagesFor(spec: RunSpec): StageReport[] {
   return spec.requirements.flatMap((code) => {
     const type = TYPES[code] ?? "behavior";
     const stages = [lint(spec, code)];
-    if (type !== "ui") stages.push(stage(spec, code, "unit", null, suite(spec, "unit", null)));
-    for (const condition of type === "calculation" ? [] : (CONDITIONS[type] ?? [])) stages.push(stage(spec, code, "e2e", condition, suite(spec, "e2e", condition)));
+    if (type !== "ui") stages.push(stage(spec, code, "unit", null, UNIT[code] ?? [], UNIT[code] ?? []));
+    for (const condition of type === "calculation" ? [] : (CONDITIONS[type] ?? [])) stages.push(stage(spec, code, "e2e", condition, suite(spec, condition), E2E[code] ?? []));
     return stages;
   });
 }

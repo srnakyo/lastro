@@ -49,6 +49,7 @@ export const qualityEn = {
   "run.changes.first": "First run of this project.",
   "run.previous": "Previous run",
   "run.previousOf": "compared with run {commit}",
+  "run.previousSameCommit": "compared with the previous run of this commit",
   "run.newlyFailing": "Started failing",
   "run.newlyPassing": "Passing again",
   "run.artifacts": "Artifacts",

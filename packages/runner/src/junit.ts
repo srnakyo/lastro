@@ -68,7 +68,8 @@ function relative(file: string, options: JunitOptions): string {
 
 /** Reads a JUnit XML report (bun, Vitest, Jest, Playwright, pytest, PHPUnit, gotestsum) into "file::name" test results. */
 export function parseJunit(xml: string, options: JunitOptions = {}): TestCaseResult[] {
-  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", allowBooleanAttributes: true });
+  // htmlEntities decodes character references too: bun writes a message's line breaks as &#10;.
+  const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_", allowBooleanAttributes: true, htmlEntities: true });
   const doc = parser.parse(xml) as Node;
   const root = (doc.testsuites ?? doc) as Node;
   const all = [...suites(root), ...(root.testcase ? [root] : [])];

@@ -33,6 +33,18 @@ describe("a suite several requirements share", () => {
     expect(stageFor(ended, { ...dock, tests: [...dock.tests, "tests/unit/gone.test.ts::did not build"] }, config).status).toBe("failed");
   });
 
+  it("keeps, from a command that picked the tests of several requirements, only each one's own results (REQ-F4STV)", () => {
+    const config = projectConfigSchema.parse({ project: "p", commands: { unit: { run: "bun test {files} -t '{names}'", report: { junit: "unit.xml" } } }, types: { calculation: { flow: ["unit"] } } });
+    const ran = { ...suite([result("tests/coupon.test.ts::refuses a second coupon", "passed"), result("tests/coupon.test.ts::floors the total at shipping", "failed"), result("tests/coupon.test.ts::rounds the total (REQ-CPN01 AC-2)", "passed")]), stage: "unit" };
+    const one = stageFor(ran, { code: "REQ-CPN01", type: "calculation", touches: [], tests: ["tests/coupon.test.ts::refuses a second coupon"] }, config);
+    expect(one).toMatchObject({ status: "passed" });
+    expect(one.results.map((r) => r.name)).toEqual(["refuses a second coupon", "rounds the total (REQ-CPN01 AC-2)"]);
+    const two = stageFor(ran, { code: "REQ-CPN02", type: "calculation", touches: [], tests: ["tests/coupon.test.ts::floors the total at shipping"] }, config);
+    expect(two.results.map((r) => `${r.name} ${r.status}`)).toEqual(["floors the total at shipping failed"]);
+    // A whole suite keeps every result: the catalog learns of the tests no criterion links yet.
+    expect(stageFor({ ...shared }, { code: "REQ-DSZAN", type: "behavior", touches: [], tests: ["wabas_test.go::TestWabaRepetida"] }).results).toHaveLength(2);
+  });
+
   it("fails on an error finding even when the requirement's tests passed", () => {
     const linted = { ...shared, findings: [{ tool: "eslint", ruleId: "no-unused-vars", level: "error" as const, file: "a.ts", line: 3, message: "x" }] };
     expect(stageFor(linted, { code: "REQ-DSZAN", type: "behavior", touches: [], tests: ["wabas_test.go::TestWabaRepetida"] }).status).toBe("failed");

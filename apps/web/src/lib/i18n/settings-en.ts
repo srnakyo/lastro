@@ -21,7 +21,7 @@ export const settingsEn = {
   "cliLogin.lead": "`lastro login` on `{host}` asks to connect to the {workspace} workspace.",
   "cliLogin.code": "Check that the terminal shows the same code",
   "cliLogin.gets": "It gets an agent token that works in every project of this workspace.",
-  "cliLogin.cannot": "With it, Claude Code and the CLI register requirements, run tests and send results. Approving, unlocking and answering stay with you, here in the dashboard.",
+  "cliLogin.cannot": "With it, Claude Code and the CLI register requirements, run tests, send results and move deliveries along, and the audit keeps what they did. Tokens, members, loosening a test rule and the OK to merge stay with you, here in the dashboard.",
   "cliLogin.revoke": "You can revoke it any time in Workspace settings › Access tokens.",
   "cliLogin.allow": "Authorize",
   "cliLogin.deny": "Refuse",

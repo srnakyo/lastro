@@ -53,7 +53,7 @@ export const enBase = {
   "home.lead": "Every project of {workspace}, with what is backed and what is still pending.",
   "home.new": "New project",
   "home.empty.title": "No project yet",
-  "home.empty.body": "Create a project here, or import an existing .lastro/ folder with `lastro import`.",
+  "home.empty.body": "Create a project here, or run `lastro init` in a repository: it creates the project, from the repository's .lastro/ when it has one.",
   "home.requirements": "Requirements",
   "home.pending": "Pending",
   "home.coverage": "Covered by tests",

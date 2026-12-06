@@ -23,7 +23,7 @@ export const settingsPtBR: Record<keyof typeof settingsEn, string> = {
   "cliLogin.lead": "O `lastro login` do computador `{host}` pede para se conectar ao workspace {workspace}.",
   "cliLogin.code": "Confira se o terminal mostra o mesmo código",
   "cliLogin.gets": "Ele recebe um token de agente, que vale para todos os projetos deste workspace.",
-  "cliLogin.cannot": "Com ele, o Claude Code e a CLI registram requisitos, rodam testes e mandam resultados. Aprovar, destravar e responder continuam com você, aqui no painel.",
+  "cliLogin.cannot": "Com ele, o Claude Code e a CLI registram requisitos, rodam testes, mandam resultados e andam com as entregas, e a auditoria guarda o que fizeram. Tokens, membros, afrouxar uma regra de teste e o OK do merge continuam com você, aqui no painel.",
   "cliLogin.revoke": "Você revoga quando quiser em Configurações gerais › Tokens de acesso.",
   "cliLogin.allow": "Autorizar",
   "cliLogin.deny": "Recusar",

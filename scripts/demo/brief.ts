@@ -41,7 +41,7 @@ export const SHOP_CONFIG = {
   approval: { spec: ["dev"], require_final_source: true },
   commands: {
     lint: { run: "bun run lint:sarif", report: { sarif: ".lastro/.out/lint.sarif" } },
-    unit: { run: "bun test --reporter=junit --reporter-outfile=.lastro/.out/unit.xml", report: { junit: ".lastro/.out/unit.xml" } },
+    unit: { run: "bun test {files} -t '{names}' --reporter=junit --reporter-outfile=.lastro/.out/unit.xml", report: { junit: ".lastro/.out/unit.xml" } },
     e2e: { run: "bunx playwright test", report: { junit: ".lastro/.out/e2e.xml" } },
   },
   conditions: {

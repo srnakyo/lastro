@@ -2,6 +2,7 @@ import type { Command } from "commander";
 import { LastroClient } from "../api/client";
 import { findRoot, linkedProject } from "../config/project";
 import { out, table } from "../output";
+import { messageLine } from "./test-message";
 
 const project = () => linkedProject(findRoot());
 
@@ -66,5 +67,5 @@ function printRun(run: RunDetail, tests: ReturnType<typeof failures>, all: boole
   console.log(`run ${run.id} · ${run.startedAt.slice(0, 16).replace("T", " ")} · ${run.commit ?? "no commit"} · ${run.status}`);
   for (const s of run.stages.filter((x) => x.status !== "passed")) console.log(`  ✗ ${s.requirement?.code ?? "—"} ${s.stage}${s.condition ? ` · ${s.condition}` : ""} ${s.status}`);
   if (tests.size === 0) return console.log(all ? "no test results in this run" : "no test failed in this run");
-  for (const [ref, t] of tests) console.log(`  ${t.status === "passed" ? "✓" : t.status === "skipped" ? "-" : "✗"} ${ref}${t.message ? `\n      ${t.message.split("\n").find((l) => l.trim())?.trim().slice(0, 240) ?? ""}` : ""}`);
+  for (const [ref, t] of tests) console.log(`  ${t.status === "passed" ? "✓" : t.status === "skipped" ? "-" : "✗"} ${ref}${t.message ? `\n      ${messageLine(t.message)}` : ""}`);
 }

@@ -21,7 +21,7 @@ test("a person authorizes their terminal in the browser after comparing the code
   await expect(page.getByRole("heading", { name: "Authorize the terminal" })).toBeVisible();
   await expect(page.getByText("e2e-laptop")).toBeVisible();
   await expect(page.getByLabel("Check that the terminal shows the same code")).toHaveText(login.code);
-  await expect(page.getByText("Approving, unlocking and answering stay with you")).toBeVisible();
+  await expect(page.getByText("Tokens, members, loosening a test rule and the OK to merge stay with you")).toBeVisible();
   await page.screenshot({ path: ".lastro/.out/screens/cli-authorize.png", fullPage: true });
   expect((await collect(request, login)).status).toBe("pending");
 

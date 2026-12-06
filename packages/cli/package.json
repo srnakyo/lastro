@@ -1,6 +1,6 @@
 {
   "name": "@nakyo/lastro",
-  "version": "0.19.1",
+  "version": "0.19.2",
   "description": "Requirements, evidence and quality gates for AI-driven development.",
   "mcpName": "io.github.srnakyo/lastro",
   "keywords": [

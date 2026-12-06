@@ -15,7 +15,7 @@ sources:
     anchor: "@05-lifecycle-and-gates.md#testes-no-ambiente-de-dev"
     quote: um `lastro verify` sem código prova o bloco do que mudou
 statement: |
-  A verify runs only the requirements' own tests and says which test command runs more (a whole suite, or whole folders). A test whose last pass took tests.slow_seconds or more is left out and reported skipped, so its last pass stands; --slow, slow: true and CI run it. A verified requirement whose code, test files, tests and flow did not change since it last passed on the machine is not run again (--force runs it), and passing again on changed code renews its evidence. Commands see LASTRO_COVERAGE=1 only with tests.strict, in CI or with --coverage. lastro_verify takes several requirements, and the calls of an agent and its subagents share one run.
+  A verify runs only the requirements' own tests and says which test command runs more (a whole suite, or whole folders). When a command that picks the tests ran those of several requirements at once, each requirement keeps the results of its own, and the run keeps each of them. A test whose last pass took tests.slow_seconds or more is left out and reported skipped, so its last pass stands; --slow, slow: true and CI run it. A verified requirement whose code, test files, tests and flow did not change since it last passed on the machine is not run again (--force runs it), and passing again on changed code renews its evidence. Commands see LASTRO_COVERAGE=1 only with tests.strict, in CI or with --coverage. lastro_verify takes several requirements, and the calls of an agent and its subagents share one run.
 where: lastro verify, lastro_verify
 examples:
   - given: a requirement whose load test took 45 s on its last pass, verified again after a code change
@@ -30,9 +30,11 @@ acceptance:
   - id: AC-2
     text: Given a test whose last pass took 45 s, when the requirement is verified again after a code change, then only its other tests run, the slow one is reported skipped, and the requirement stays verified.
     tests:
+      - "tests/integration/example-project.test.ts::goes from a clone to a green gate: init creates its project from its .lastro/, verify proves both requirements"
       - tests/integration/fast-verify.test.ts::runs only the requirement's tests, leaves out a slow one that passed (its pass stands), and does not run again what did not change
       - tests/unit/fast-runner.test.ts::does not run the command when every test it would run is slow, and still reports them
       - tests/unit/fast-runner.test.ts::leaves the slow tests out of the command and reports them skipped, so their last pass stands
+      - tests/unit/stage-for.test.ts::keeps, from a command that picked the tests of several requirements, only each one's own results (REQ-F4STV)
     approved_at: 2026-11-30T15:03:35.498Z
   - id: AC-3
     text: Given a verified requirement nothing changed under, when it is verified again, then nothing runs and the verify says it is unchanged since it last passed.

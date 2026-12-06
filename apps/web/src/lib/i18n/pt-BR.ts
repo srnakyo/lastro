@@ -55,7 +55,7 @@ export const ptBRBase: Record<keyof typeof enBase, string> = {
   "home.lead": "Todos os projetos de {workspace}, com o que tem lastro e o que ainda está pendente.",
   "home.new": "Novo projeto",
   "home.empty.title": "Nenhum projeto ainda",
-  "home.empty.body": "Crie um projeto aqui ou importe uma pasta .lastro/ existente com `lastro import`.",
+  "home.empty.body": "Crie um projeto aqui ou rode `lastro init` num repositório: ele cria o projeto, a partir do .lastro/ do repositório quando houver um.",
   "home.requirements": "Requisitos",
   "home.pending": "Pendentes",
   "home.coverage": "Cobertos por testes",
