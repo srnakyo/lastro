@@ -41,19 +41,27 @@ export async function verifyPlan(projectId: string, code?: string | string[]) {
   const project = await db().project.findUniqueOrThrow({ where: { id: projectId }, select: { config: true } });
   const requirements = await db().requirement.findMany({
     where: { projectId, ...(codes.length ? { code: { in: codes } } : { status: { in: ["building", "reopened", "verified"] } }) },
-    select: { id: true, code: true, type: true, touches: true, status: true, examples: true, criteria: { select: { tests: { select: { testRef: true } } } } },
+    select: {
+      id: true, code: true, type: true, touches: true, status: true, examples: true,
+      criteria: { select: { tests: { select: { testRef: true } } } },
+      incidents: { where: { regressionTest: { not: null } }, select: { regressionTest: true } },
+    },
     orderBy: { code: "asc" },
   });
   // Each requirement carries the files of its linked tests: their hashes guard the locks, and with no touched
-  // files recorded yet they are what the evidence is bound to.
+  // files recorded yet they are what the evidence is bound to. The regression tests of its incidents go with
+  // them: the gate always asks for them, so the verify runs them and keeps their results for the requirement.
   const trees = await planTrees(requirements.map((r) => r.id));
-  const planned = requirements.map(({ id, criteria, examples, ...r }) => ({
-    ...r,
-    ...(trees.get(id) ?? { lastTree: null, evidenceTree: null }),
-    examples: Array.isArray(examples) ? examples : [],
-    testFiles: [...new Set(criteria.flatMap((c) => c.tests.map((t) => t.testRef.split("::")[0] ?? t.testRef)))].sort(),
-    tests: [...new Set(criteria.flatMap((c) => c.tests.map((t) => t.testRef)))].sort(),
-  }));
+  const planned = requirements.map(({ id, criteria, incidents, examples, ...r }) => {
+    const refs = [...criteria.flatMap((c) => c.tests.map((t) => t.testRef)), ...incidents.flatMap((i) => (i.regressionTest ? [i.regressionTest] : []))];
+    return {
+      ...r,
+      ...(trees.get(id) ?? { lastTree: null, evidenceTree: null }),
+      examples: Array.isArray(examples) ? examples : [],
+      testFiles: [...new Set(refs.map((ref) => ref.split("::")[0] ?? ref))].sort(),
+      tests: [...new Set(refs)].sort(),
+    };
+  });
   const seconds = projectConfigSchema.parse(project.config).tests.slow_seconds;
   return { config: project.config, requirements: planned, slowTests: await slowTests(projectId, [...new Set(planned.flatMap((r) => r.tests))], seconds), mergeHolds: await mergeHolds(projectId) };
 }

@@ -15,9 +15,12 @@ export interface RequirementToVerify {
   code: string;
   type: string;
   touches: string[];
-  /** Files of the tests linked to its criteria. */
+  /** Files of the tests linked to its criteria and of its incidents' regression tests. */
   testFiles?: string[];
-  /** The tests linked to its criteria ("file::test name"): a shared suite is judged for it by these. */
+  /**
+   * The tests linked to its criteria and its incidents' regression tests ("file::test name"): a shared suite is
+   * judged for it by these.
+   */
   tests?: string[];
   /** The requester's examples, checked against the test files when the project asks. */
   examples?: { given: string; expect: string }[];

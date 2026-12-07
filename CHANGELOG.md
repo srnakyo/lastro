@@ -4,6 +4,10 @@ Every release of Lastro: the `lastro` CLI (`@nakyo/lastro` on npm), the server w
 
 ## [Unreleased]
 
+### Fixed
+
+- The regression test of an incident counts for its requirement again. The gate always asks for it, but since the fast verify (0.15.0) the verify plan carried only the tests linked to criteria, so the runner left the regression test out of the requirement's results and the gate said "not run" even when it had run and passed. The plan now lists it with the requirement's tests and its file with their files.
+
 ## [0.19.2] - 2026-12-06
 
 ### Fixed

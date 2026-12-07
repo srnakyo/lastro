@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "bun:test";
-import { criteriaService, decisionsService, glossaryService, incidentsService, lifecycleService, questionsService, requirementsService, runsService, sourcesService, testCatalog } from "@lastro/core";
+import { criteriaService, decisionsService, glossaryService, incidentsService, lifecycleService, questionsService, requirementsService, runsService, sourcesService, testCatalog, verifyPlan } from "@lastro/core";
 import { database } from "@lastro/database";
 import { projectConfigSchema, type RunReportInput } from "@lastro/shared";
 import { resetDatabase } from "../helpers/db";
@@ -140,6 +140,23 @@ describe("gate rules beyond stages and tests", () => {
     await lifecycleService.start(project.id, agent, code, null);
     const result = await runsService.record(project.id, agent, report(code, "passed"));
     expect(result.gates[code]?.agentCanFix).toEqual([`regression test of ${incident.code}: tests/discount.test.ts::annual plan not run`]);
+  });
+
+  it("puts the regression test of an incident in the verify plan, so the verify runs it and keeps its result", async () => {
+    const { project, actor, code } = await building();
+    const incident = await incidentsService.report(project.id, actor, { reported: "8% missing on the annual plan", requirement: code });
+    const regression = "tests/annual.test.ts::annual plan (INC-1)";
+    await incidentsService.triage(project.id, actor, incident.code, { triage: "bug", cause: "implementation", billing: "fix", regressionTest: regression });
+    const planned = (await verifyPlan(project.id, code)).requirements.find((r) => r.code === code);
+    expect(planned?.tests).toEqual([TEST_REF, regression].sort());
+    expect(planned?.testFiles).toEqual(["tests/annual.test.ts", "tests/discount.test.ts"]);
+
+    await lifecycleService.start(project.id, agent, code, null);
+    const base = report(code, "passed");
+    const stage = base.stages[0];
+    if (!stage) throw new Error("no stage");
+    const ran = { ...base, stages: [{ ...stage, results: [...stage.results, { ref: regression, file: "tests/annual.test.ts", name: "annual plan (INC-1)", status: "passed" as const, durationMs: 1, message: null }] }] };
+    expect((await runsService.record(project.id, agent, ran)).gates[code]?.pass).toBe(true);
   });
 
   it("counts only results of the commit under evaluation for what is still building", async () => {
